@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export function IntroGate() {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [needsSound, setNeedsSound] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -22,7 +23,15 @@ export function IntroGate() {
     video.addEventListener('ended', enter);
     video.addEventListener('error', enter);
     if (video.ended || video.error) enter();
-    else void video.play().catch(enter);
+    else {
+      video.muted = false;
+      video.play().catch(() => {
+        if (done) return;
+        video.muted = true;
+        setNeedsSound(true);
+        video.play().catch(enter);
+      });
+    }
     return () => {
       done = true;
       window.clearTimeout(fallback);
@@ -33,12 +42,19 @@ export function IntroGate() {
 
   return (
     <main className="intro-screen" aria-label="Guardians introduction">
-      <div className="smoke-layer smoke-layer--soft" aria-hidden="true" />
-      <div className="smoke-layer smoke-layer--detail" aria-hidden="true" />
-      <video ref={videoRef} autoPlay muted playsInline preload="auto" aria-label="Guardians logo animation">
+      <video ref={videoRef} playsInline preload="auto" aria-label="Guardians logo animation">
         <source src="/intro/guardians-intro-portrait.mp4" media="(orientation: portrait)" type="video/mp4" />
         <source src="/intro/guardians-intro-landscape.mp4" type="video/mp4" />
       </video>
+      {needsSound && <button type="button" className="intro-sound" onClick={() => {
+        const video = videoRef.current;
+        if (!video) return;
+        video.muted = false;
+        void video.play().then(() => setNeedsSound(false)).catch(() => {
+          video.muted = true;
+          void video.play().catch(() => router.replace('/auth?mode=signin'));
+        });
+      }}>Enable sound</button>}
     </main>
   );
 }

@@ -381,17 +381,32 @@ h1 {
   overflow: hidden;
   background: var(--midnight);
 }
+.intro-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url('/auth/auth-smoke-overlay.webp') center / cover no-repeat;
+  opacity: .32;
+  mix-blend-mode: screen;
+}
 .intro-screen video {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  mix-blend-mode: screen;
+  mix-blend-mode: lighten;
 }
-.intro-screen .smoke-layer--detail {
-  opacity: .26;
-  animation-duration: 8s;
-  animation-delay: -3s;
+.intro-sound {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: 16px;
+  padding: 12px;
+  background: transparent;
+  border: 0;
+  color: var(--white);
+  cursor: pointer;
+  font-size: 14px;
 }
 @media (orientation: landscape) and (max-height: 750px) {
   .auth-screen { padding-block: 16px; }
