@@ -8,6 +8,7 @@ export function IntroGate() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [needsSound, setNeedsSound] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [isEntering, setIsEntering] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -33,7 +34,7 @@ export function IntroGate() {
   }, [router]);
 
   return (
-    <main className={`intro-screen${revealed ? ' intro-screen--revealed' : ''}`} aria-label="Guardians introduction">
+    <main className={`intro-screen${revealed ? ' intro-screen--revealed' : ''}${isEntering ? ' intro-screen--leaving' : ''}`} aria-label="Guardians introduction">
       <video ref={videoRef} playsInline preload="auto" aria-label="Guardians logo animation">
         <source src="/intro/guardians-intro-portrait.mp4" media="(orientation: portrait)" type="video/mp4" />
         <source src="/intro/guardians-intro-landscape.mp4" type="video/mp4" />
@@ -53,7 +54,11 @@ export function IntroGate() {
         }}>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4"/><path d="M20 4v7h-7"/></svg>
         </button>
-        <button className="intro-enter" aria-label="Enter Guardians and go to sign in" onClick={() => router.replace('/auth?mode=signin')}>
+        <button className="intro-enter" aria-label="Enter Guardians and go to sign in" disabled={isEntering} onClick={() => {
+          if (isEntering) return;
+          setIsEntering(true);
+          window.setTimeout(() => router.replace('/auth?mode=signin'), 720);
+        }}>
           <img src="/brand/enter-button.png" alt="ENTER" />
         </button>
       </>}
