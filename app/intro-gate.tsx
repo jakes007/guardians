@@ -7,45 +7,56 @@ export function IntroGate() {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [needsSound, setNeedsSound] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     const destination = '/auth?mode=signin';
     router.prefetch(destination);
-    let done = false;
-    const enter = () => {
-      if (done) return;
-      done = true;
-      router.replace(destination);
-    };
-    const fallback = window.setTimeout(enter, 10000);
-    video.addEventListener('ended', enter);
-    video.addEventListener('error', enter);
-    if (video.ended || video.error) enter();
+    const reveal = () => setRevealed(true);
+    video.addEventListener('ended', reveal);
+    video.addEventListener('error', reveal);
+    if (video.ended || video.error) reveal();
     else {
       video.muted = false;
       video.play().catch(() => {
-        if (done) return;
         video.muted = true;
         setNeedsSound(true);
-        video.play().catch(enter);
+        video.play().catch(reveal);
       });
     }
     return () => {
-      done = true;
-      window.clearTimeout(fallback);
-      video.removeEventListener('ended', enter);
-      video.removeEventListener('error', enter);
+      video.removeEventListener('ended', reveal);
+      video.removeEventListener('error', reveal);
     };
   }, [router]);
 
   return (
-    <main className="intro-screen" aria-label="Guardians introduction">
+    <main className={`intro-screen${revealed ? ' intro-screen--revealed' : ''}`} aria-label="Guardians introduction">
       <video ref={videoRef} playsInline preload="auto" aria-label="Guardians logo animation">
         <source src="/intro/guardians-intro-portrait.mp4" media="(orientation: portrait)" type="video/mp4" />
         <source src="/intro/guardians-intro-landscape.mp4" type="video/mp4" />
       </video>
+      {revealed && <>
+        <button type="button" className="intro-replay" aria-label="Replay intro" onClick={() => {
+          const video = videoRef.current;
+          if (!video) return;
+          setRevealed(false);
+          video.currentTime = 0;
+          video.muted = false;
+          video.play().catch(() => {
+            video.muted = true;
+            setNeedsSound(true);
+            video.play().catch(() => setRevealed(true));
+          });
+        }}>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4"/><path d="M20 4v7h-7"/></svg>
+        </button>
+        <button className="intro-enter" aria-label="Enter Guardians and go to sign in" onClick={() => router.replace('/auth?mode=signin')}>
+          <img src="/brand/enter-button.png" alt="ENTER" />
+        </button>
+      </>}
       {needsSound && <button type="button" className="intro-sound" onClick={() => {
         const video = videoRef.current;
         if (!video) return;
