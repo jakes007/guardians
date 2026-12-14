@@ -110,17 +110,19 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .auth-panel::before {
   position: absolute;
   z-index: 2;
-  top: -40%;
-  bottom: -40%;
-  left: -32%;
-  width: 46%;
+  inset: -60%;
   content: "";
-  background: linear-gradient(110deg, transparent 20%, rgba(243, 242, 237, .025) 40%, rgba(243, 242, 237, .17) 50%, rgba(243, 242, 237, .025) 60%, transparent 80%);
-  filter: blur(8px);
-  opacity: .08;
+  background: linear-gradient(135deg,
+    rgba(243,242,237,0) 42%,
+    rgba(243,242,237,.018) 45%,
+    rgba(243,242,237,.076) 48%,
+    rgba(243,242,237,.13) 50%,
+    rgba(243,242,237,.076) 52%,
+    rgba(243,242,237,.018) 55%,
+    rgba(243,242,237,0) 58%);
   pointer-events: none;
-  transform: translateX(0) skewX(-18deg);
-  animation: panel-light-sweep 9s ease-in-out infinite;
+  will-change: transform;
+  animation: panel-light-sweep 12s cubic-bezier(.32, 0, .68, 1) infinite;
 }
 
 .auth-panel > * {
@@ -276,11 +278,9 @@ h1 {
 
 
 @keyframes panel-light-sweep {
-  0% { opacity: .08; transform: translateX(30%) skewX(-18deg); }
-  3% { opacity: .78; transform: translateX(55%) skewX(-18deg); }
-  40% { opacity: .78; transform: translateX(300%) skewX(-18deg); }
-  45%, 99% { opacity: 0; transform: translateX(300%) skewX(-18deg); }
-  100% { opacity: .08; transform: translateX(30%) skewX(-18deg); }
+  /* The band extends 8% either side of centre. Clear both corners before resetting. */
+  0% { transform: translate3d(-31%, -31%, 0); }
+  70%, 100% { transform: translate3d(31%, 31%, 0); }
 }
 
 @keyframes smoke-drift-soft {
