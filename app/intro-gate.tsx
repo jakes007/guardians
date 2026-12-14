@@ -59,7 +59,7 @@ export function IntroGate() {
           setIsEntering(true);
           window.setTimeout(() => router.replace('/auth?mode=signin'), 720);
         }}>
-          <img src="/brand/enter-button.png" alt="ENTER" />
+          <span>ENTER</span>
         </button>
       </>}
       {needsSound && <button type="button" className="intro-sound" onClick={() => {
