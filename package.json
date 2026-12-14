@@ -1,0 +1,39 @@
+{
+  "name": "guardians",
+  "version": "1.0.0",
+  "description": "Guardians is planned as a darts website for hosting games within the club, recording live play-by-play scores, and retaining player statistics and rankings.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jakes007/guardians.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/jakes007/guardians/issues"
+  },
+  "homepage": "https://github.com/jakes007/guardians#readme",
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "typescript": "^7.0.2"
+  }
+}

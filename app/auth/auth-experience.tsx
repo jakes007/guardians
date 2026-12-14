@@ -1,0 +1,65 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+
+type Mode = 'signin' | 'signup';
+
+function SocialIcon({ provider }: { provider: 'apple' | 'google' | 'facebook' }) {
+  if (provider === 'apple') return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.36 1.43c.08 1.03-.38 2.06-1.1 2.8-.72.74-1.9 1.32-2.9 1.24-.13-1.02.4-2.08 1.08-2.8.74-.8 2.02-1.36 2.92-1.24ZM20 17.13c-.5 1.16-.74 1.68-1.38 2.75-.9 1.36-2.16 3.06-3.72 3.08-1.32.02-1.68-.88-3.48-.87-1.8.01-2.2.9-3.52.88-1.56-.02-2.73-1.56-3.63-2.91-2.51-3.77-2.77-8.19-1.2-10.56 1.12-1.67 2.88-2.65 4.5-2.65 1.48 0 2.4.82 3.62.82 1.18 0 1.9-.82 3.64-.82 1.3 0 2.68.69 3.68 1.9-3.42 1.9-2.87 6.81 1.49 8.38Z"/></svg>;
+  if (provider === 'google') return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"/><path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22 1.81-.62Z"/><path fill="#EA4335" d="M12 5.27c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.27 12 5.27Z"/></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M13.5 22v-8.2h2.75l.4-3.2H13.5V8.55c0-.93.26-1.55 1.59-1.55h1.69V4.14c-.29-.04-1.29-.14-2.46-.14-2.43 0-4.09 1.48-4.09 4.2v2.4H7.5v3.2h2.73V22h3.27Z"/></svg>;
+}
+
+export function AuthExperience({ initialMode }: { initialMode: Mode }) {
+  const [visible, setVisible] = useState(false);
+  const signIn = initialMode === 'signin';
+  return (
+    <main className={'auth-screen auth-screen--' + initialMode}>
+      <div className="smoke-layer smoke-layer--soft" aria-hidden="true" />
+      <div className="smoke-layer smoke-layer--detail" aria-hidden="true" />
+      <section className="auth-panel" aria-labelledby="auth-title">
+        <Image className="brand-logo" src="/brand/guardians-dart-club.webp" alt="Guardians Darts Club" width={150} height={58} unoptimized priority />
+        <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
+        <form className="fields" onSubmit={event => event.preventDefault()}>
+          {!signIn && <div className="field">
+            <label htmlFor="name">Full name</label>
+            <input id="name" autoComplete="name" placeholder="Full name" />
+          </div>}
+          <div className="field">
+            <label htmlFor="email">Email or phone</label>
+            <input id="email" autoComplete="username" placeholder="Email or phone" />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <div className="password-wrap">
+              <input id="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} placeholder="Password" />
+              <button className="show-password" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                  <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
+                  <circle cx="12" cy="12" r="2.5"/>
+                  {!visible && <path d="m4 20 16-16"/>}
+                </svg>
+              </button>
+            </div>
+          </div>
+          {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
+        </form>
+        <button className="primary-action" type="button">{signIn ? 'Sign in' : 'Create account'}</button>
+        <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
+        <div className="social-options">
+          {(['apple','google','facebook'] as const).map(provider =>
+            <button className={'social-button social-button--' + provider} key={provider} type="button" aria-label={'Continue with ' + provider}>
+              <SocialIcon provider={provider}/>
+            </button>
+          )}
+        </div>
+        <p className="switch-copy">
+          {signIn ? 'New to Guardians?' : 'Already a member?'}
+          <Link className="switch-link" href={signIn ? '/auth?mode=signup' : '/auth?mode=signin'}>{signIn ? 'Sign up' : 'Sign in'}</Link>
+        </p>
+      </section>
+    </main>
+  );
+}
