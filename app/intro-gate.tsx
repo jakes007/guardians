@@ -60,6 +60,11 @@ export function IntroGate() {
           window.setTimeout(() => router.replace('/auth?mode=signin'), 720);
         }}>
           <span>ENTER</span>
+          <svg className="intro-enter-edge" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="edge-light"><stop offset="0%" stopColor="#7551d4"/><stop offset="48%" stopColor="#fff0d2"/><stop offset="100%" stopColor="#ff7a1a"/></linearGradient></defs>
+            <rect className="intro-enter-edge-track" x=".7" y=".7" width="98.6" height="18.6" rx="4.1"/>
+            <rect className="intro-enter-edge-glint" x=".7" y=".7" width="98.6" height="18.6" rx="4.1"/>
+          </svg>
         </button>
       </>}
       {needsSound && <button type="button" className="intro-sound" onClick={() => {

@@ -416,7 +416,7 @@ h1 {
   padding: 2px;
   border: 0;
   border-radius: 12px;
-  background: conic-gradient(from 0deg, #703ecb, #a6b8ff, #ff963c, #ffc06a, #813a9e, #703ecb);
+  background: linear-gradient(135deg, #7151bf, #c5a6ff 24%, #ffbd7a 55%, #ff7a1a 80%, #7650be);
   border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
@@ -438,19 +438,9 @@ h1 {
   text-shadow: 0 1px 1px rgba(0,0,0,.65);
   transition: background .2s ease, box-shadow .2s ease, transform .2s cubic-bezier(.2,.8,.2,1);
 }
-.intro-enter::after {
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: 12px;
-  background: conic-gradient(from 0deg, transparent 0 63%, #7057c8 70%, #e1ddff 75%, #ffbd7a 79%, #ff7a1a 83%, transparent 91% 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  content: '';
-  animation: border-shimmer 4.5s linear 1s infinite;
-  pointer-events: none;
-}
+.intro-enter-edge { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.intro-enter-edge-track { fill: none; stroke: rgba(244,242,255,.18); stroke-width: .7; vector-effect: non-scaling-stroke; }
+.intro-enter-edge-glint { fill: none; stroke: url(#edge-light); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 28 199.36; stroke-dashoffset: 0; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px rgba(255,190,130,.48)); animation: edge-travel 5s linear infinite; }
 .intro-enter:hover { filter: brightness(1.12); box-shadow: 0 14px 38px rgba(0,0,0,.34), 0 0 20px rgba(255,122,26,.12); }
 .intro-enter:active { transform: translate(-50%,3px) scale(.965); box-shadow: 0 3px 9px rgba(0,0,0,.4), 0 0 0 rgba(255,122,26,0); }
 .intro-enter:active span { background: linear-gradient(180deg, #08090e, #10121a); box-shadow: inset 0 5px 10px rgba(0,0,0,.7), inset 0 1px 3px rgba(255,255,255,.12); transform: scale(.99); }
@@ -463,6 +453,8 @@ h1 {
   display: grid;
   width: 42px;
   height: 42px;
+  padding: 0;
+  appearance: none;
   place-items: center;
   border: 1px solid rgba(244,245,248,.42);
   border-radius: 50% 50% 50% 12%;
@@ -473,10 +465,10 @@ h1 {
   opacity: 0;
   animation: replay-appear .6s ease .3s forwards;
 }
-.intro-replay svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.intro-replay svg { display: block; width: 20px; height: 20px; margin: auto; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes enter-appear { to { opacity: 1; transform: translate(-50%,0); } }
 @keyframes replay-appear { to { opacity: 1; } }
-@keyframes border-shimmer { to { transform: rotate(1turn); } }
+@keyframes edge-travel { to { stroke-dashoffset: -227.36; } }
 .intro-sound {
   position: absolute;
   bottom: max(16px, env(safe-area-inset-bottom));
