@@ -47,6 +47,13 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   content: "";
   background-position: center;
   background-size: cover;
+  will-change: transform;
+  animation: knight-drift 15s ease-in-out infinite alternate;
+}
+
+@keyframes knight-drift {
+  from { transform: scale(1.012) translate3d(-.42%, .35%, 0); }
+  to { transform: scale(1.038) translate3d(.85%, -.6%, 0); }
 }
 
 .auth-screen::after {
@@ -71,13 +78,13 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .smoke-layer--soft {
   opacity: .11;
   filter: blur(12px) saturate(.72);
-  animation: smoke-drift-soft 24s linear infinite alternate-reverse;
+  animation: smoke-drift-soft 18s ease-in-out -8s infinite alternate-reverse;
 }
 
 .smoke-layer--detail {
-  opacity: .18;
+  opacity: .24;
   filter: blur(3px) saturate(.82);
-  animation: smoke-drift-detail 16s linear infinite alternate;
+  animation: smoke-drift-detail 13s ease-in-out -5s infinite alternate;
 }
 
 .auth-screen--signin::before {
@@ -289,8 +296,8 @@ h1 {
 }
 
 @keyframes smoke-drift-detail {
-  from { transform: translate3d(-2.2%, .8%, 0) scale(1.08); }
-  to { transform: translate3d(2.5%, -.9%, 0) scale(1.15); }
+  from { transform: translate3d(-7%, 2%, 0) scale(1.05); }
+  to { transform: translate3d(7%, -3%, 0) scale(1.16); }
 }
 
 @media (max-width: 1100px) and (orientation: landscape) {
