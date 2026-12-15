@@ -3,6 +3,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+function waitUntilPlayable(video: HTMLVideoElement, signal: AbortSignal) {
+  if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      video.removeEventListener('canplay', onCanPlay);
+      video.removeEventListener('error', onError);
+      signal.removeEventListener('abort', onAbort);
+    };
+    const onCanPlay = () => { cleanup(); resolve(); };
+    const onError = () => { cleanup(); reject(video.error ?? new Error('Intro video failed to load')); };
+    const onAbort = () => { cleanup(); reject(new DOMException('Intro playback cancelled', 'AbortError')); };
+    video.addEventListener('canplay', onCanPlay, { once: true });
+    video.addEventListener('error', onError, { once: true });
+    signal.addEventListener('abort', onAbort, { once: true });
+    if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) onCanPlay();
+  });
+}
+
 export function IntroGate() {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -15,19 +33,37 @@ export function IntroGate() {
     if (!video) return;
     const destination = '/auth?mode=signin';
     router.prefetch(destination);
+    const startup = new AbortController();
+    let cancelled = false;
     const reveal = () => setRevealed(true);
     video.addEventListener('ended', reveal);
     video.addEventListener('error', reveal);
     if (video.ended || video.error) reveal();
     else {
-      video.muted = false;
-      video.play().catch(() => {
-        video.muted = true;
-        setNeedsSound(true);
-        video.play().catch(reveal);
-      });
+      void (async () => {
+        try {
+          await waitUntilPlayable(video, startup.signal);
+          if (cancelled) return;
+          video.muted = false;
+          await video.play();
+        } catch {
+          if (cancelled) return;
+          video.muted = true;
+          try {
+            await video.play();
+            if (!cancelled) setNeedsSound(true);
+          } catch {
+            if (!cancelled) {
+              setNeedsSound(true);
+              reveal();
+            }
+          }
+        }
+      })();
     }
     return () => {
+      cancelled = true;
+      startup.abort();
       video.removeEventListener('ended', reveal);
       video.removeEventListener('error', reveal);
     };
@@ -61,9 +97,17 @@ export function IntroGate() {
         }}>
           <span>ENTER</span>
           <svg className="intro-enter-edge" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="edge-light"><stop offset="0%" stopColor="#7551d4"/><stop offset="48%" stopColor="#fff0d2"/><stop offset="100%" stopColor="#ff7a1a"/></linearGradient></defs>
-            <rect className="intro-enter-edge-track" x=".7" y=".7" width="98.6" height="18.6" rx="4.1"/>
-            <rect className="intro-enter-edge-glint" x=".7" y=".7" width="98.6" height="18.6" rx="4.1"/>
+            <defs>
+              <linearGradient id="edge-light" x1="0%" y1="0%" x2="100%" y2="100%">
+                <animateTransform className="intro-edge-animate" attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="8s" repeatCount="indefinite"/>
+                <stop offset="0%" stopColor="#7650be"/>
+                <stop offset="30%" stopColor="#d5baff"/>
+                <stop offset="58%" stopColor="#fff0d2"/>
+                <stop offset="82%" stopColor="#ff9b52"/>
+                <stop offset="100%" stopColor="#7650be"/>
+              </linearGradient>
+            </defs>
+            <rect className="intro-enter-edge-glow" x=".7" y=".7" width="98.6" height="18.6" rx="4.1"/>
           </svg>
         </button>
       </>}
