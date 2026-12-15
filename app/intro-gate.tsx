@@ -99,12 +99,14 @@ export function IntroGate() {
           <svg className="intro-enter-edge" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="edge-light" x1="0%" y1="0%" x2="100%" y2="100%">
-                <animateTransform className="intro-edge-animate" attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="8s" repeatCount="indefinite"/>
-                <stop offset="0%" stopColor="#7650be"/>
-                <stop offset="30%" stopColor="#d5baff"/>
-                <stop offset="58%" stopColor="#fff0d2"/>
-                <stop offset="82%" stopColor="#ff9b52"/>
-                <stop offset="100%" stopColor="#7650be"/>
+                <animateTransform className="intro-edge-animate" attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="5s" repeatCount="indefinite"/>
+                <stop offset="0%" stopColor="#62439d"/>
+                <stop offset="27%" stopColor="#ae80fa"/>
+                <stop offset="43%" stopColor="#fff8e8"/>
+                <stop offset="54%" stopColor="#ffc47d"/>
+                <stop offset="68%" stopColor="#ff7a1a"/>
+                <stop offset="86%" stopColor="#805acb"/>
+                <stop offset="100%" stopColor="#62439d"/>
               </linearGradient>
             </defs>
             <rect className="intro-enter-edge-glow" x=".7" y=".7" width="98.6" height="18.6" rx="4.1"/>
