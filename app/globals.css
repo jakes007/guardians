@@ -159,7 +159,6 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   .auth-scene--departing { animation: knight-scene-out-touch 1080ms cubic-bezier(.2,.76,.25,1) both; }
   .auth-scene--arriving { animation: knight-scene-in-touch 1080ms cubic-bezier(.2,.76,.25,1) both; }
   .auth-panel--arriving { animation: auth-panel-arrive-touch 760ms cubic-bezier(.2,.76,.25,1) both; }
-  .intro-launch-screen { display: none; }
 }
 
 .auth-screen--signin { justify-content: flex-start; }
@@ -512,6 +511,10 @@ h1 {
   filter: drop-shadow(0 10px 28px rgba(0,0,0,.35));
 }
 .intro-screen--video-ready .intro-launch-screen { opacity: 0; }
+
+@media (pointer: coarse), (max-width: 1280px) and (orientation: portrait) {
+  .intro-launch-screen { display: none; }
+}
 
 .install-prompt-backdrop {
   position: fixed;
