@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { ViewTransition, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -17,49 +17,54 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
   const signIn = initialMode === 'signin';
   return (
     <main className={'auth-screen auth-screen--' + initialMode}>
+      <ViewTransition name="guardians-knight" share="knight-turn" default="none">
+        <div className={'auth-scene auth-scene--' + initialMode} aria-hidden="true" />
+      </ViewTransition>
       <div className="smoke-layer smoke-layer--soft" aria-hidden="true" />
       <div className="smoke-layer smoke-layer--detail" aria-hidden="true" />
-      <section className="auth-panel" aria-labelledby="auth-title">
-        <Image className="brand-logo" src="/brand/guardians-dart-club.webp" alt="Guardians Darts Club" width={150} height={58} unoptimized priority />
-        <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
-        <form className="fields" onSubmit={event => event.preventDefault()}>
-          {!signIn && <div className="field">
-            <label htmlFor="name">Full name</label>
-            <input id="name" autoComplete="name" placeholder="Full name" />
-          </div>}
-          <div className="field">
-            <label htmlFor="email">Email or phone</label>
-            <input id="email" autoComplete="username" placeholder="Email or phone" />
-          </div>
-          <div className="field">
-            <label htmlFor="password">Password</label>
-            <div className="password-wrap">
-              <input id="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} placeholder="Password" />
-              <button className="show-password" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                  <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
-                  <circle cx="12" cy="12" r="2.5"/>
-                  {!visible && <path d="m4 20 16-16"/>}
-                </svg>
-              </button>
+      <ViewTransition name="guardians-auth-panel" share="auth-panel-turn" default="none">
+        <section className="auth-panel" aria-labelledby="auth-title">
+          <Image className="brand-logo" src="/brand/guardians-dart-club.webp" alt="Guardians Darts Club" width={150} height={58} unoptimized priority />
+          <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
+          <form className="fields" onSubmit={event => event.preventDefault()}>
+            {!signIn && <div className="field">
+              <label htmlFor="name">Full name</label>
+              <input id="name" autoComplete="name" placeholder="Full name" />
+            </div>}
+            <div className="field">
+              <label htmlFor="email">Email or phone</label>
+              <input id="email" autoComplete="username" placeholder="Email or phone" />
             </div>
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <div className="password-wrap">
+                <input id="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} placeholder="Password" />
+                <button className="show-password" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                    <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                    {!visible && <path d="m4 20 16-16"/>}
+                  </svg>
+                </button>
+              </div>
+            </div>
+            {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
+          </form>
+          <button className="primary-action" type="button">{signIn ? 'Sign in' : 'Create account'}</button>
+          <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
+          <div className="social-options">
+            {(['apple','google','facebook'] as const).map(provider =>
+              <button className={'social-button social-button--' + provider} key={provider} type="button" aria-label={'Continue with ' + provider}>
+                <SocialIcon provider={provider}/>
+              </button>
+            )}
           </div>
-          {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
-        </form>
-        <button className="primary-action" type="button">{signIn ? 'Sign in' : 'Create account'}</button>
-        <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
-        <div className="social-options">
-          {(['apple','google','facebook'] as const).map(provider =>
-            <button className={'social-button social-button--' + provider} key={provider} type="button" aria-label={'Continue with ' + provider}>
-              <SocialIcon provider={provider}/>
-            </button>
-          )}
-        </div>
-        <p className="switch-copy">
-          {signIn ? 'New to Guardians?' : 'Already a member?'}
-          <Link className="switch-link" href={signIn ? '/auth?mode=signup' : '/auth?mode=signin'}>{signIn ? 'Sign up' : 'Sign in'}</Link>
-        </p>
-      </section>
+          <p className="switch-copy">
+            {signIn ? 'New to Guardians?' : 'Already a member?'}
+            <Link className="switch-link" href={signIn ? '/auth?mode=signup' : '/auth?mode=signin'}>{signIn ? 'Sign up' : 'Sign in'}</Link>
+          </p>
+        </section>
+      </ViewTransition>
     </main>
   );
 }

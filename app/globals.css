@@ -13,9 +13,11 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
 
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--midnight);
   color: var(--white);
   font-family: var(--font-body);
@@ -30,28 +32,28 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 .auth-screen {
-  position: relative;
+  position: fixed;
+  inset: 0;
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: 100svh;
+  height: 100svh;
+  height: 100dvh;
+  min-height: 0;
   padding: 52px clamp(32px, 7vw, 116px);
   overflow: hidden;
   background: var(--midnight);
-  animation: auth-arrive .82s cubic-bezier(.2,.72,.24,1) both;
+  animation: auth-arrive .52s ease both;
 }
-@keyframes auth-arrive {
-  from { opacity: 0; transform: scale(1.012); filter: blur(5px); }
-  to { opacity: 1; transform: scale(1); filter: blur(0); }
-}
+@keyframes auth-arrive { from { opacity: 0; } to { opacity: 1; } }
 
-.auth-screen::before {
+.auth-scene {
   position: absolute;
   z-index: -3;
   inset: 0;
-  content: "";
   background-position: center;
   background-size: cover;
+  background-repeat: no-repeat;
   will-change: transform;
   animation: knight-drift 15s ease-in-out infinite alternate;
 }
@@ -92,15 +94,41 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   animation: smoke-drift-detail 13s ease-in-out -5s infinite alternate;
 }
 
-.auth-screen--signin::before {
+.auth-scene--signin {
   background-image: url("/auth/signin-background-landscape.webp");
   background-position: center right;
 }
 
-.auth-screen--signup::before {
+.auth-scene--signup {
   background-image: url("/auth/signup-background-landscape.webp");
   background-position: center left;
 }
+
+::view-transition-group(.knight-turn) {
+  animation-duration: 900ms;
+  animation-timing-function: cubic-bezier(.2,.72,.24,1);
+}
+::view-transition-old(.knight-turn) { animation: knight-turn-out 900ms cubic-bezier(.2,.72,.24,1) both; }
+::view-transition-new(.knight-turn) { animation: knight-turn-in 900ms cubic-bezier(.2,.72,.24,1) both; }
+::view-transition-group(.auth-panel-turn) {
+  animation-duration: 820ms;
+  animation-timing-function: cubic-bezier(.2,.72,.24,1);
+}
+::view-transition-old(.auth-panel-turn) { animation: panel-turn-out 260ms ease-in both; }
+::view-transition-new(.auth-panel-turn) { animation: panel-turn-in 540ms cubic-bezier(.2,.72,.24,1) 160ms both; }
+
+@keyframes knight-turn-out {
+  0% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
+  45% { opacity: .9; filter: blur(10px) brightness(1.16); transform: translateX(-2.5%) scale(1.035); }
+  100% { opacity: 0; filter: blur(18px) brightness(1.12); transform: translateX(-6%) scale(1.07); }
+}
+@keyframes knight-turn-in {
+  0% { opacity: 0; filter: blur(18px) brightness(1.12); transform: translateX(6%) scale(.95); }
+  55% { opacity: .9; filter: blur(8px) brightness(1.12); transform: translateX(2%) scale(.98); }
+  100% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
+}
+@keyframes panel-turn-out { to { opacity: 0; filter: blur(7px); } }
+@keyframes panel-turn-in { from { opacity: 0; filter: blur(7px); } to { opacity: 1; filter: blur(0); } }
 
 .auth-screen--signin { justify-content: flex-start; }
 .auth-screen--signup { justify-content: flex-end; }
@@ -307,8 +335,8 @@ h1 {
 
 @media (max-width: 1100px) and (orientation: landscape) {
   .auth-screen { min-height: 100svh; padding: 32px 5vw; }
-  .auth-screen--signin::before { background-position: right center; }
-  .auth-screen--signup::before { background-position: left center; }
+  .auth-scene--signin { background-position: right center; }
+  .auth-scene--signup { background-position: left center; }
   .auth-panel { width: min(46vw, 430px); padding: 30px 32px 26px; }
   .brand-logo { width: 132px; margin-bottom: 17px; }
   h1 { margin-bottom: 20px; font-size: 44px; }
@@ -330,12 +358,12 @@ h1 {
     padding: 48px 24px 38px;
   }
 
-  .auth-screen--signin::before {
+  .auth-scene--signin {
     background-image: url("/auth/signin-background-portrait.webp");
     background-position: center top;
   }
 
-  .auth-screen--signup::before {
+  .auth-scene--signup {
     background-image: url("/auth/signup-background-portrait.webp");
     background-position: center top;
   }
@@ -493,13 +521,13 @@ h1 {
 /* Keep the 10.1 inch landscape tablet composition separate from phone and laptop layouts. */
 @media (min-width: 760px) and (max-width: 1280px) and (min-height: 560px) and (orientation: landscape) and (pointer: coarse) {
   .auth-screen { padding-inline: clamp(28px, 4vw, 52px); }
-  .auth-screen--signin::before,
-  .auth-screen--signup::before {
+  .auth-scene--signin,
+  .auth-scene--signup {
     background-size: auto 92%;
     background-repeat: no-repeat;
   }
-  .auth-screen--signin::before { background-position: right center; }
-  .auth-screen--signup::before { background-position: left center; }
+  .auth-scene--signin { background-position: right center; }
+  .auth-scene--signup { background-position: left center; }
   .auth-panel {
     width: min(40vw, 410px);
     padding: 22px 28px 20px;
@@ -521,8 +549,8 @@ h1 {
 /* Use the available width on external monitors without changing laptop spacing. */
 @media (min-width: 1600px) {
   .auth-screen { padding-inline: clamp(220px, 14vw, 420px); }
-  .auth-screen--signin::before,
-  .auth-screen--signup::before { background-size: auto 110%; }
+  .auth-scene--signin,
+  .auth-scene--signup { background-size: auto 110%; }
 }
 
 @media (min-width: 700px) and (max-width: 1280px) and (min-height: 900px) and (orientation: portrait) and (pointer: coarse) {
@@ -541,4 +569,28 @@ h1 {
   .social-button { width: 44px; height: 44px; }
   .social-button svg { width: 25px; height: 25px; }
   .switch-copy { margin-top: 14px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .auth-screen { padding: 8px 4vw; }
+  .auth-panel { padding-block: 12px; }
+  .brand-logo { width: 92px; margin-bottom: 6px; }
+  h1 { margin-bottom: 8px; font-size: 32px; }
+  .fields { gap: 6px; }
+  .field { gap: 4px; }
+  .field label { font-size: 11px; }
+  .field input { height: 34px; }
+  .primary-action { min-height: 36px; margin-top: 7px; }
+  .or-divider { margin: 6px 0; }
+  .social-button { width: 34px; height: 34px; }
+  .social-button svg { width: 20px; height: 20px; }
+  .switch-copy { margin-top: 6px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-screen { animation: none; }
+  .auth-scene { animation: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation-duration: 0.01ms !important; }
 }
