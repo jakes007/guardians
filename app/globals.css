@@ -579,21 +579,32 @@ h1 {
 }
 
 @media (min-width: 700px) and (max-width: 1280px) and (min-height: 900px) and (orientation: portrait) and (pointer: coarse) {
-  .auth-screen { padding: 38px 36px 30px; }
-  .auth-panel {
-    width: min(500px, calc(100vw - 72px));
-    padding: 23px 30px 20px;
+  .auth-screen { padding: 18px 28px 20px; }
+  .auth-scene--signin,
+  .auth-scene--signup {
+    background-size: auto 108%;
+    background-position: center top;
   }
-  .brand-logo { width: 116px; margin-bottom: 12px; }
-  h1 { margin-bottom: 15px; font-size: 42px; }
-  .fields { gap: 10px; }
-  .field input { height: 44px; }
-  .primary-action { min-height: 48px; margin-top: 15px; }
-  .or-divider { margin: 12px 0 11px; }
-  .social-options { gap: 20px; }
-  .social-button { width: 44px; height: 44px; }
-  .social-button svg { width: 25px; height: 25px; }
-  .switch-copy { margin-top: 14px; }
+  .auth-panel {
+    width: min(452px, calc(100vw - 56px));
+    padding: 19px 26px 17px;
+    background: rgba(9, 10, 16, .44);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
+  }
+  .brand-logo { width: 100px; margin-bottom: 8px; }
+  h1 { margin-bottom: 12px; font-size: 38px; }
+  .fields { gap: 8px; }
+  .field { gap: 5px; }
+  .field label { font-size: 12px; }
+  .field input { height: 40px; padding-inline: 14px; font-size: 13px; }
+  .form-utility { min-height: 17px; font-size: 11px; }
+  .primary-action { min-height: 45px; margin-top: 12px; }
+  .or-divider { margin: 10px 0 9px; }
+  .social-options { gap: 18px; }
+  .social-button { width: 40px; height: 40px; }
+  .social-button svg { width: 22px; height: 22px; }
+  .switch-copy { margin-top: 12px; font-size: 12px; }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
