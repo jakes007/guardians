@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 
 function waitUntilPlayable(video: HTMLVideoElement, signal: AbortSignal) {
   if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return Promise.resolve();
@@ -27,6 +28,7 @@ export function IntroGate() {
   const [needsSound, setNeedsSound] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -35,10 +37,23 @@ export function IntroGate() {
     router.prefetch(destination);
     const startup = new AbortController();
     let cancelled = false;
+    let frameRequested = false;
     const reveal = () => setRevealed(true);
+    const onPlaying = () => {
+      if (frameRequested) return;
+      frameRequested = true;
+      const showFirstFrame = () => { if (!cancelled) setVideoReady(true); };
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        video.requestVideoFrameCallback(showFirstFrame);
+      } else {
+        requestAnimationFrame(showFirstFrame);
+      }
+    };
     video.addEventListener('ended', reveal);
     video.addEventListener('error', reveal);
-    if (video.ended || video.error) reveal();
+    video.addEventListener('playing', onPlaying);
+    if (video.ended) { reveal(); setVideoReady(true); }
+    else if (video.error) reveal();
     else {
       void (async () => {
         try {
@@ -66,11 +81,15 @@ export function IntroGate() {
       startup.abort();
       video.removeEventListener('ended', reveal);
       video.removeEventListener('error', reveal);
+      video.removeEventListener('playing', onPlaying);
     };
   }, [router]);
 
   return (
-    <main className={`intro-screen${revealed ? ' intro-screen--revealed' : ''}${isEntering ? ' intro-screen--leaving' : ''}`} aria-label="Guardians introduction">
+    <main className={`intro-screen${videoReady ? ' intro-screen--video-ready' : ''}${revealed ? ' intro-screen--revealed' : ''}${isEntering ? ' intro-screen--leaving' : ''}`} aria-label="Guardians introduction">
+      <div className="intro-launch-screen" aria-hidden="true">
+        <Image src="/brand/guardians-dart-club.webp" alt="" width={829} height={322} priority unoptimized />
+      </div>
       <video ref={videoRef} playsInline preload="auto" aria-label="Guardians logo animation">
         <source src="/intro/guardians-intro-portrait.mp4" media="(orientation: portrait)" type="video/mp4" />
         <source src="/intro/guardians-intro-landscape.mp4" type="video/mp4" />
