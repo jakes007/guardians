@@ -7,7 +7,6 @@ export const metadata: Metadata = {
   title: 'Guardians | Club darts, together',
   description: 'A cinematic intro and responsive sign-in and sign-up preview for Guardians Darts Club.',
   applicationName: 'Guardians',
-  manifest: '/guardians-manifest-v2.webmanifest',
   appleWebApp: {
     capable: true,
     title: 'Guardians',
