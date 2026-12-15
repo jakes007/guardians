@@ -1,0 +1,88 @@
+# Guardians Design Direction
+
+**Status:** active design contract. The current implementation scope is limited to the intro and sign-in/sign-up UI preview.
+
+## Product identity
+
+Guardians is the club's own place to organize local 01 darts nights, run live matches across three boards, and keep event and season records together. The design should feel made for the rhythms of club play: fixtures, turns, legs, groups, boards, and standings.
+
+Use the club's requested workflows to shape the product, while keeping the visual identity and screen layouts original. Do not copy another service's branding, artwork, or complete screen composition.
+
+**Audience:** the club organiser, players and members, people scoring at a shared tablet, and anyone the club chooses to let view published results.
+
+**Primary experience:** setup is clear enough to run before a club night; scoring is fast and readable beside the oche; results and rankings make sense without explaining the system.
+
+## Working visual thesis
+
+**Precise club-night control room:** a midnight foundation, electric-blue signals for structure and live state, a small amount of orange for decisive actions, and the geometry of a dartboard used with restraint.
+
+The direction should feel **premium, precise, and energetic**. One memorable visual moment can carry the personality; the match tables and scoring controls should stay quiet enough to use quickly.
+
+## Brand colours
+
+Keep the three brand values exact. The 60/30/10 balance describes the overall visual emphasis, not a per-screen quota.
+
+| Share | Brand colour | Exact value | Main role |
+| --- | --- | --- | --- |
+| 60% | Midnight Black | `#090A10` | Main background and deepest surfaces. |
+| 30% | Electric Blue | `#2F6BFF` | Selected navigation, active fixtures, highlights, and purposeful blue glows. |
+| 10% | Sunset Orange | `#FF7A1A` | Primary actions and a few high-priority accents. |
+
+Use off-white for most primary text. A starting neutral set is `#F3F2ED` for primary text, `#A9AEBD` for secondary text, `#141720` for raised dark surfaces, and `#2A2E3A` for separators. These are supporting neutrals, not additional brand colours, and can be tuned after contrast review.
+
+Use blue and orange together with labels, shape, or position so colour is never the only way to understand a state. Avoid using Electric Blue alone for small body copy. Glass and shadows may use transparency, but the base brand colour tokens remain unchanged. Do not use gradients unless the user specifically asks for them.
+
+## Type and information hierarchy
+
+- Use Anton for titles and Mona Sans for supporting text, body copy, controls, player names, and game data. The detailed roles, sample hierarchy, and font references are in [docs/TYPOGRAPHY.md](docs/TYPOGRAPHY.md).
+- Keep title styles short and clear. Use Mona Sans for all text players must read quickly while scoring at tablet distance.
+- Use tabular numerals for scores, averages, legs, and ranking tables so values align and compare quickly.
+- Prefer sentence case, plain labels, and direct action names. Keep the fixture, player names, current score, and next action visually distinct.
+
+## Composition preferences
+
+- Do not place eyebrow labels or pills above titles.
+- Do not add an explanatory sentence directly below a title. Put necessary instructions beside the relevant control or in the relevant section.
+- When a visual separator is needed between short labels or values, use a vertical rule (`|`). Do not use hyphens or dashes as decorative separators. This preference does not change normal hyphenated words or Markdown list syntax.
+- Do not use gradients unless the user specifically asks for them.
+
+## Surfaces, glass, and 3D
+
+- Build hierarchy from the dark canvas, calm raised surfaces, clear separators, and strong active states. Do not put every item in an identical rounded card.
+- Use frosted surfaces when they clearly show a layer above the event or board view, such as a modal, compact live-status panel, or floating navigation. Keep dense fixtures, score entry, and standings on stable, high-contrast surfaces. Provide a solid-surface fallback when blur is unavailable or costly.
+- Use 3D to give the brand or an overview screen a distinctive dartboard or club-night moment. Keep the main scoring path fast, legible, and dependable without 3D. Any 3D treatment needs a still fallback, a reduced-motion path, and a lighter-device behavior.
+- Use dartboard rings, throw paths, and board markers as information-bearing details. Avoid adding them as background decoration behind text or tables.
+
+## Motion and interaction
+
+- Make interaction states feel immediate: claim, start, score, undo/correct, finish, and release should each visibly confirm what changed.
+- On touch screens, pressed controls should feel like they indent into the surface with a short inward movement and inset shading. Remove the browser's rectangular tap highlight; keep a clear focus indicator for keyboard navigation.
+- Choose one or two signature moments for a screen. Use short, purposeful movement for selection, transitions, and result confirmation; avoid perpetual movement and bounce effects.
+- Respect reduced-motion preferences with low-amplitude ambient movement and opacity-only transitions. Motion must not delay a scoring action or obscure a changing score.
+- A visual control must correspond to a real action and state when implementation begins. Prototype values must be clearly labelled as examples.
+
+## Screen priorities
+
+### Organiser and event setup
+
+Use a guided sequence for league, event, format, players, groups, and activation. Reveal advanced settings when they matter, retain clear summaries of the chosen rules, and make manual placement easy to inspect before a round starts.
+
+### Shared board tablets
+
+Design for the three club boards and their companion tablets. Make player names, remaining scores, active player, leg state, and the most likely next action readable at a glance. Use large touch targets, visible claimed/available fixture states, and clear feedback when another tablet changes the event.
+
+### Fixtures, groups, and rankings
+
+Keep round-robin pairings, match order, group identity, completion, and rank legible. Preserve a way to inspect the full table on narrow screens; do not shrink names or scores until they are hard to read. Keep live state and completed results visually distinct.
+
+## Anti-generic review
+
+Before accepting a screen, check that its structure comes from the club workflow and not from a reusable SaaS starter. In particular, question automatic use of a centered hero, repeated feature-card rows, all-caps labels, glows without a state purpose, identical cards, generic stock photography, fake testimonials, or motion on every element. Follow the composition preferences above for titles, separators, and gradients.
+
+## Review gates for future UI work
+
+- Check the actual rendered screen at desktop and tablet widths; inspect landscape and portrait behavior where relevant.
+- Confirm that names, scores, fixture states, focus, and primary actions remain clear at the point of use.
+- Check keyboard focus, accessible labels, contrast, reduced motion, and touch target size.
+- Review the main interactive states, including empty, loading, unavailable, reserved, active, completed, and recoverable error states where they apply.
+- Revisit this direction with the club as detailed workflows and real tablet conditions become known.

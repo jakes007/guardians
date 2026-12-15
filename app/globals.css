@@ -61,9 +61,12 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   background-size: cover;
   background-repeat: no-repeat;
   opacity: 0;
-  will-change: opacity, filter, transform;
+  will-change: opacity, transform;
 }
-.auth-scene--active { opacity: 1; }
+.auth-scene--active {
+  opacity: 1;
+  animation: knight-drift 15s ease-in-out infinite alternate;
+}
 .auth-scene--departing { z-index: 1; animation: knight-scene-out 980ms cubic-bezier(.22,.68,.24,1) both; }
 .auth-scene--arriving { z-index: 2; animation: knight-scene-in 980ms cubic-bezier(.22,.68,.24,1) both; }
 
@@ -108,6 +111,11 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   background-position: center left;
 }
 
+@keyframes knight-drift {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.038) translate3d(.85%, -.6%, 0); }
+}
+
 @keyframes knight-scene-out {
   0% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
   32% { opacity: .98; filter: blur(4px) brightness(1.06); transform: translateX(-1.2%) scale(1.04); }
@@ -132,6 +140,27 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 .auth-panel--arriving { animation: auth-panel-arrive 640ms cubic-bezier(.22,.68,.24,1) both; }
 @media (min-width: 1024px) { .auth-panel--arriving { animation-duration: 780ms; } }
+
+/* Touch devices crossfade the two knight scenes without compositing full-screen blur filters. */
+@keyframes knight-scene-out-touch {
+  0%, 18% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.025); }
+  100% { opacity: 0; transform: translate3d(-1.6%, 0, 0) scale(1.065); }
+}
+@keyframes knight-scene-in-touch {
+  0% { opacity: 0; transform: translate3d(1.6%, 0, 0) scale(1.055); }
+  48% { opacity: .72; transform: translate3d(.5%, 0, 0) scale(1.025); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes auth-panel-arrive-touch {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (pointer: coarse), (max-width: 1280px) and (orientation: portrait) {
+  .auth-scene--departing { animation: knight-scene-out-touch 1080ms cubic-bezier(.2,.76,.25,1) both; }
+  .auth-scene--arriving { animation: knight-scene-in-touch 1080ms cubic-bezier(.2,.76,.25,1) both; }
+  .auth-panel--arriving { animation: auth-panel-arrive-touch 760ms cubic-bezier(.2,.76,.25,1) both; }
+  .intro-launch-screen { display: none; }
+}
 
 .auth-screen--signin { justify-content: flex-start; }
 .auth-screen--signup { justify-content: flex-end; }
@@ -336,6 +365,21 @@ h1 {
   to { transform: translate3d(7%, -3%, 0) scale(1.16); }
 }
 
+@keyframes knight-drift-reduced {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.012) translate3d(.24%, -.18%, 0); }
+}
+@keyframes smoke-drift-soft-reduced {
+  from { transform: translate3d(.45%, -.2%, 0) scale(1.14); }
+  to { transform: translate3d(-.55%, .3%, 0) scale(1.16); }
+}
+@keyframes smoke-drift-detail-reduced {
+  from { transform: translate3d(-1.4%, .4%, 0) scale(1.06); }
+  to { transform: translate3d(1.4%, -.5%, 0) scale(1.1); }
+}
+@keyframes knight-scene-out-reduced { from { opacity: 1; } to { opacity: 0; } }
+@keyframes knight-scene-in-reduced { from { opacity: 0; } to { opacity: 1; } }
+
 @media (max-width: 1100px) and (orientation: landscape) {
   .auth-screen { min-height: 100svh; padding: 32px 5vw; }
   .auth-scene--signin { background-position: right center; }
@@ -358,7 +402,7 @@ h1 {
     align-items: flex-end;
     justify-content: center;
     min-height: 100svh;
-    padding: 48px 24px 38px;
+    padding: 48px 24px 24px;
   }
 
   .auth-scene--signin {
@@ -377,7 +421,7 @@ h1 {
     width: min(520px, calc(100vw - 48px));
     max-width: 100%;
     min-width: 0;
-    margin: auto auto 0 !important;
+    margin: 0 auto !important;
     padding: 30px 34px 26px;
     border-radius: 22px;
     background: rgba(9, 10, 16, .64);
@@ -468,6 +512,58 @@ h1 {
   filter: drop-shadow(0 10px 28px rgba(0,0,0,.35));
 }
 .intro-screen--video-ready .intro-launch-screen { opacity: 0; }
+
+.install-prompt-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, .62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.install-prompt {
+  width: min(100%, 392px);
+  padding: 27px;
+  border: 1px solid rgba(244, 245, 248, .17);
+  border-radius: 20px;
+  background: rgba(20, 23, 32, .96);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(244, 245, 248, .07);
+}
+.install-prompt h2 {
+  margin: 0 0 22px;
+  font-family: var(--font-title);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: .02em;
+}
+.install-prompt-actions { display: grid; gap: 10px; }
+.install-prompt-primary,
+.install-prompt-dismiss {
+  min-height: 48px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform .18s ease, opacity .18s ease, background-color .18s ease;
+}
+.install-prompt-primary {
+  border: 1px solid rgba(255, 122, 26, .72);
+  background: var(--orange);
+  color: #090A10;
+  font-weight: 700;
+}
+.install-prompt-dismiss {
+  border: 1px solid rgba(244, 245, 248, .15);
+  background: rgba(244, 245, 248, .04);
+  color: var(--white);
+}
+.install-prompt-primary:active,
+.install-prompt-dismiss:active { transform: translateY(1px); }
+.install-prompt-primary:disabled,
+.install-prompt-dismiss:disabled { cursor: wait; opacity: .65; }
+
 .intro-enter {
   position: absolute;
   z-index: 2;
@@ -578,33 +674,33 @@ h1 {
   .auth-scene--signup { background-size: auto 110%; }
 }
 
-@media (min-width: 700px) and (max-width: 1280px) and (min-height: 900px) and (orientation: portrait) and (pointer: coarse) {
-  .auth-screen { padding: 18px 28px 20px; }
+@media (min-width: 700px) and (max-width: 1280px) and (min-height: 900px) and (orientation: portrait) {
+  .auth-screen { padding: 16px 24px 18px; }
   .auth-scene--signin,
   .auth-scene--signup {
     background-size: auto 108%;
     background-position: center top;
   }
   .auth-panel {
-    width: min(452px, calc(100vw - 56px));
-    padding: 19px 26px 17px;
+    width: min(420px, calc(100vw - 48px));
+    padding: 17px 22px 15px;
     background: rgba(9, 10, 16, .44);
     -webkit-backdrop-filter: blur(14px) saturate(130%);
     backdrop-filter: blur(14px) saturate(130%);
   }
-  .brand-logo { width: 100px; margin-bottom: 8px; }
-  h1 { margin-bottom: 12px; font-size: 38px; }
-  .fields { gap: 8px; }
-  .field { gap: 5px; }
-  .field label { font-size: 12px; }
-  .field input { height: 40px; padding-inline: 14px; font-size: 13px; }
-  .form-utility { min-height: 17px; font-size: 11px; }
-  .primary-action { min-height: 45px; margin-top: 12px; }
-  .or-divider { margin: 10px 0 9px; }
-  .social-options { gap: 18px; }
-  .social-button { width: 40px; height: 40px; }
-  .social-button svg { width: 22px; height: 22px; }
-  .switch-copy { margin-top: 12px; font-size: 12px; }
+  .brand-logo { width: 88px; margin-bottom: 6px; }
+  h1 { margin-bottom: 10px; font-size: 34px; }
+  .fields { gap: 7px; }
+  .field { gap: 4px; }
+  .field label { font-size: 11px; }
+  .field input { height: 37px; padding-inline: 13px; font-size: 12px; }
+  .form-utility { min-height: 15px; font-size: 10px; }
+  .primary-action { min-height: 41px; margin-top: 9px; }
+  .or-divider { margin: 8px 0 7px; }
+  .social-options { gap: 16px; }
+  .social-button { width: 36px; height: 36px; }
+  .social-button svg { width: 20px; height: 20px; }
+  .switch-copy { margin-top: 9px; font-size: 11px; }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
@@ -623,11 +719,31 @@ h1 {
   .switch-copy { margin-top: 6px; font-size: 11px; }
 }
 
+@media (pointer: coarse), (max-width: 1280px) and (orientation: portrait) {
+  html,
+  body,
+  a,
+  button { -webkit-tap-highlight-color: transparent; }
+
+  a:focus:not(:focus-visible),
+  button:focus:not(:focus-visible) { outline: none; }
+
+  :where(a, button, [role="button"]):active {
+    transform: translateY(2px) scale(.985);
+    filter: brightness(.92);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, .42);
+    transition-duration: 90ms;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-screen { animation: none; }
   .auth-scene { animation: none; }
-  .auth-scene--departing { animation: none; opacity: 0; }
-  .auth-scene--arriving { animation: none; opacity: 1; filter: none; transform: none; }
+  .auth-scene--active { animation: knight-drift-reduced 36s ease-in-out infinite alternate; }
+  .auth-scene--departing { animation: knight-scene-out-reduced 560ms ease-out both; }
+  .auth-scene--arriving { animation: knight-scene-in-reduced 560ms ease-in both; filter: none; transform: none; }
   .smoke-layer { animation: none; }
+  .smoke-layer--soft { animation: smoke-drift-soft-reduced 40s ease-in-out infinite alternate; }
+  .smoke-layer--detail { animation: smoke-drift-detail-reduced 34s ease-in-out infinite alternate; }
   .auth-panel--arriving { animation: none; opacity: 1; }
 }

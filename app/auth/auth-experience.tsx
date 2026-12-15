@@ -27,7 +27,8 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
     setOutgoingMode(previousMode);
     setMode(nextMode);
     if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
-    const duration = window.matchMedia('(min-width: 1024px)').matches ? 1850 : 1050;
+    const touchLayout = window.matchMedia('(pointer: coarse), (max-width: 1280px) and (orientation: portrait)').matches;
+    const duration = touchLayout ? 1120 : window.matchMedia('(min-width: 1024px)').matches ? 1850 : 1050;
     transitionTimer.current = window.setTimeout(() => setOutgoingMode(null), duration);
 
     if (updateHistory) {
