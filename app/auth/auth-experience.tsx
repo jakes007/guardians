@@ -17,6 +17,10 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
   const signIn = initialMode === 'signin';
   return (
     <main className={'auth-screen auth-screen--' + initialMode}>
+      <link rel="preload" as="image" href="/auth/signin-background-portrait.webp" media="(orientation: portrait)" />
+      <link rel="preload" as="image" href="/auth/signup-background-portrait.webp" media="(orientation: portrait)" />
+      <link rel="preload" as="image" href="/auth/signin-background-landscape.webp" media="(orientation: landscape)" />
+      <link rel="preload" as="image" href="/auth/signup-background-landscape.webp" media="(orientation: landscape)" />
       <ViewTransition name="guardians-knight" share="knight-turn" default="none">
         <div className={'auth-scene auth-scene--' + initialMode} aria-hidden="true" />
       </ViewTransition>

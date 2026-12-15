@@ -43,9 +43,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   padding: 52px clamp(32px, 7vw, 116px);
   overflow: hidden;
   background: var(--midnight);
-  animation: auth-arrive .52s ease both;
 }
-@keyframes auth-arrive { from { opacity: 0; } to { opacity: 1; } }
 
 .auth-scene {
   position: absolute;
@@ -129,6 +127,33 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 @keyframes panel-turn-out { to { opacity: 0; filter: blur(7px); } }
 @keyframes panel-turn-in { from { opacity: 0; filter: blur(7px); } to { opacity: 1; filter: blur(0); } }
+
+@media (min-width: 1024px) {
+  ::view-transition-group(.knight-turn) {
+    animation-duration: 1750ms;
+    animation-timing-function: cubic-bezier(.22,.68,.24,1);
+  }
+  ::view-transition-old(.knight-turn) { animation: knight-turn-out-desktop 1750ms cubic-bezier(.22,.68,.24,1) both; }
+  ::view-transition-new(.knight-turn) { animation: knight-turn-in-desktop 1750ms cubic-bezier(.22,.68,.24,1) both; }
+  ::view-transition-group(.auth-panel-turn) {
+    animation-duration: 1320ms;
+    animation-timing-function: cubic-bezier(.22,.68,.24,1);
+  }
+  ::view-transition-old(.auth-panel-turn) { animation: panel-turn-out 1320ms cubic-bezier(.22,.68,.24,1) both; }
+  ::view-transition-new(.auth-panel-turn) { animation: panel-turn-in 1320ms cubic-bezier(.22,.68,.24,1) both; }
+}
+@keyframes knight-turn-out-desktop {
+  0% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
+  38% { opacity: .95; filter: blur(14px) brightness(1.12); transform: translateX(-2%) scale(1.025); }
+  72% { opacity: .42; filter: blur(26px) brightness(1.16); transform: translateX(-5%) scale(1.06); }
+  100% { opacity: 0; filter: blur(28px) brightness(1.12); transform: translateX(-7%) scale(1.08); }
+}
+@keyframes knight-turn-in-desktop {
+  0% { opacity: 0; filter: blur(28px) brightness(1.12); transform: translateX(7%) scale(.94); }
+  30% { opacity: .2; filter: blur(24px) brightness(1.16); transform: translateX(5%) scale(.96); }
+  66% { opacity: .82; filter: blur(10px) brightness(1.1); transform: translateX(1.5%) scale(.985); }
+  100% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
+}
 
 .auth-screen--signin { justify-content: flex-start; }
 .auth-screen--signup { justify-content: flex-end; }
