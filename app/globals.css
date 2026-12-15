@@ -45,21 +45,27 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   background: var(--midnight);
 }
 
-.auth-scene {
+.auth-scene-stage {
   position: absolute;
   z-index: -3;
+  inset: 0;
+  overflow: hidden;
+  background: var(--midnight);
+}
+
+.auth-scene {
+  position: absolute;
+  z-index: 0;
   inset: 0;
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  will-change: transform;
-  animation: knight-drift 15s ease-in-out infinite alternate;
+  opacity: 0;
+  will-change: opacity, filter, transform;
 }
-
-@keyframes knight-drift {
-  from { transform: scale(1.012) translate3d(-.42%, .35%, 0); }
-  to { transform: scale(1.038) translate3d(.85%, -.6%, 0); }
-}
+.auth-scene--active { opacity: 1; }
+.auth-scene--departing { z-index: 1; animation: knight-scene-out 980ms cubic-bezier(.22,.68,.24,1) both; }
+.auth-scene--arriving { z-index: 2; animation: knight-scene-in 980ms cubic-bezier(.22,.68,.24,1) both; }
 
 .auth-screen::after {
   position: absolute;
@@ -102,58 +108,30 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   background-position: center left;
 }
 
-::view-transition-group(.knight-turn) {
-  animation-duration: 900ms;
-  animation-timing-function: cubic-bezier(.2,.72,.24,1);
-}
-::view-transition-old(.knight-turn) { animation: knight-turn-out 900ms cubic-bezier(.2,.72,.24,1) both; }
-::view-transition-new(.knight-turn) { animation: knight-turn-in 900ms cubic-bezier(.2,.72,.24,1) both; }
-::view-transition-group(.auth-panel-turn) {
-  animation-duration: 820ms;
-  animation-timing-function: cubic-bezier(.2,.72,.24,1);
-}
-::view-transition-old(.auth-panel-turn) { animation: panel-turn-out 260ms ease-in both; }
-::view-transition-new(.auth-panel-turn) { animation: panel-turn-in 540ms cubic-bezier(.2,.72,.24,1) 160ms both; }
-
-@keyframes knight-turn-out {
+@keyframes knight-scene-out {
   0% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
-  45% { opacity: .9; filter: blur(10px) brightness(1.16); transform: translateX(-2.5%) scale(1.035); }
-  100% { opacity: 0; filter: blur(18px) brightness(1.12); transform: translateX(-6%) scale(1.07); }
+  32% { opacity: .98; filter: blur(4px) brightness(1.06); transform: translateX(-1.2%) scale(1.04); }
+  68% { opacity: .58; filter: blur(9px) brightness(1.08); transform: translateX(-2.8%) scale(1.1); }
+  100% { opacity: 0; filter: blur(14px) brightness(1.06); transform: translateX(-4%) scale(1.14); }
 }
-@keyframes knight-turn-in {
-  0% { opacity: 0; filter: blur(18px) brightness(1.12); transform: translateX(6%) scale(.95); }
-  55% { opacity: .9; filter: blur(8px) brightness(1.12); transform: translateX(2%) scale(.98); }
+@keyframes knight-scene-in {
+  0% { opacity: 0; filter: blur(14px) brightness(1.06); transform: translateX(4%) scale(1.15); }
+  26% { opacity: .34; filter: blur(10px) brightness(1.08); transform: translateX(2.8%) scale(1.12); }
+  62% { opacity: .86; filter: blur(5px) brightness(1.04); transform: translateX(1.2%) scale(1.05); }
   100% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
 }
-@keyframes panel-turn-out { to { opacity: 0; filter: blur(7px); } }
-@keyframes panel-turn-in { from { opacity: 0; filter: blur(7px); } to { opacity: 1; filter: blur(0); } }
+@keyframes auth-panel-arrive {
+  from { opacity: 0; filter: blur(5px); transform: translateY(8px); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
 
 @media (min-width: 1024px) {
-  ::view-transition-group(.knight-turn) {
-    animation-duration: 1750ms;
-    animation-timing-function: cubic-bezier(.22,.68,.24,1);
-  }
-  ::view-transition-old(.knight-turn) { animation: knight-turn-out-desktop 1750ms cubic-bezier(.22,.68,.24,1) both; }
-  ::view-transition-new(.knight-turn) { animation: knight-turn-in-desktop 1750ms cubic-bezier(.22,.68,.24,1) both; }
-  ::view-transition-group(.auth-panel-turn) {
-    animation-duration: 1320ms;
-    animation-timing-function: cubic-bezier(.22,.68,.24,1);
-  }
-  ::view-transition-old(.auth-panel-turn) { animation: panel-turn-out 1320ms cubic-bezier(.22,.68,.24,1) both; }
-  ::view-transition-new(.auth-panel-turn) { animation: panel-turn-in 1320ms cubic-bezier(.22,.68,.24,1) both; }
+  .auth-scene--departing { animation-duration: 1750ms; }
+  .auth-scene--arriving { animation-duration: 1750ms; }
+  .auth-panel--arriving { animation: auth-panel-arrive 780ms cubic-bezier(.22,.68,.24,1) both; }
 }
-@keyframes knight-turn-out-desktop {
-  0% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
-  38% { opacity: .95; filter: blur(14px) brightness(1.12); transform: translateX(-2%) scale(1.025); }
-  72% { opacity: .42; filter: blur(26px) brightness(1.16); transform: translateX(-5%) scale(1.06); }
-  100% { opacity: 0; filter: blur(28px) brightness(1.12); transform: translateX(-7%) scale(1.08); }
-}
-@keyframes knight-turn-in-desktop {
-  0% { opacity: 0; filter: blur(28px) brightness(1.12); transform: translateX(7%) scale(.94); }
-  30% { opacity: .2; filter: blur(24px) brightness(1.16); transform: translateX(5%) scale(.96); }
-  66% { opacity: .82; filter: blur(10px) brightness(1.1); transform: translateX(1.5%) scale(.985); }
-  100% { opacity: 1; filter: blur(0) brightness(1); transform: translateX(0) scale(1); }
-}
+.auth-panel--arriving { animation: auth-panel-arrive 640ms cubic-bezier(.22,.68,.24,1) both; }
+@media (min-width: 1024px) { .auth-panel--arriving { animation-duration: 780ms; } }
 
 .auth-screen--signin { justify-content: flex-start; }
 .auth-screen--signup { justify-content: flex-end; }
@@ -538,29 +516,20 @@ h1 {
   padding: 0;
   appearance: none;
   place-items: center;
-  border: 1px solid rgba(244,245,248,.42);
-  border-radius: 50% 50% 50% 12%;
-  background: rgba(9,10,16,.38);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--white);
   cursor: pointer;
-  backdrop-filter: blur(8px);
   opacity: 0;
   animation: replay-appear .6s ease .3s forwards;
 }
-.intro-replay svg { display: block; width: 20px; height: 20px; margin: auto; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.intro-replay svg { display: block; width: 23px; height: 23px; margin: auto; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 6px rgba(0,0,0,.75)); }
 @keyframes enter-appear { to { opacity: 1; transform: translate(-50%,0); } }
 @keyframes replay-appear { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .intro-edge-animate { display: none; } }
-.intro-sound {
-  position: absolute;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  right: 16px;
-  padding: 12px;
-  background: transparent;
-  border: 0;
-  color: var(--white);
-  cursor: pointer;
-  font-size: 14px;
+@media (max-width: 600px) {
+  .intro-enter { bottom: max(8svh, calc(env(safe-area-inset-bottom) + 20px)); }
 }
 @media (orientation: landscape) and (max-height: 750px) {
   .auth-screen { padding-block: 16px; }
@@ -657,7 +626,8 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .auth-screen { animation: none; }
   .auth-scene { animation: none; }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) { animation-duration: 0.01ms !important; }
+  .auth-scene--departing { animation: none; opacity: 0; }
+  .auth-scene--arriving { animation: none; opacity: 1; filter: none; transform: none; }
+  .smoke-layer { animation: none; }
+  .auth-panel--arriving { animation: none; opacity: 1; }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { ViewTransition, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -14,20 +14,59 @@ function SocialIcon({ provider }: { provider: 'apple' | 'google' | 'facebook' })
 
 export function AuthExperience({ initialMode }: { initialMode: Mode }) {
   const [visible, setVisible] = useState(false);
-  const signIn = initialMode === 'signin';
+  const [mode, setMode] = useState(initialMode);
+  const [outgoingMode, setOutgoingMode] = useState<Mode | null>(null);
+  const currentMode = useRef(initialMode);
+  const transitionTimer = useRef<number | null>(null);
+  const signIn = mode === 'signin';
+
+  const switchMode = useCallback((nextMode: Mode, updateHistory = true) => {
+    const previousMode = currentMode.current;
+    if (previousMode === nextMode) return;
+    currentMode.current = nextMode;
+    setOutgoingMode(previousMode);
+    setMode(nextMode);
+    if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
+    const duration = window.matchMedia('(min-width: 1024px)').matches ? 1850 : 1050;
+    transitionTimer.current = window.setTimeout(() => setOutgoingMode(null), duration);
+
+    if (updateHistory) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', nextMode);
+      window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const nextMode = new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'signin';
+      switchMode(nextMode, false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
+    };
+  }, [switchMode]);
+
+  const sceneState = (sceneMode: Mode) => {
+    if (mode === sceneMode) return outgoingMode ? 'auth-scene--arriving' : 'auth-scene--active';
+    return outgoingMode === sceneMode ? 'auth-scene--departing' : '';
+  };
+
   return (
-    <main className={'auth-screen auth-screen--' + initialMode}>
+    <main className={'auth-screen auth-screen--' + mode}>
       <link rel="preload" as="image" href="/auth/signin-background-portrait.webp" media="(orientation: portrait)" />
       <link rel="preload" as="image" href="/auth/signup-background-portrait.webp" media="(orientation: portrait)" />
       <link rel="preload" as="image" href="/auth/signin-background-landscape.webp" media="(orientation: landscape)" />
       <link rel="preload" as="image" href="/auth/signup-background-landscape.webp" media="(orientation: landscape)" />
-      <ViewTransition name="guardians-knight" share="knight-turn" default="none">
-        <div className={'auth-scene auth-scene--' + initialMode} aria-hidden="true" />
-      </ViewTransition>
+      <div className="auth-scene-stage" aria-hidden="true">
+        <div className={`auth-scene auth-scene--signin ${sceneState('signin')}`} />
+        <div className={`auth-scene auth-scene--signup ${sceneState('signup')}`} />
+      </div>
       <div className="smoke-layer smoke-layer--soft" aria-hidden="true" />
       <div className="smoke-layer smoke-layer--detail" aria-hidden="true" />
-      <ViewTransition name="guardians-auth-panel" share="auth-panel-turn" default="none">
-        <section className="auth-panel" aria-labelledby="auth-title">
+        <section className={`auth-panel${outgoingMode ? ' auth-panel--arriving' : ''}`} key={mode} aria-labelledby="auth-title">
           <Image className="brand-logo" src="/brand/guardians-dart-club.webp" alt="Guardians Darts Club" width={150} height={58} unoptimized priority />
           <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
           <form className="fields" onSubmit={event => event.preventDefault()}>
@@ -65,10 +104,13 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
           </div>
           <p className="switch-copy">
             {signIn ? 'New to Guardians?' : 'Already a member?'}
-            <Link className="switch-link" href={signIn ? '/auth?mode=signup' : '/auth?mode=signin'}>{signIn ? 'Sign up' : 'Sign in'}</Link>
+            <Link className="switch-link" href={signIn ? '/auth?mode=signup' : '/auth?mode=signin'} onClick={event => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+              event.preventDefault();
+              switchMode(signIn ? 'signup' : 'signin');
+            }}>{signIn ? 'Sign up' : 'Sign in'}</Link>
           </p>
         </section>
-      </ViewTransition>
     </main>
   );
 }

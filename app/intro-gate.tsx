@@ -25,7 +25,6 @@ function waitUntilPlayable(video: HTMLVideoElement, signal: AbortSignal) {
 export function IntroGate() {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [needsSound, setNeedsSound] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -66,12 +65,8 @@ export function IntroGate() {
           video.muted = true;
           try {
             await video.play();
-            if (!cancelled) setNeedsSound(true);
           } catch {
-            if (!cancelled) {
-              setNeedsSound(true);
-              reveal();
-            }
+            if (!cancelled) { setVideoReady(true); reveal(); }
           }
         }
       })();
@@ -103,8 +98,7 @@ export function IntroGate() {
           video.muted = false;
           video.play().catch(() => {
             video.muted = true;
-            setNeedsSound(true);
-            video.play().catch(() => setRevealed(true));
+            video.play().catch(() => { setVideoReady(true); setRevealed(true); });
           });
         }}>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4"/><path d="M20 4v7h-7"/></svg>
@@ -132,15 +126,6 @@ export function IntroGate() {
           </svg>
         </button>
       </>}
-      {needsSound && <button type="button" className="intro-sound" onClick={() => {
-        const video = videoRef.current;
-        if (!video) return;
-        video.muted = false;
-        void video.play().then(() => setNeedsSound(false)).catch(() => {
-          video.muted = true;
-          void video.play().catch(() => router.replace('/auth?mode=signin'));
-        });
-      }}>Enable sound</button>}
     </main>
   );
 }

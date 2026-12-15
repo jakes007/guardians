@@ -20,10 +20,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/icons/guardians-original-crest-192-v2.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icons/guardians-original-crest-512-v2.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icons/guardians-horizontal-192-v3.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/guardians-horizontal-512-v3.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: '/icons/guardians-original-crest-apple-v2.png', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: '/icons/guardians-original-crest-apple-v3.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
