@@ -42,6 +42,20 @@
 }
 
 .art img { position: absolute; display: block; height: auto; }
+.art::before, .art::after {
+  content: '';
+  position: absolute;
+  top: 31%;
+  width: 20%;
+  height: 58%;
+  background: #a353d2;
+  opacity: .28;
+  filter: blur(clamp(24px, 4vw, 70px));
+  border-radius: 50%;
+}
+.art::before { left: -6%; }
+.art::after { right: -6%; z-index: -1; }
+
 .leftKnight, .rightKnight { width: 61%; filter: brightness(.80) saturate(.94); }
 .leftKnight, .rightKnight { position: absolute; display: block; }
 .leftKnight img, .rightKnight img { position: static; width: 100%; }

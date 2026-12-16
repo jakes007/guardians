@@ -607,8 +607,26 @@ h1 {
   text-shadow: 0 1px 1px rgba(0,0,0,.65);
   transition: background .2s ease, box-shadow .2s ease, transform .2s cubic-bezier(.2,.8,.2,1);
 }
-.intro-enter-edge { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.intro-enter-edge-glow { fill: none; stroke: url(#edge-light); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px rgba(255,190,130,.78)) drop-shadow(0 0 8px rgba(132,86,225,.42)); }
+@property --intro-edge-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.intro-enter-edge {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background: conic-gradient(from var(--intro-edge-angle), #62439d, #ae80fa 27%, #fff8e8 43%, #ffc47d 54%, #ff7a1a 68%, #805acb 86%, #62439d);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: intro-edge-rotate 5s linear infinite;
+}
+
+@keyframes intro-edge-rotate { to { --intro-edge-angle: 360deg; } }
 .intro-enter:hover { filter: brightness(1.12); box-shadow: 0 14px 38px rgba(0,0,0,.34), 0 0 20px rgba(255,122,26,.12); }
 .intro-enter:active { transform: translate(-50%,3px) scale(.965); box-shadow: 0 3px 9px rgba(0,0,0,.4), 0 0 0 rgba(255,122,26,0); }
 .intro-enter:active span { background: linear-gradient(180deg, #08090e, #10121a); box-shadow: inset 0 5px 10px rgba(0,0,0,.7), inset 0 1px 3px rgba(255,255,255,.12); transform: scale(.99); }
@@ -638,6 +656,7 @@ h1 {
 }
 @media (prefers-reduced-motion: reduce) {
   .intro-screen { transition: none; }
+  .intro-enter-edge { animation: none; }
   .intro-enter, .intro-replay { --intro-reveal-offset: 0px; }
 }
 @media (max-width: 600px) {
