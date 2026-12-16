@@ -147,23 +147,21 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .auth-panel--arriving { animation: auth-panel-arrive 640ms cubic-bezier(.22,.68,.24,1) both; }
 @media (min-width: 1024px) { .auth-panel--arriving { animation-duration: 780ms; } }
 
-/* Touch devices crossfade the two knight scenes without compositing full-screen blur filters. */
-@keyframes knight-scene-out-touch {
-  0%, 18% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.025); }
-  100% { opacity: 0; transform: translate3d(-1.6%, 0, 0) scale(1.065); }
-}
-@keyframes knight-scene-in-touch {
-  0% { opacity: 0; transform: translate3d(1.6%, 0, 0) scale(1.055); }
-  48% { opacity: .72; transform: translate3d(.5%, 0, 0) scale(1.025); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
 @keyframes auth-panel-arrive-touch {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (pointer: coarse), (max-width: 1280px) and (orientation: portrait) {
-  .auth-scene--departing { animation: knight-scene-out-touch 1080ms cubic-bezier(.2,.76,.25,1) both; }
-  .auth-scene--arriving { animation: knight-scene-in-touch 1080ms cubic-bezier(.2,.76,.25,1) both; }
+  /* Keep drift running across scene changes and retain an opaque layer underneath. */
+  .auth-scene {
+    animation: knight-drift 18s ease-in-out infinite alternate;
+    transition: opacity 1080ms cubic-bezier(.33, 0, .3, 1);
+  }
+  .auth-scene--departing { opacity: 1; z-index: 1; }
+  .auth-scene--active, .auth-scene--arriving { opacity: 1; z-index: 2; }
+  .auth-scene:not(.auth-scene--active, .auth-scene--arriving, .auth-scene--departing) {
+    transition: none;
+  }
   .auth-panel--arriving { animation: auth-panel-arrive-touch 760ms cubic-bezier(.2,.76,.25,1) both; }
 }
 
@@ -342,7 +340,25 @@ h1 {
   transform: translateY(-2px) scale(1.04);
 }
 .social-button svg { display: block; width: 26px; height: 26px; }
-.social-button--facebook { color: #1877F2; font-family: Arial, sans-serif; font-size: 37px; }
+.social-button--facebook svg { transform: scale(1.2); }
+
+.auth-brand-row { position: relative; }
+.auth-home-link {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--white);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.auth-home-link svg { width: 20px; height: 20px; }
+.auth-home-link:hover { background: #ffffff14; }
+.auth-home-link:active { transform: scale(.94); box-shadow: inset 0 2px 7px #0008; }
 
 .switch-copy {
   margin: 24px 0 0;
@@ -781,4 +797,12 @@ h1 {
   .smoke-layer--soft { animation: smoke-drift-soft-reduced 40s ease-in-out infinite alternate; }
   .smoke-layer--detail { animation: smoke-drift-detail-reduced 34s ease-in-out infinite alternate; }
   .auth-panel--arriving { animation: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) and (pointer: coarse),
+       (prefers-reduced-motion: reduce) and (max-width: 1280px) and (orientation: portrait) {
+  .auth-scene { animation: none; transition-duration: 560ms; }
+  .auth-scene--active, .auth-scene--arriving, .auth-scene--departing {
+    animation: knight-drift-reduced 36s ease-in-out infinite alternate;
+  }
 }

@@ -39,6 +39,15 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
   }, []);
 
   useEffect(() => {
+    // Decode the same responsive assets used by the scene layers before a switch.
+    for (const scene of document.querySelectorAll('.auth-scene')) {
+      const source = getComputedStyle(scene).backgroundImage.match(/^url\("(.*)"\)$/)?.[1];
+      if (source) {
+        const image = new window.Image();
+        image.src = source;
+        void image.decode().catch(() => undefined);
+      }
+    }
     const onPopState = () => {
       const nextMode = new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'signin';
       switchMode(nextMode, false);
@@ -68,7 +77,14 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
       <div className="smoke-layer smoke-layer--soft" aria-hidden="true" />
       <div className="smoke-layer smoke-layer--detail" aria-hidden="true" />
         <section className={`auth-panel${outgoingMode ? ' auth-panel--arriving' : ''}`} key={mode} aria-labelledby="auth-title">
-          <Image className="brand-logo" src="/brand/guardians-dart-club.webp" alt="Guardians Darts Club" width={150} height={58} unoptimized priority />
+          <div className="auth-brand-row">
+            <Image className="brand-logo" src="/brand/guardians-dart-club.webp" alt="Guardians Darts Club" width={150} height={58} unoptimized priority />
+            <Link className="auth-home-link" href="/home" aria-label="Home" title="Home">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9" />
+              </svg>
+            </Link>
+          </div>
           <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
           <form className="fields" onSubmit={event => event.preventDefault()}>
             {!signIn && <div className="field">
