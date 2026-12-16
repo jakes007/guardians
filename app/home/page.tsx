@@ -1,0 +1,78 @@
+'use client';
+
+import Image from 'next/image';
+import { useRef, useState } from 'react';
+import styles from './landing.module.css';
+
+const destinations = ['Home', 'The Club', 'Contact'] as const;
+const shortcuts = ['Events', 'Results', 'Rankings'] as const;
+
+const shortcutPaths = {
+  Events: 'M9 3v6m14-6v6M3 13h26M9 18h2m4 0h2m4 0h2M9 23h2m4 0h2',
+  Results: 'M10 5H6a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4m-12 0a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2Zm-1 10 1.6 1.6 3-3.6m4.4 2h5M9 22l1.6 1.6 3-3.6m4.4 2h5',
+  Rankings: 'M8 4h16v7c0 6-3.5 10-8 10s-8-4-8-10ZM8 7H2.5c0 6 2 9 6.5 9m15-9h5.5c0 6-2 9-6.5 9m-7 5v5m-6 3h12m-9 0 1-3h4l1 3',
+};
+
+export default function PublicLanding() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.smoke} aria-hidden="true" />
+      <div className={styles.art} aria-hidden="true">
+        <picture className={styles.leftKnight}>
+          <source media="(min-width: 721px) and (orientation: landscape)" srcSet="/guardians/guardian-slotted-full.webp" />
+          <Image src="/guardians/guardian-slotted.webp" alt="" width={1024} height={1536} loading="eager" fetchPriority="high" unoptimized />
+        </picture>
+        <picture className={styles.rightKnight}>
+          <source media="(min-width: 721px) and (orientation: landscape)" srcSet="/guardians/guardian-plumed-full.webp" />
+          <Image src="/guardians/guardian-plumed.webp" alt="" width={1024} height={1536} loading="eager" fetchPriority="high" unoptimized />
+        </picture>
+        <Image className={styles.centreKnight} src="/guardians/guardian-folded.webp" alt="" width={1024} height={1536} preload unoptimized />
+      </div>
+      <header className={styles.header} onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+      }} onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen) {
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }
+      }}>
+        <Image className={styles.logo} src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club" width={829} height={322} preload unoptimized />
+        <button ref={menuButton} type="button" className={styles.menu} aria-label="Menu" aria-controls="public-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={menuOpen ? 'm5 5 14 14M19 5 5 19' : 'M2 6h20M2 12h20M2 18h20'} /></svg>
+        </button>
+        <nav id="public-navigation" aria-label="Main navigation" className={styles.nav} data-open={menuOpen}>
+          {destinations.map((label) => (
+            <button key={label} type="button" aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
+          ))}
+        </nav>
+        <button type="button" className={styles.login}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></svg>Sign in
+        </button>
+      </header>
+
+      <section className={styles.hero}>
+        <h1>Guardians <span>Dart Club</span></h1>
+        <div className={styles.actions}>
+          <button type="button" className={styles.create}>Create account<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></button>
+          <button type="button" className={styles.watch}><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" /><path className={styles.play} d="M13 10.4 22 16 13 21.6Z" /></svg>Watch intro</button>
+        </div>
+      </section>
+
+      <nav className={styles.shortcuts} aria-label="Club shortcuts">
+        {shortcuts.map((label) => (
+          <button key={label} type="button">
+            <svg className={styles.shortcutIcon} viewBox="0 0 32 32" aria-hidden="true">
+              {label === 'Events' && <rect x="3" y="6" width="26" height="23" rx="4" />}
+              <path d={shortcutPaths[label]} />
+            </svg>
+            {label}
+            <svg className={styles.shortcutArrow} viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
+          </button>
+        ))}
+      </nav>
+    </main>
+  );
+}

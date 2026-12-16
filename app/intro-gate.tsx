@@ -32,7 +32,7 @@ export function IntroGate() {
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const destination = '/auth?mode=signin';
+    const destination = '/home';
     router.prefetch(destination);
     const startup = new AbortController();
     let cancelled = false;
@@ -103,10 +103,10 @@ export function IntroGate() {
         }}>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4"/><path d="M20 4v7h-7"/></svg>
         </button>
-        <button className="intro-enter" aria-label="Enter Guardians and go to sign in" disabled={isEntering} onClick={() => {
+        <button className="intro-enter" aria-label="Enter Guardians" disabled={isEntering} onClick={() => {
           if (isEntering) return;
           setIsEntering(true);
-          window.setTimeout(() => router.replace('/auth?mode=signin'), 720);
+          window.setTimeout(() => router.replace('/home'), 720);
         }}>
           <span>ENTER</span>
           <svg className="intro-enter-edge" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">

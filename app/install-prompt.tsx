@@ -60,7 +60,7 @@ export function InstallPrompt() {
   }, []);
 
   useEffect(() => {
-    if (pathname === '/auth' && canInstall && !dismissed) setIsOpen(true);
+    if ((pathname === '/home' || pathname === '/auth') && canInstall && !dismissed) setIsOpen(true);
   }, [pathname, canInstall, dismissed]);
 
   useEffect(() => {
