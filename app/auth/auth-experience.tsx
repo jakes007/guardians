@@ -72,7 +72,8 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
       <link rel="preload" as="image" href="/auth/signup-background-landscape.webp" media="(orientation: landscape)" />
       <div className="auth-scene-stage" aria-hidden="true" onTransitionEnd={(event) => {
         if (event.propertyName !== 'opacity' || !(event.target instanceof HTMLElement)
-          || !event.target.classList.contains('auth-scene--arriving')) return;
+          || !event.target.classList.contains('auth-scene--arriving')
+          || Number(getComputedStyle(event.target).opacity) < 1) return;
         if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
         setOutgoingMode(null);
       }}>

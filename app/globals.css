@@ -155,13 +155,11 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   /* Keep drift running across scene changes and retain an opaque layer underneath. */
   .auth-scene {
     animation: knight-drift 18s ease-in-out infinite alternate;
-    transition: opacity 1080ms cubic-bezier(.33, 0, .3, 1);
+    transition: none;
   }
   .auth-scene--departing { opacity: 1; z-index: 1; }
   .auth-scene--active, .auth-scene--arriving { opacity: 1; z-index: 2; }
-  .auth-scene:not(.auth-scene--active, .auth-scene--arriving, .auth-scene--departing) {
-    transition: none;
-  }
+  .auth-scene--arriving { transition: opacity 1080ms cubic-bezier(.33, 0, .3, 1); }
   .auth-panel--arriving { animation: auth-panel-arrive-touch 760ms cubic-bezier(.2,.76,.25,1) both; }
 }
 
@@ -801,7 +799,8 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) and (pointer: coarse),
        (prefers-reduced-motion: reduce) and (max-width: 1280px) and (orientation: portrait) {
-  .auth-scene { animation: none; transition-duration: 560ms; }
+  .auth-scene { animation: none; }
+  .auth-scene--arriving { transition-duration: 560ms; }
   .auth-scene--active, .auth-scene--arriving, .auth-scene--departing {
     animation: knight-drift-reduced 36s ease-in-out infinite alternate;
   }
