@@ -28,7 +28,7 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
     setMode(nextMode);
     if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
     const touchLayout = window.matchMedia('(pointer: coarse), (max-width: 1280px) and (orientation: portrait)').matches;
-    const duration = touchLayout ? 1120 : window.matchMedia('(min-width: 1024px)').matches ? 1850 : 1050;
+    const duration = touchLayout ? 2200 : window.matchMedia('(min-width: 1024px)').matches ? 1850 : 1050;
     transitionTimer.current = window.setTimeout(() => setOutgoingMode(null), duration);
 
     if (updateHistory) {
@@ -70,7 +70,12 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
       <link rel="preload" as="image" href="/auth/signup-background-portrait.webp" media="(orientation: portrait)" />
       <link rel="preload" as="image" href="/auth/signin-background-landscape.webp" media="(orientation: landscape)" />
       <link rel="preload" as="image" href="/auth/signup-background-landscape.webp" media="(orientation: landscape)" />
-      <div className="auth-scene-stage" aria-hidden="true">
+      <div className="auth-scene-stage" aria-hidden="true" onTransitionEnd={(event) => {
+        if (event.propertyName !== 'opacity' || !(event.target instanceof HTMLElement)
+          || !event.target.classList.contains('auth-scene--arriving')) return;
+        if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
+        setOutgoingMode(null);
+      }}>
         <div className={`auth-scene auth-scene--signin ${sceneState('signin')}`} />
         <div className={`auth-scene auth-scene--signup ${sceneState('signup')}`} />
       </div>
