@@ -1,6 +1,13 @@
 # Guardians Design Direction
 
-**Status:** active design contract. The current implementation scope is limited to the intro and sign-in/sign-up UI preview.
+**Status:** active design contract for the intro, public landing page, and sign-in/sign-up UI preview. The scorer design is locked as the current prototype baseline, with refinements still open.
+
+## Scorer design baseline
+
+- [Interactive scorer reference](mockups/scorer-interactive.html) runs as a standalone prototype with sample data.
+- Keep both remaining scores and the current turn visible. Mirror the player cards around the leg count. Place the turn indicator on the inner edge, aligned with the average, with the arrow mirrored between players. Use white for the active player's average and Sunset Orange for the other player's average.
+- On touch layouts, keep the on-screen keypad below the scores. On desktop, use physical keyboard entry and give the visit history the full width.
+- Show what each player scored and had left on each visit. Highlight 100+ scores and distinguish 180s. Support corrections, undo, busts, checkout suggestions, and the dart-count prompt for a finish.
 
 ## Product identity
 

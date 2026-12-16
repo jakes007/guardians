@@ -266,6 +266,20 @@
   .shortcuts .shortcutIcon { width: 27px; }
 }
 
+/* Fit the trio within the tablet viewport, accounting for the outer capes. */
+@media (min-width: 540px) and (max-width: 1280px) and (orientation: portrait),
+       (min-width: 480px) and (max-width: 539px) and (min-aspect-ratio: 2/3) and (orientation: portrait) {
+  .art {
+    top: max(76px, 11svh);
+    width: min(87vw, 67svh);
+  }
+  .art::before { left: 3%; }
+  .art::after { right: 3%; }
+  .leftKnight { left: -5%; }
+  .rightKnight { left: 44%; }
+  .hero h1 { font-size: min(15vw, 10svh); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page, .smoke { animation: none; }
   .nav, .page :is(button, a), .page :is(button, a) svg { transition: none; }
