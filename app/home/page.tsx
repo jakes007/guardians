@@ -1,11 +1,15 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import styles from './landing.module.css';
 
 const destinations = ['Home', 'The Club', 'Contact'] as const;
 const shortcuts = ['Events', 'Results', 'Rankings'] as const;
+const signInPath = '/auth?mode=signin';
+const signUpPath = '/auth?mode=signup';
 
 const shortcutPaths = {
   Events: 'M9 3v6m14-6v6M3 13h26M9 18h2m4 0h2m4 0h2M9 23h2m4 0h2',
@@ -14,11 +18,41 @@ const shortcutPaths = {
 };
 
 export default function PublicLanding() {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const landing = useRef<HTMLElement>(null);
+  const exitAnimation = useRef<Animation | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
 
+  useEffect(() => {
+    const resetFade = () => {
+      exitAnimation.current?.cancel();
+      exitAnimation.current = null;
+    };
+    window.addEventListener('pageshow', resetFade);
+    return () => {
+      window.removeEventListener('pageshow', resetFade);
+      resetFade();
+    };
+  }, []);
+
+  async function openAuth(path: string) {
+    if (exitAnimation.current) return;
+    if (landing.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const animation = landing.current.animate([{ opacity: 1 }, { opacity: .18 }], {
+        duration: 340,
+        easing: 'cubic-bezier(.4, 0, .6, 1)',
+        fill: 'forwards',
+      });
+      exitAnimation.current = animation;
+      await animation.finished.catch(() => undefined);
+      if (exitAnimation.current !== animation) return;
+    }
+    router.push(path);
+  }
+
   return (
-    <main className={styles.page}>
+    <main className={styles.page} ref={landing}>
       <div className={styles.smoke} aria-hidden="true" />
       <div className={styles.art} aria-hidden="true">
         <picture className={styles.leftKnight}>
@@ -48,15 +82,21 @@ export default function PublicLanding() {
             <button key={label} type="button" aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
           ))}
         </nav>
-        <button type="button" className={styles.login}>
+        <Link href={signInPath} prefetch className={styles.login} onNavigate={(event) => {
+          event.preventDefault();
+          void openAuth(signInPath);
+        }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></svg>Sign in
-        </button>
+        </Link>
       </header>
 
       <section className={styles.hero}>
         <h1>Guardians <span>Dart Club</span></h1>
         <div className={styles.actions}>
-          <button type="button" className={styles.create}>Create account<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></button>
+          <Link href={signUpPath} prefetch className={styles.create} onNavigate={(event) => {
+            event.preventDefault();
+            void openAuth(signUpPath);
+          }}>Create account<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>
           <button type="button" className={styles.watch}><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" /><path className={styles.play} d="M13 10.4 22 16 13 21.6Z" /></svg>Watch intro</button>
         </div>
       </section>

@@ -106,13 +106,27 @@ export function IntroGate() {
         <button className="intro-enter" aria-label="Enter Guardians" disabled={isEntering} onClick={() => {
           if (isEntering) return;
           setIsEntering(true);
-          window.setTimeout(() => router.replace('/home'), 720);
+          const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.setTimeout(() => router.replace('/home'), reduceMotion ? 0 : 460);
         }}>
           <span>ENTER</span>
           <svg className="intro-enter-edge" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="edge-light" x1="0%" y1="0%" x2="100%" y2="100%">
-                <animateTransform className="intro-edge-animate" attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="5s" repeatCount="indefinite"/>
+                <animateTransform
+                  ref={(animation) => {
+                    if (animation && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                      (animation as SVGAnimateTransformElement).beginElement?.();
+                    }
+                  }}
+                  attributeName="gradientTransform"
+                  type="rotate"
+                  from="0 .5 .5"
+                  to="360 .5 .5"
+                  begin="indefinite"
+                  dur="5s"
+                  repeatCount="indefinite"
+                />
                 <stop offset="0%" stopColor="#62439d"/>
                 <stop offset="27%" stopColor="#ae80fa"/>
                 <stop offset="43%" stopColor="#fff8e8"/>

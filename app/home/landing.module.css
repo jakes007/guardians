@@ -10,6 +10,12 @@
   padding: 0 max(var(--gutter), env(safe-area-inset-right)) max(3.5svh, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
   background: var(--midnight);
   color: #f5f4f0;
+  animation: landing-appear 600ms cubic-bezier(.2, .65, .3, 1) both;
+}
+
+@keyframes landing-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .smoke, .art { position: fixed; pointer-events: none; }
@@ -87,7 +93,7 @@
 .logo { width: clamp(90px, 8.6vw, 150px); height: auto; }
 .nav { display: flex; align-items: center; gap: clamp(8px, 1.35vw, 25px); }
 
-.page button {
+.page :is(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -103,7 +109,7 @@
   transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
 }
 
-.page button:active {
+.page :is(button, a):active {
   transform: scale(.969);
   box-shadow: inset 0 3px 8px #0007;
 }
@@ -247,6 +253,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .smoke { animation: none; }
-  .nav, .page button, .page button svg { transition: none; }
+  .page, .smoke { animation: none; }
+  .nav, .page :is(button, a), .page :is(button, a) svg { transition: none; }
 }

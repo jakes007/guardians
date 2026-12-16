@@ -43,6 +43,12 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   padding: 52px clamp(32px, 7vw, 116px);
   overflow: hidden;
   background: var(--midnight);
+  animation: auth-screen-appear 520ms cubic-bezier(.2, .65, .3, 1) both;
+}
+
+@keyframes auth-screen-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .auth-scene-stage {
@@ -460,10 +466,9 @@ h1 {
   overflow: hidden;
   background: var(--midnight);
   opacity: 1;
-  filter: blur(0) scale(1);
-  transition: opacity .72s cubic-bezier(.22,.72,.18,1), filter .72s cubic-bezier(.22,.72,.18,1);
+  transition: opacity .46s cubic-bezier(.4,0,.6,1);
 }
-.intro-screen--leaving { opacity: 0; filter: blur(7px) scale(1.025); pointer-events: none; }
+.intro-screen--leaving { opacity: .12; pointer-events: none; }
 .intro-screen::before {
   content: "";
   position: absolute;
@@ -632,7 +637,7 @@ h1 {
   to { opacity: 1; translate: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .intro-edge-animate { display: none; }
+  .intro-screen { transition: none; }
   .intro-enter, .intro-replay { --intro-reveal-offset: 0px; }
 }
 @media (max-width: 600px) {
