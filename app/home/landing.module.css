@@ -67,7 +67,7 @@
   .art {
     --centre-knight-width: max(70%, 74svh);
     top: 5svh;
-    left: 72%;
+    left: 69.5%;
   }
 
   /* The full-body portraits have smaller heads within their image bounds. */
@@ -76,7 +76,7 @@
     translate: -50% 0;
   }
   .leftKnight { left: 9%; top: 6%; }
-  .rightKnight { width: calc(var(--centre-knight-width) * 1.43); left: 75%; top: 2%; }
+  .rightKnight { width: calc(var(--centre-knight-width) * 1.43); left: 82.5%; top: 2%; }
   .centreKnight { width: var(--centre-knight-width); left: 46%; top: 0; translate: -50% 0; }
 }
 
