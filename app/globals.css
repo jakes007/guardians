@@ -350,7 +350,7 @@ h1 {
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  color: var(--white);
+  color: var(--orange);
   -webkit-tap-highlight-color: transparent;
   transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
@@ -500,6 +500,20 @@ h1 {
   height: 100%;
   object-fit: contain;
   mix-blend-mode: lighten;
+}
+
+@media (orientation: landscape) and (pointer: fine) {
+  .intro-screen {
+    --intro-enter-inset: max(5svh, env(safe-area-inset-bottom));
+    --intro-controls-space: calc(var(--intro-enter-inset) + 76px);
+  }
+
+  .intro-screen video {
+    height: calc(100% - var(--intro-controls-space));
+    object-position: center;
+  }
+
+  .intro-screen .intro-enter { bottom: var(--intro-enter-inset); }
 }
 .intro-launch-screen {
   position: absolute;
