@@ -15,7 +15,7 @@
 .smoke, .art { position: fixed; pointer-events: none; }
 
 .smoke {
-  z-index: -3;
+  z-index: -4;
   inset: -12%;
   background: #1c0b25 url('/auth/auth-smoke-overlay.webp') center / cover no-repeat;
   background-blend-mode: screen;
@@ -61,7 +61,6 @@
 }
 
 .header {
-  z-index: 2;
   position: relative;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -73,10 +72,16 @@
 .header::after {
   content: '';
   position: absolute;
+  z-index: -3;
   inset: auto calc(-1 * max(var(--gutter), env(safe-area-inset-right))) 0 calc(-1 * max(var(--gutter), env(safe-area-inset-left)));
   height: 1px;
   background: #f4f5ff22;
   pointer-events: none;
+}
+
+.header > * {
+  position: relative;
+  z-index: 2;
 }
 
 .logo { width: clamp(90px, 8.6vw, 150px); height: auto; }
