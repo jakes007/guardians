@@ -270,13 +270,14 @@
 @media (min-width: 540px) and (max-width: 1280px) and (orientation: portrait),
        (min-width: 480px) and (max-width: 539px) and (min-aspect-ratio: 2/3) and (orientation: portrait) {
   .art {
-    top: max(76px, 11svh);
-    width: min(87vw, 67svh);
+    top: max(62px, 8.8svh);
+    width: min(96vw, 82svh);
+    mask-image: linear-gradient(black 56%, transparent 96%);
   }
   .art::before { left: 3%; }
   .art::after { right: 3%; }
-  .leftKnight { left: -5%; }
-  .rightKnight { left: 44%; }
+  .leftKnight { left: -2%; }
+  .rightKnight { left: 41%; }
   .hero h1 { font-size: min(15vw, 10svh); }
 }
 
