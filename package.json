@@ -38,5 +38,11 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "overrides": {
+    "jwks-rsa": "3.2.0"
   }
 }
