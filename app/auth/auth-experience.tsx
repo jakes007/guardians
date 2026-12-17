@@ -13,7 +13,7 @@ function SocialIcon({ provider }: { provider: 'apple' | 'google' | 'facebook' })
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M13.5 22v-8.2h2.75l.4-3.2H13.5V8.55c0-.93.26-1.55 1.59-1.55h1.69V4.14c-.29-.04-1.29-.14-2.46-.14-2.43 0-4.09 1.48-4.09 4.2v2.4H7.5v3.2h2.73V22h3.27Z"/></svg>;
 }
 
-export function AuthExperience({ initialMode }: { initialMode: Mode }) {
+export function AuthExperience({ initialMode, initialError }: { initialMode: Mode; initialError?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -104,7 +104,7 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
             setError("");
             try {
               if (await login(new FormData(event.currentTarget))) {
-                window.location.replace("/admin");
+                window.location.replace("/auth/verify");
                 return;
               }
               setError("Sign-in failed. Check your details or try again later.");
@@ -136,12 +136,13 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
             </div>
             {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
           </form>
+          {signIn && !error && <p hidden={!initialError} role="status">{initialError}</p>}
           {error && <div role="alert">{error}</div>}
           <button className="primary-action" form="credentials" type="submit" disabled={busy}>{busy ? "Signing in…" : signIn ? 'Sign in' : 'Create account'}</button>
           <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
             {(['apple','google','facebook'] as const).map(provider =>
-              <button className={'social-button social-button--' + provider} key={provider} type="button" aria-label={'Continue with ' + provider}>
+              <button className={'social-button social-button--' + provider} key={provider} type="button" onClick={provider === 'google' ? () => window.location.assign('/auth/google') : undefined} aria-label={'Continue with ' + provider}>
                 <SocialIcon provider={provider}/>
               </button>
             )}

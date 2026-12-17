@@ -1,4 +1,5 @@
 import 'server-only';
+import {createHash} from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -21,11 +22,12 @@ export async function isAdmin(uid: string) {
 }
 
 export async function requireAdmin() {
-  const session = (await cookies()).get(cookieName)?.value;
-  if (session) {
+  const [session, grant] = ((await cookies()).get(cookieName)?.value || '').split('~');
+  if (session && grant) {
     try {
       const token = await services().auth.verifySessionCookie(session, true);
-      if (await isAdmin(token.uid)) return token;
+      const proof = await services().db.doc('adminSessions/' + createHash('sha256').update(session).digest('hex')).get();
+      if (proof.get('uid') === token.uid && proof.get('grantHash') === createHash('sha256').update(grant).digest('hex') && proof.get('expiresAt') > Date.now() && await isAdmin(token.uid)) return token;
     } catch {
       // Verification and database failures both deny access.
     }
