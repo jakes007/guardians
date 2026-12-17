@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cookieName, services, isAdmin, requireAdmin } from '@/lib/guardians';
 
-import {allowAttempt, digest, firebaseRequest, sameOrigin, startVerification, secureCookie} from '@/lib/admin-security';
+import {allowAttempt, createAdminSession, digest, firebaseRequest, sameOrigin, secureCookie} from '@/lib/admin-security';
 
 export async function login(data: FormData) {
   try {
@@ -20,7 +20,8 @@ export async function login(data: FormData) {
     const { auth } = services();
     const user = await auth.verifyIdToken(idToken, true);
     if (user.firebase.sign_in_provider !== 'password' || !await isAdmin(user.uid)) return false;
-    await startVerification(idToken);
+    const session = await createAdminSession(idToken, user.uid);
+    (await cookies()).set(cookieName, session, {...secureCookie, maxAge: 7200});
     return true;
   } catch {
     return false;
@@ -30,13 +31,13 @@ export async function login(data: FormData) {
 export async function logout() {
   if (!await sameOrigin()) return;
   const jar = await cookies();
-  const [session,grant] = (jar.get(cookieName)?.value || '').split('~');
+  const [session, grant] = (jar.get(cookieName)?.value || '').split('~');
   if (session && grant) {
     const ref = services().db.doc('adminSessions/' + digest(session));
     await services().db.runTransaction(async transaction => {
       const row = await transaction.get(ref);
-      if (row.get('grantHash') === digest(grant)) transaction.update(ref,{expiresAt:0});
-    }).catch(()=>undefined);
+      if (row.get('grantHash') === digest(grant)) transaction.update(ref, {expiresAt: 0});
+    }).catch(() => undefined);
   }
   jar.set(cookieName,'',{...secureCookie,maxAge:0});
   redirect('/auth?mode=signin');

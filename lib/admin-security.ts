@@ -1,12 +1,10 @@
 import 'server-only';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { cookies, headers } from 'next/headers';
-import { cookieName, services } from './guardians';
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { authenticator } from 'otplib';
+import { headers } from 'next/headers';
+import { Timestamp } from 'firebase-admin/firestore';
+import { isAdmin, services } from './guardians';
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
-export const pendingName = '__Host-guardians-pending';
 export const secureCookie = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const;
 
 export async function sameOrigin() {
@@ -42,14 +40,22 @@ export async function firebaseRequest(method: string, body: object) {
   return response.json();
 }
 
-export async function startVerification(idToken: string) {
-  const value = await services().auth.createSessionCookie(idToken, { expiresIn: 7200000 });
-  (await cookies()).set(pendingName, value, { ...secureCookie, maxAge: 300 });
+export async function createAdminSession(idToken: string, uid: string) {
+  const {auth, db} = services();
+  const identity = await auth.verifyIdToken(idToken, true);
+  if (identity.uid !== uid || !await isAdmin(uid)) throw new Error('Administrator access is unavailable');
+  const session = await auth.createSessionCookie(idToken, {expiresIn: 7200000});
+  const grant = randomBytes(32).toString('base64url');
+  const expiresAt = Date.now() + 7200000;
+  await db.doc('adminSessions/' + digest(session)).create({
+    uid, grantHash: digest(grant), expiresAt, deleteAfter: Timestamp.fromMillis(expiresAt),
+  });
+  return session + '~' + grant;
 }
 
 function key() {
-  const value = Buffer.from(process.env.GUARDIANS_MFA_KEY || '', 'base64');
-  if (value.length !== 32) throw new Error('Missing MFA encryption key');
+  const value = Buffer.from(process.env.GUARDIANS_OAUTH_KEY || '', 'base64');
+  if (value.length !== 32) throw new Error('Missing OAuth encryption key');
   return value;
 }
 
@@ -65,32 +71,4 @@ export function decrypt(value: string) {
   const decipher = createDecipheriv('aes-256-gcm',key(),data.subarray(0,12));
   decipher.setAuthTag(data.subarray(12,28));
   return Buffer.concat([decipher.update(data.subarray(28)),decipher.final()]).toString('utf8');
-}
-
-export async function finishVerification(uid: string, session: string, code: string, setup?: {secret:string;keyHash:string}) {
-  if (!/^\d{6}$/.test(code)) return false;
-  const {db} = services();
-  const role = db.doc('admins/' + uid);
-  const proof = db.doc('adminSessions/' + digest(session));
-  const grant = randomBytes(32).toString('base64url');
-  const factor = authenticator.clone({window: 1});
-  const accepted = await db.runTransaction(async transaction => {
-    const row = await transaction.get(role);
-    const prior = await transaction.get(proof);
-    const encrypted = row.get('mfaSecret');
-    if (row.get('active') !== true || prior.exists || (!encrypted && (!setup || setup.keyHash !== row.get('setupKeyHash')))) return false;
-    const matched = factor.checkDelta(code, encrypted ? decrypt(encrypted) : setup!.secret);
-    if (matched === null) return false;
-    const step = Math.floor(Date.now()/30000) + matched;
-    if (step <= (row.get('lastMfaStep') ?? -1)) return false;
-    transaction.update(role, {lastMfaStep:step, ...(encrypted ? {} : {mfaSecret:encrypt(setup!.secret),setupKeyHash:FieldValue.delete()})});
-    transaction.create(proof, {uid, grantHash:digest(grant), expiresAt: Date.now()+7200000, deleteAfter:Timestamp.fromMillis(Date.now()+7200000)});
-    return true;
-  });
-  if (accepted) {
-    const jar = await cookies();
-    jar.set(pendingName,'',{...secureCookie,maxAge:0});
-    jar.set(cookieName,session + '~' + grant,{...secureCookie,maxAge:7200});
-  }
-  return accepted;
 }

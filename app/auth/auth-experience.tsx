@@ -104,7 +104,7 @@ export function AuthExperience({ initialMode, initialError }: { initialMode: Mod
             setError("");
             try {
               if (await login(new FormData(event.currentTarget))) {
-                window.location.replace("/auth/verify");
+                window.location.replace("/admin");
                 return;
               }
               setError("Sign-in failed. Check your details or try again later.");

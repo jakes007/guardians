@@ -1,8 +1,8 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin, services } from '@/lib/guardians';
-import { allowAttempt, decrypt, encrypt, secureCookie, startVerification } from '@/lib/admin-security';
+import { cookieName, requireAdmin, services } from '@/lib/guardians';
+import { allowAttempt, createAdminSession, decrypt, encrypt, secureCookie } from '@/lib/admin-security';
 
 const origin = 'https://guardians-darts.vercel.app';
 const callback = origin + '/auth/google';
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(origin + '/admin?linked=1');
     }
     const roles = await db.collection('admins').where('googleSubject','==',profile.sub).limit(2).get();
-    if (roles.size !== 1 || roles.docs[0].get('active') !== true || !roles.docs[0].get('mfaSecret')) return fail();
+    if (roles.size !== 1 || roles.docs[0].get('active') !== true) return fail();
     const custom = await auth.createCustomToken(roles.docs[0].id);
     const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken',{
       method:'POST',cache:'no-store',signal:AbortSignal.timeout(10000),
@@ -71,7 +71,9 @@ export async function GET(request: NextRequest) {
     });
     if (!response.ok) return fail();
     const {idToken} = await response.json();
-    await startVerification(idToken);
-    return NextResponse.redirect(origin + '/auth/verify');
+    const session = await createAdminSession(idToken, roles.docs[0].id);
+    const result = NextResponse.redirect(origin + '/admin');
+    result.cookies.set(cookieName, session, {...secureCookie, maxAge: 7200});
+    return result;
   } catch { return fail(); }
 }
