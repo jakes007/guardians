@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { login } from '../admin/actions';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -13,6 +14,8 @@ function SocialIcon({ provider }: { provider: 'apple' | 'google' | 'facebook' })
 }
 
 export function AuthExperience({ initialMode }: { initialMode: Mode }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState(initialMode);
   const [outgoingMode, setOutgoingMode] = useState<Mode | null>(null);
@@ -25,6 +28,8 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
     if (previousMode === nextMode) return;
     currentMode.current = nextMode;
     setOutgoingMode(previousMode);
+    setError("");
+    setVisible(false);
     setMode(nextMode);
     if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
     const touchLayout = window.matchMedia('(pointer: coarse), (max-width: 1280px) and (orientation: portrait)').matches;
@@ -92,19 +97,34 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
             </Link>
           </div>
           <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
-          <form className="fields" onSubmit={event => event.preventDefault()}>
+          <form id="credentials" method="post" className="fields" onSubmit={async event => {
+            event.preventDefault();
+            if (!signIn || busy) return;
+            setBusy(true);
+            setError("");
+            try {
+              if (await login(new FormData(event.currentTarget))) {
+                window.location.replace("/admin");
+                return;
+              }
+              setError("Sign-in failed. Check your details or try again later.");
+            } catch {
+              setError("Unable to sign in. Please try again later.");
+            }
+            setBusy(false);
+          }}>
             {!signIn && <div className="field">
               <label htmlFor="name">Full name</label>
               <input id="name" autoComplete="name" placeholder="Full name" />
             </div>}
             <div className="field">
-              <label htmlFor="email">Email or phone</label>
-              <input id="email" autoComplete="username" placeholder="Email or phone" />
+              <label htmlFor="email">Email</label>
+              <input id="email" name="email" required type="email" autoComplete="username" placeholder="Email" />
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
               <div className="password-wrap">
-                <input id="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} placeholder="Password" />
+                <input id="password" required name="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} placeholder="Password" />
                 <button className="show-password" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                     <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
@@ -116,7 +136,8 @@ export function AuthExperience({ initialMode }: { initialMode: Mode }) {
             </div>
             {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
           </form>
-          <button className="primary-action" type="button">{signIn ? 'Sign in' : 'Create account'}</button>
+          {error && <div role="alert">{error}</div>}
+          <button className="primary-action" form="credentials" type="submit" disabled={busy}>{busy ? "Signing in…" : signIn ? 'Sign in' : 'Create account'}</button>
           <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
             {(['apple','google','facebook'] as const).map(provider =>
