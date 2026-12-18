@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All Guardians Firestore access is performed by authenticated server code.
+    // Firebase Admin SDK bypasses rules, so every server action must verify its own role.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

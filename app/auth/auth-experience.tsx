@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { login } from '../admin/actions';
+import { createMemberAccount, login } from '../admin/actions';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -13,8 +13,9 @@ function SocialIcon({ provider }: { provider: 'apple' | 'google' | 'facebook' })
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M13.5 22v-8.2h2.75l.4-3.2H13.5V8.55c0-.93.26-1.55 1.59-1.55h1.69V4.14c-.29-.04-1.29-.14-2.46-.14-2.43 0-4.09 1.48-4.09 4.2v2.4H7.5v3.2h2.73V22h3.27Z"/></svg>;
 }
 
-export function AuthExperience({ initialMode, initialError }: { initialMode: Mode; initialError?: string }) {
+export function AuthExperience({ initialMode, initialError, initialNotice }: { initialMode: Mode; initialError?: string; initialNotice?: string }) {
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState(initialNotice || '');
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState(initialMode);
@@ -99,17 +100,36 @@ export function AuthExperience({ initialMode, initialError }: { initialMode: Mod
           <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
           <form id="credentials" method="post" className="fields" onSubmit={async event => {
             event.preventDefault();
-            if (!signIn || busy) return;
+            if (busy) return;
+            const form = event.currentTarget;
             setBusy(true);
             setError("");
+            setNotice('');
             try {
-              if (await login(new FormData(event.currentTarget))) {
-                window.location.replace("/admin");
-                return;
+              if (signIn) {
+                const result = await login(new FormData(form));
+                if (result === 'admin') {
+                  window.location.replace('/admin');
+                  return;
+                }
+                if (result === 'player') {
+                  window.location.replace('/home?google=success');
+                  return;
+                }
+                setError("Sign-in failed. Check your details or try again later.");
+              } else {
+                const result = await createMemberAccount(new FormData(form));
+                if (result.ok) {
+                  form.reset();
+                  setNotice('If your email is on the player register, check for a verification link. If you already have an account, sign in with that provider.');
+                } else if (result.error === 'invalid') {
+                  setError('Check your email and use a password with at least 12 characters.');
+                } else {
+                  setError('Account setup is temporarily unavailable. Please try again later.');
+                }
               }
-              setError("Sign-in failed. Check your details or try again later.");
             } catch {
-              setError("Unable to sign in. Please try again later.");
+              setError(signIn ? 'Unable to sign in. Please try again later.' : 'Account setup is temporarily unavailable. Please try again later.');
             }
             setBusy(false);
           }}>
@@ -124,7 +144,7 @@ export function AuthExperience({ initialMode, initialError }: { initialMode: Mod
             <div className="field">
               <label htmlFor="password">Password</label>
               <div className="password-wrap">
-                <input id="password" required name="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} placeholder="Password" />
+                <input id="password" required name="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} minLength={signIn ? undefined : 12} maxLength={128} placeholder="Password" />
                 <button className="show-password" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                     <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
@@ -136,9 +156,10 @@ export function AuthExperience({ initialMode, initialError }: { initialMode: Mod
             </div>
             {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
           </form>
-          {signIn && !error && <p hidden={!initialError} role="status">{initialError}</p>}
-          {error && <div role="alert">{error}</div>}
-          <button className="primary-action" form="credentials" type="submit" disabled={busy}>{busy ? "Signing in…" : signIn ? 'Sign in' : 'Create account'}</button>
+          {initialError && !error && <div className="auth-feedback" role="status">{initialError}</div>}
+          {notice && !error && <div className="auth-feedback" role="status">{notice}</div>}
+          {error && <div className="auth-feedback auth-feedback--error" role="alert">{error}</div>}
+          <button className="primary-action" form="credentials" type="submit" disabled={busy}>{busy ? signIn ? 'Signing in…' : 'Creating account…' : signIn ? 'Sign in' : 'Create account'}</button>
           <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
             {(['apple','google','facebook'] as const).map(provider =>

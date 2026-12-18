@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleUserRound, House, LogOut, Menu, Plus, Radio, Search, Settings, Trophy, Users, Wallet, X } from 'lucide-react';
 import { changePassword, createEvent, logout, readDashboard } from './actions';
 import './dashboard.css';
@@ -75,6 +76,7 @@ export default function Dashboard({name}:{name:string}) {
 
   const nav=(page:Page)=>{
     const Icon=pages[page];
+    if(page==='Players') return <Link key={page} href="/admin/players" title={page} aria-label={page} className="nav-page-link"><Icon/><span>{page}</span><ChevronRight/></Link>;
     return <button key={page} title={page} aria-label={page} className={page==='Overview'?'selected':''} onClick={()=>setPanel(page==='Overview'?'':page)}>
       <Icon/><span>{page}</span>{page!=='Overview'&&<ChevronRight/>}
     </button>;

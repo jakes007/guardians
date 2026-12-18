@@ -61,7 +61,7 @@ export async function createAdminSession(idToken: string, uid: string) {
 export async function createMemberSession(idToken: string) {
   const {auth} = services();
   const identity = await auth.verifyIdToken(idToken, true);
-  if (identity.firebase.sign_in_provider !== 'google.com') throw new Error('Google sign-in required');
+  if (!identity.email_verified || !['google.com', 'password'].includes(identity.firebase.sign_in_provider)) throw new Error('Verified member sign-in required');
   return auth.createSessionCookie(idToken, {expiresIn: 7200000});
 }
 

@@ -62,7 +62,7 @@ export default function PublicLanding() {
 
   return (
     <main className={styles.page} ref={landing}>
-      {googleSignInSuccess && <div className={styles.signInSuccess} role="status">Google sign-in complete | Player features are not available yet.</div>}
+      {googleSignInSuccess && <div className={styles.signInSuccess} role="status">Player account linked | Player dashboard coming soon.</div>}
       <div className={styles.smoke} aria-hidden="true" />
       <div className={styles.art} aria-hidden="true">
         <picture className={styles.leftKnight}>

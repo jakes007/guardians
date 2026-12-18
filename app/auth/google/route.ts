@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { memberCookieName, services } from '@/lib/guardians';
 import { allowAttempt, createMemberSession, decrypt, encrypt, firebaseRequest, secureCookie } from '@/lib/admin-security';
+import { linkVerifiedPlayer } from '@/lib/players';
 
 const origin = 'https://guardians-darts.vercel.app';
 const callback = origin + '/auth/google';
@@ -11,9 +12,9 @@ const oauthCookie = '__Host-guardians-oauth';
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const jar = await cookies();
-  const fail = (reason: string) => {
+  const fail = (reason: string, publicError = 'google') => {
     console.error('[google-auth]', reason);
-    return NextResponse.redirect(origin + '/auth?error=google');
+    return NextResponse.redirect(origin + '/auth?error=' + publicError);
   };
   let stage = 'configuration';
   try {
@@ -61,7 +62,15 @@ export async function GET(request: NextRequest) {
       returnSecureToken:true,
       returnIdpCredential:false,
     });
-    if (firebaseIdentity.emailVerified !== true || typeof firebaseIdentity.idToken !== 'string') return fail('firebase_identity_missing_verified_token');
+    if (firebaseIdentity.emailVerified !== true || typeof firebaseIdentity.idToken !== 'string' ||
+      typeof firebaseIdentity.localId !== 'string' || typeof firebaseIdentity.email !== 'string') return fail('firebase_identity_missing_verified_token');
+    stage = 'registered_player_link';
+    try {
+      await linkVerifiedPlayer(firebaseIdentity.localId, firebaseIdentity.email);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'player_link_failed';
+      return fail(reason, reason === 'player_not_registered' ? 'unregistered' : 'player-link');
+    }
     stage = 'member_session_creation';
     const session = await createMemberSession(firebaseIdentity.idToken);
     const result = NextResponse.redirect(origin + '/home?google=success');

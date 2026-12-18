@@ -86,6 +86,12 @@
   & aside nav{display:grid;gap:5px}
   & aside button{justify-content:flex-start;white-space:nowrap}
   & aside nav button,& .account{border-color:transparent;background:transparent;min-height:50px}
+  & aside nav .nav-page-link{display:flex;align-items:center;gap:9px;white-space:nowrap;text-decoration:none;border:1px solid transparent;border-radius:12px;padding:10px 14px;min-height:50px;color:inherit;font-weight:600;transition:box-shadow .2s,transform .18s,border-color .25s}
+  & aside nav .nav-page-link::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(145px circle at var(--x) var(--y),#729cff52,transparent);opacity:0;transition:opacity .22s}
+  @media(hover:hover){& aside nav .nav-page-link:hover::before{opacity:1}}
+  & aside nav .nav-page-link svg:last-child{margin-left:auto;width:15px}
+  & aside nav .nav-page-link:hover{border-color:#8cbeffb3}
+  & aside nav .nav-page-link:active{transform:translateY(2px) scale(.98);box-shadow:inset 0 4px 9px #0008}
   & aside button svg:last-child:not(:only-child){margin-left:auto;width:15px}
   & .account{margin-top:auto;text-align:left}
   & small{display:block;color:var(--soft);font-weight:450;margin-top:5px}
@@ -95,6 +101,8 @@
   }
   &.folded aside :is(img,span,button svg:last-child:not(:only-child)){display:none}
   &.folded aside button{justify-content:center;width:100%;padding:8px}
+  &.folded aside nav .nav-page-link{justify-content:center;width:100%;padding:8px}
+  &.folded aside nav .nav-page-link span,&.folded aside nav .nav-page-link svg:last-child{display:none}
   & main{min-width:0;align-self:start;padding:4px 1vw 20px 0;display:grid;gap:clamp(12px,1.4vw,25px)}
   & header img,& .dock{display:none}
   & header .finder{margin-left:auto;color:var(--soft);width:34%;justify-content:flex-start}
@@ -145,6 +153,7 @@
     & main{padding:18px 0 30px;min-height:calc(100dvh - 86px)}
     & .dock{display:flex;position:sticky;bottom:max(9px,env(safe-area-inset-bottom));margin-bottom:12px;padding:6px;z-index:3;background:#0f1226ee;border-radius:24px}
     & .dock button{flex:1;flex-direction:column;gap:4px;padding:6px 1px;font-size:12px}
+    & .dock .nav-page-link{flex:1;flex-direction:column;gap:4px;padding:6px 1px;font-size:12px}
     & .dock button svg:last-child:not(:only-child){display:none}
     & .insights{grid-template-columns:1.7fr 1fr}
     & .switcher button{min-height:44px}

@@ -279,6 +279,21 @@ h1 {
 .form-utility a, .switch-link { color: #82A3FF; }
 .form-utility a:hover, .switch-link:hover { color: var(--white); }
 
+.auth-feedback {
+  margin: 15px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--blue);
+  background: rgba(47, 107, 255, .09);
+  color: #d9e1ff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.auth-feedback--error {
+  border-left-color: var(--orange);
+  background: rgba(255, 122, 26, .08);
+  color: #ffd1b1;
+}
+
 .primary-action {
   display: grid;
   width: 100%;

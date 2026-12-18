@@ -35,3 +35,25 @@ export async function requireAdmin() {
   }
   redirect('/auth?mode=signin');
 }
+
+export async function requirePlayer() {
+  const session = (await cookies()).get(memberCookieName)?.value;
+  if (session) {
+    try {
+      const { auth, db } = services();
+      const token = await auth.verifySessionCookie(session, true);
+      const email = typeof token.email === 'string' ? token.email.trim().toLowerCase() : '';
+      if (!['google.com', 'password'].includes(token.firebase.sign_in_provider) || token.email_verified !== true || !email) throw new Error('player_identity_invalid');
+      const authIndexId = createHash('sha256').update(token.uid).digest('hex');
+      const authIndex = await db.doc('playerAuthIndex/' + authIndexId).get();
+      const playerId = authIndex.get('playerId');
+      if (typeof playerId !== 'string') throw new Error('player_link_missing');
+      const player = await db.doc('players/' + playerId).get();
+      if (!player.exists || player.get('authUid') !== token.uid || player.get('emailNormalized') !== email) throw new Error('player_link_mismatch');
+      return { uid: token.uid, playerId, email, name: [player.get('firstName'), player.get('surname')].filter(Boolean).join(' ') };
+    } catch {
+      // Revoked, unlinked, malformed, or unavailable sessions all fail closed.
+    }
+  }
+  redirect('/auth?error=unregistered');
+}
