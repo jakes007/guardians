@@ -1,0 +1,125 @@
+export type Kind='Round robin'|'Knockout'|'Double elimination';
+export type Stage={name:string;legs:number;best:boolean};
+export type Result={a:number;b:number;avgA?:number;avgB?:number};
+export type Round={
+  kind:Kind;order:string[];groups:number;count:number;placement:string;
+  game:number;doubleIn:boolean;legs:number;best:boolean;draw:boolean;points:boolean;
+  win:number;tie:number;loss:number;showOrder:boolean;averages:boolean;stats:boolean;
+  auto:boolean;third:boolean;stages:Stage[];
+};
+export type Plan={name:string;details:string;boards:number[];guests:Record<string,string>;excluded:string[];season:number[];rounds:Round[]};
+export type Names=Record<string,string>;
+export type Results=Record<string,Result>;
+export type Match={key:string;number:number;a:string;b:string;stage:number;label:string};
+export const kinds:Kind[]=['Round robin','Knockout','Double elimination'];
+export const sizeFor=(count:number)=>2**Math.ceil(Math.log2(count));
+export function stageNames(kind:Kind,count:number,third:boolean){
+  const n=Math.log2(sizeFor(count));
+  const names=Array.from({length:n},(_,i)=>['Final','Semi-final','Quarter-final'][n-i-1]||'Top '+2**(n-i));
+  if(kind==='Double elimination'){
+    names[0]='Winners '+names[0];
+    names.push(...Array.from({length:2*n-2},(_,i)=>'Losers '+(i+1)),'Grand final','Reset final');
+  }else if(third&&count>=4)names.push('Third place');
+  return names;
+}
+export function makeRound(order:string[],kind:Kind='Round robin'):Round{
+  return {kind,order,groups:Math.max(1,Math.ceil(order.length/6)),count:order.length,placement:'Manual',
+    game:501,doubleIn:false,legs:1,best:false,draw:false,points:false,win:2,tie:1,loss:0,
+    showOrder:true,averages:true,stats:true,auto:true,third:false,
+    stages:stageNames(kind,order.length,false).map(name=>({name,legs:1,best:false}))};
+}
+export function groups(r:Round){
+  const n=r.order.length;
+  return Array.from({length:r.groups},(_,i)=>r.order.slice(Math.ceil(i*n/r.groups),Math.ceil((i+1)*n/r.groups)));
+}
+export function schedule(ids:string[],g:number){
+  const ring=Array.from({length:ids.length+ids.length%2},(_,i)=>ids[i]||''),matches:Match[]=[];
+  // Keep the opening games in adjacent pairs on four-player boards.
+  if(ring.length===4)ring.splice(0,4,ring[0],ring[3],ring[2],ring[1]);
+  for(let i=1;i<ring.length;i++){
+    for(let j=0;j<ring.length/2;j++){
+      const a=ring[j],b=ring[ring.length-1-j];
+      if(a&&b)matches.push({key:g+'-'+matches.length,a,b,number:matches.length+1,stage:0,label:'Group '+String.fromCharCode(65+g)});
+    }
+    ring.splice(1,0,ring.pop()!);
+  }
+  return matches;
+}
+export function standings(r:Round,ids:string[],matches:Match[],results:Results){
+  const rows=ids.map(id=>{
+    let w=0,l=0,d=0,won=0,lost=0;
+    for(const m of matches){
+      const score=results[m.key];
+      if(!score||(m.a!==id&&m.b!==id))continue;
+      const [a,b]=m.a===id?[score.a,score.b]:[score.b,score.a];
+      won+=a;lost+=b;if(a>b)w++;else if(b>a)l++;else d++;
+    }
+    return {id,w,l,d,won,lost,points:r.points?w*r.win+l*r.loss+d*r.tie:w,rank:0};
+  });
+  const compare=(a:typeof rows[number],b:typeof rows[number])=>b.points-a.points||(b.won-b.lost)-(a.won-a.lost)||b.won-a.won;
+  rows.sort(compare);
+  rows.forEach((row,i)=>row.rank=i&&!compare(row,rows[i-1])?rows[i-1].rank:i+1);
+  return rows;
+}
+
+// A null slot is a bye. An empty string is waiting for a previous result.
+export function bracket(r:Round,results:Results={},manual:Record<string,string>={}){
+  const list:Match[]=[];
+  type Slot=string|null;
+  const play=(a:Slot,b:Slot,stage:number):[Slot,Slot]=>{
+    if(a===null||b===null)return [a??b,null];
+    const key='k'+list.length;
+    list.push({key,number:list.length+1,a,b,stage,label:r.stages[stage].name});
+    const score=results[key];
+    const winner=r.auto?(score?(score.a>score.b?a:b):''):manual[key]||'';
+    return [winner,winner?(winner===a?b:a):''];
+  };
+  let seeds=[1,2];
+  while(seeds.length<r.count){const total=seeds.length*2+1;seeds=seeds.flatMap(v=>[v,total-v])}
+  let pool:Slot[]=seeds.map(v=>v<=r.count?r.order[v-1]:null);
+  const losers:Slot[][]=[];
+  let stage=0;
+  function pairs(slots:Slot[],index:number){
+    const wins:Slot[]=[],loss:Slot[]=[];
+    for(let i=0;i<slots.length;i+=2){
+      const [w,l]=play(slots[i],slots[i+1],index);wins.push(w);loss.push(l);
+    }
+    return {wins,loss};
+  }
+  while(pool.length>1){
+    const {wins,loss}=pairs(pool,stage++);pool=wins;losers.push(loss);
+  }
+  if(r.kind==='Double elimination'){
+    let lower=losers[0];
+    for(let i=1;i<losers.length;i++){
+      lower=pairs(lower,stage++).wins;
+      const incoming=losers[i].slice().reverse();
+      lower=lower.map((a,j)=>play(a,incoming[j],stage)[0]);stage++;
+    }
+    const [winner]=play(pool[0],lower[0],stage++);
+    if(winner&&winner===lower[0])play(pool[0],lower[0],stage);
+  }else if(r.third&&r.count>=4)play(losers.at(-2)![0],losers.at(-2)![1],stage);
+  return list;
+}
+export function matches(r:Round,results:Results={},manual:Record<string,string>={}){
+  return r.kind==='Round robin'?groups(r).flatMap(schedule):bracket(r,results,manual);
+}
+export function validPlan(p:Plan,ids:string[]){
+  const int=(x:number,min=0,max=9999)=>Number.isInteger(x)&&x>=min&&x<=max;
+  const title=(s:string,n=80)=>typeof s==='string'&&!!s.trim()&&s.length<=n;
+  const distinct=(a:unknown[])=>Array.isArray(a)&&new Set(a).size===a.length;
+  const roster=[...ids,...Object.keys(p.guests)];
+  return title(p.name)&&typeof p.details==='string'&&p.details.length<=1000&&roster.length<=64&&distinct(roster)&&
+    Object.entries(p.guests).every(([id,v])=>/^guest-[a-f0-9-]{36}$/.test(id)&&title(v))&&
+    distinct(p.boards)&&p.boards.length>0&&p.boards.every(b=>int(b,1,3))&&
+    distinct(p.excluded)&&p.excluded.every(id=>roster.includes(id))&&
+    Array.isArray(p.season)&&p.season.length<=64&&p.season.every(v=>int(v))&&
+    Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.length<=16&&p.rounds.every(r=>
+      kinds.includes(r.kind)&&distinct(r.order)&&r.order.length>=2&&r.order.every(id=>roster.includes(id))&&
+      int(r.count,2,r.order.length)&&int(r.groups,1,Math.floor(r.order.length/2))&&
+      ['Manual','Shuffle','Rank bands'].includes(r.placement)&&int(r.game,101,9901)&&r.game%100===1&&
+      int(r.legs,1,99)&&[r.win,r.loss,r.tie].every(v=>int(v))&&
+      [r.doubleIn,r.best,r.draw,r.points,r.showOrder,r.averages,r.stats,r.auto,r.third].every(v=>typeof v==='boolean')&&
+      Array.isArray(r.stages)&&r.stages.length===stageNames(r.kind,r.count,r.third).length&&
+      r.stages.every(s=>title(s.name,40)&&int(s.legs,1,99)&&typeof s.best==='boolean'));
+}

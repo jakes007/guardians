@@ -23,7 +23,7 @@ type Club = {
 const navigation = Object.keys(pages) as Page[];
 const numbers = [1,2,3];
 
-export default function Dashboard({name,children}:{name:string;children?:React.ReactNode}) {
+export default function Dashboard({name,children,eventName}:{name:string;eventName?:string;children?:React.ReactNode}) {
   const [fold,setFold]=useState(false);
   useEffect(()=>{try{setFold(sessionStorage.getItem('clubRail')==='closed')}catch{}},[]);
   const [panel,setPanel]=useState<Panel>('');
@@ -49,7 +49,7 @@ export default function Dashboard({name,children}:{name:string;children?:React.R
       void refresh();
     }
     function shortcut(event:KeyboardEvent){
-      if(document.querySelector(".player-modal"))return;
+      if(document.querySelector(".player-modal,.expanded,dialog[open]"))return;
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
         event.preventDefault();
         setPanel('Search');
@@ -80,9 +80,9 @@ export default function Dashboard({name,children}:{name:string;children?:React.R
   }
   const nav=(page:Page)=>{
     const Icon=pages[page];
-    if(page==='Players') return <Link key={page} href="/admin/players" aria-label={page} className={children?"nav-page-link selected":"nav-page-link"}><Icon/><span>{page}</span><ChevronRight/></Link>;
+    if(page==='Players') return <Link key={page} href="/admin/players" aria-label={page} className={children&&!eventName?"nav-page-link selected":"nav-page-link"}><Icon/><span>{page}</span><ChevronRight/></Link>;
     if(page==='Overview'&&children)return <Link key={page} href="/admin" aria-label="Overview" className="nav-page-link"><House/><span>Overview</span></Link>;
-    return <button key={page} aria-label={page} className={page==='Overview'?'selected':''} onClick={()=>{if(page==='Finance'){if(children)window.location.assign('/admin#finance');else{setPanel('');document.getElementById('finance')?.scrollIntoView({block:'center'});document.querySelector<HTMLButtonElement>('#finance button')?.focus()} }else setPanel(page==='Overview'?'':page)}}>
+    return <button key={page} aria-label={page} className={page===(eventName?'Fixtures':'Overview')?'selected':''} onClick={()=>{if(page==='Finance'){if(children)window.location.assign('/admin#finance');else{setPanel('');document.getElementById('finance')?.scrollIntoView({block:'center'});document.querySelector<HTMLButtonElement>('#finance button')?.focus()} }else setPanel(page==='Overview'?'':page)}}>
       <Icon/><span>{page}</span>{page!=='Overview'&&<ChevronRight/>}
     </button>;
   };
@@ -116,7 +116,7 @@ export default function Dashboard({name,children}:{name:string;children?:React.R
     </aside>
     <main>
       <header className="line">
-        <div>Club &nbsp; | &nbsp; <strong>{children?'Players':'Overview'}</strong></div>
+        <div>Club &nbsp; | &nbsp; <strong>{eventName?'Fixtures | '+eventName:children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         <button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>
         <button aria-label="Notifications" onClick={()=>setPanel('Notifications')}><Bell/></button>
@@ -156,7 +156,7 @@ export default function Dashboard({name,children}:{name:string;children?:React.R
         {passwordError&&<p role="alert">{passwordError}</p>}
         <button disabled={saving}>Change password</button>
       </form></>}{signOut}</>}
-      {(panel==='Calendar'||panel==='Fixtures')&&<>{newEvent}{data?.events.length?data.events.map(e=><div key={e.id}><strong>{e.name}</strong><p>{e.start.replace('T',' ')} | {e.status}</p><small>{e.format}</small>{e.matches.map((match,i)=><p key={i}>{match}</p>)}</div>):<p>{data?'No events scheduled':empty}</p>}{panel==='Calendar'&&next}</>}
+      {(panel==='Calendar'||panel==='Fixtures')&&<>{newEvent}{data?.events.length?data.events.map(e=><div key={e.id}><strong>{e.name}</strong><p>{e.start.replace('T',' ')} | {e.status}</p><small>{e.format}</small><Link className="nav-page-link" href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>Open fixtures <ChevronRight/></Link></div>):<p>{data?'No events scheduled':empty}</p>}{panel==='Calendar'&&next}</>}
 
       </div>
     </dialog>

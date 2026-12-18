@@ -124,15 +124,8 @@ export async function readDashboard() {
     db.collection('events').orderBy('start','desc').limit(100).get(),
     db.doc('club/dashboard').get(),
   ]);
-  const names=new Map<string,string>();
-  if(events.docs.some(doc=>doc.get('fixtures')?.length)){
-    const roster=await db.collection('players').select('firstName','surname').get();
-    for(const p of roster.docs)names.set(p.id,p.get('firstName')+' '+p.get('surname'));
-  }
   return {
     events: events.docs.map(doc=>({
-      matches:((doc.get('fixtures')||[]) as {round:number;board:number|null;players:string[]}[]).map(f=>
-        'R'+f.round+' | '+(f.board?'Board '+f.board:'Bye')+' | '+f.players.map(id=>names.get(id)||'Removed player').join(' vs ')),
       id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),
       status:String(doc.get('status')),format:String(doc.get('format'))
     })),

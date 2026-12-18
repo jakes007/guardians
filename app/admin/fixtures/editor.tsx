@@ -1,0 +1,168 @@
+'use client';
+import {useEffect,useState,useRef} from 'react';
+import {Maximize,Minimize,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Users,X} from 'lucide-react';
+import {kinds,makeRound,stageNames,groups,schedule,standings,type Round,type Kind,type Match} from '@/lib/fixtures';
+import {loadEditor,saveEditor,finishRound,changeMatch} from './actions';
+import {Tables,Score,blank} from './table';
+type Data=NonNullable<Awaited<ReturnType<typeof loadEditor>>>;
+const numbers=(n:number,min=1)=>Array.from({length:Math.max(0,n-min+1)},(_,i)=>String(i+min));
+function shuffled(ids:string[]){
+  const a=ids.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function Toggle({label,on,change}:{label:string;on:boolean;change:()=>void}){
+  return <button className="tick" role="checkbox" aria-checked={on} onClick={change}><i>{on&&<Check/>}</i>{label}</button>
+}
+export default function Editor({id,initial}:{id:string;initial:Data}){
+  const [data,setData]=useState(initial),[p,set]=useState(initial.plan),[ids,roster]=useState(initial.ids);
+  const [i,tab]=useState(Math.max(initial.active,0)),[modal,show]=useState(''),[password,pass]=useState(''),[visible,see]=useState(false);
+  const [busy,wait]=useState(false),[notice,say]=useState(''),[guest,input]=useState(''),[match,pick]=useState<Match>();
+  const [options,menu]=useState<{values:string[];choose:(v:string)=>void;current:string}>();
+  const [full,expand]=useState(false);
+  const area=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))expand(false)};
+    const sync=()=>expand(document.fullscreenElement===area.current);
+    document.addEventListener('fullscreenchange',sync);
+    window.addEventListener('keydown',escape);
+    return()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',escape)};
+  },[]);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const r=p.rounds[i],live=data.active===i,locked=!!data.history[i]||data.active>=0,ko=r.kind!=='Round robin',s=data.history[i]||blank;
+  const names={...data.names,...p.guests},all=[...ids,...Object.keys(p.guests)];
+  const dirty=data.active<0&&(p!==data.plan||password!=='');
+  useEffect(()=>{if(modal)dialog.current?.showModal();else dialog.current?.close()},[modal]);
+  useEffect(()=>{
+    if(!dirty||busy)return;
+    const warn=(e:BeforeUnloadEvent)=>e.preventDefault();
+    window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);
+  },[dirty,busy]);
+  useEffect(()=>{
+    if(data.active<0)return;
+    let valid=true;
+    const t=setInterval(async()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){const next=await loadEditor(id).catch(()=>null);if(valid&&next){setData(next);set(next.plan)}}},8000);
+    return()=>{valid=false;clearInterval(t)};
+  },[data.active,data.revision,id]);
+  function update(change:Partial<Round>){
+    const next={...r,...change};
+    if(next.count<4)next.third=false;
+    if(change.count!==undefined&&change.count!==r.count||change.kind||change.third!==undefined){
+      next.stages=stageNames(next.kind,Math.max(2,next.count),next.third).map((name,j)=>({...next.stages[j],name:change.third!==undefined&&!change.kind?next.stages[j]?.name||name:name,legs:next.stages[j]?.legs||next.legs,best:next.stages[j]?.best??next.best}));
+    }
+    set({...p,rounds:p.rounds.map((v,j)=>i===j?next:v)});say('');
+  }
+  function select(label:string,current:string,values:string[],choose:(v:string)=>void){
+    return <div className="setting"><span>{label}</span><button onClick={()=>{menu({values,current,choose});show(label)}}>{current}<ChevronDown/></button></div>
+  }
+  function toggle(label:string,k:'averages'|'showOrder'|'draw'|'auto'|'third'|'stats'|'points'){
+    return <Toggle label={label} on={r[k]} change={()=>update({[k]:!r[k]})}/>
+  }
+  function placement(value:string){
+    let order=r.order.slice();
+    if(value==='Shuffle')order=shuffled(order);
+    if(value==='Rank bands'){
+      const prev=p.rounds[i-1],results=data.history[i-1]?.results;
+      if(!prev||prev.kind!=='Round robin'||!results||!Object.keys(results).length){say('Complete a round robin first to use rankings.');return}
+      const ranked=groups(prev).flatMap((a,g)=>standings(prev,a,schedule(a,g),results)).sort((a,b)=>a.rank-b.rank||b.points-a.points).map(v=>v.id);
+      order=[...ranked.filter(v=>order.includes(v)),...order.filter(v=>!ranked.includes(v))];
+    }
+    update({order,placement:value});
+  }
+  function changeOrder(order:string[]){
+    update({order,count:ko&&r.count<r.order.length?Math.max(2,Math.min(order.length,r.count)):Math.max(2,order.length),groups:Math.max(1,Math.min(r.groups,Math.floor(order.length/2))),placement:'Manual'});
+  }
+  function addGuest(){
+    const list=guest.split('\n').map(v=>v.trim()).filter(Boolean);
+    if(!list.length||list.some(v=>v.length>80)||all.length+list.length>64){say("Use names up to 80 characters and up to 64 players.");show("");return}
+    const guests={...p.guests},order=r.order.slice();
+    for(const name of list){const key='guest-'+crypto.randomUUID();guests[key]=name;order.push(key)}
+    changeOrder(order);set(old=>({...old,guests}));input('');
+  }
+  async function save(start=-1){
+    wait(true);say('');
+    try{
+      const error=await saveEditor(id,data.revision,p,ids,password,start);
+      if(error){say(error);return}
+      pass('');const next=await loadEditor(id);
+      if(next){setData(next);set(next.plan);say(start<0?'Draft saved':'Round live')}
+    }catch{say('Could not confirm save. Reload to check the event.')}finally{wait(false)}
+  }
+  const boardPath='/board/'+id;
+  return <div ref={area} className={full?"fx expanded":"fx"}>
+    <div className="fx-head"><h1>{p.name}</h1><button aria-label="Edit event" disabled={data.active>=0} onClick={()=>show('Edit event')}><Pencil/></button>
+      {data.active<0?<><button disabled={busy} onClick={()=>save()}>Save draft</button><button className="orange" disabled={busy||locked} onClick={()=>save(i)}>{locked?'Completed':'Start round'}<ArrowRight/></button></>:<button className="orange" disabled={busy} onClick={async()=>{
+        if(!live){tab(data.active);return}
+        wait(true);try{if(await finishRound(id,i)){const next=await loadEditor(id);if(next){setData(next);set(next.plan);say('Round complete')}}else say('Record every result and advance all manual winners first.')}catch{say('Could not finish round.')}finally{wait(false)}
+      }}>{live?'Finish round':'View live round'}</button>}
+    </div>
+    <nav className="round-tabs">{p.rounds.map((round,j)=><button key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?'Round '+(j+1):round.kind}{data.history[j]&&<Check/>}</button>)}
+      {data.active<0&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}</nav>
+    {notice&&<p role="status">{notice}</p>}
+    <div className="workspace">
+      <article className="glass draws">
+        <div className="line"><h2>{r.kind}</h2><button disabled={locked} onClick={()=>show('Edit groups')}><Users/>{ko?'Edit seeds':'Edit groups'}</button><button aria-label="Shuffle players" disabled={locked} onClick={()=>placement('Shuffle')}><Shuffle/></button><button className="expand" aria-label={full?'Exit full screen':'Full screen bracket'} onClick={async()=>{
+          if(full){expand(false);if(document.fullscreenElement)await document.exitFullscreen()}
+          else{expand(true);try{await area.current?.requestFullscreen()}catch{/* Keep viewport mode on iOS. */}}
+        }}>{full?<Minimize/>:<Maximize/>}</button></div>
+        {r.order.length<2?<p>Add at least two players in Edit groups.</p>:<Tables r={r} names={names} s={s} pick={live?m=>{pick(m);show('Match result')}:undefined}/>}
+        <fieldset disabled={locked} className="checks">{toggle('Show match order','showOrder')}{toggle('Show averages','averages')}</fieldset>
+      </article>
+      <div className="rules">
+        <article className="glass"><h2><SlidersHorizontal/>Round settings</h2>
+          <fieldset disabled={locked}>
+          {select('Game',String(r.game),numbers(99).map(v=>v+'01'),v=>update({game:+v}))}
+          {select('Finish',r.doubleIn?'Double in & out':'Double out',['Double out','Double in & out'],v=>update({doubleIn:v!=='Double out'}))}
+          {select('Legs',(r.best?'Best of ':'First to ')+r.legs,['First to ','Best of '].flatMap(t=>numbers(99).map(v=>t+v)),v=>{
+            const legs=Number(v.split(' ').pop()),best=v.startsWith('Best');
+            update({legs,best,stages:r.stages.map(st=>({...st,legs,best}))})
+          })}
+          {ko?select('Players',String(r.count),numbers(r.order.length,2),v=>update({count:+v,third:r.third&&+v>=4})):
+            select('Groups',r.groups+' × '+Math.ceil(r.order.length/r.groups)+' players',numbers(Math.floor(r.order.length/2)).map(n=>n+' × '+Math.ceil(r.order.length/+n)+' players'),v=>update({groups:parseInt(v)}))}
+          {select('Placement',r.placement,['Manual','Shuffle',...(i?['Rank bands']:[])],placement)}
+          <div className="stats">{toggle('Include in league stats','stats')}</div>
+          <details><summary>Advanced settings <ChevronDown/></summary>
+            {select('Format',r.kind,kinds,v=>update({kind:v as Kind,third:false,draw:false,count:r.order.length}))}
+            {!ko?<>{select('Group size',String(Math.ceil(r.order.length/r.groups)),numbers(r.order.length,2),v=>update({groups:Math.min(Math.floor(r.order.length/2),Math.ceil(r.order.length/+v))}))}
+              {toggle('Enable draw','draw')}{toggle('Match points','points')}
+              {r.points&&(['win','tie','loss'] as const).map((key,j)=><label key={key}>{['Win','Draw','Loss'][j]}<input inputMode="numeric" value={r[key]} onChange={e=>update({[key]:Number(e.target.value)||0})}/></label>)}</>:
+              <>{toggle('Auto advance winners','auto')}{r.kind==='Knockout'&&r.count>=4&&toggle('Third place match','third')}
+              {r.stages.map((stage,j)=><div key={j}><input aria-label={'Stage '+(j+1)} maxLength={40} value={stage.name} onChange={e=>update({stages:r.stages.map((st,k)=>j===k?{...st,name:e.target.value}:st)})}/>
+              {select('Stage legs',(stage.best?'Best of ':'First to ')+stage.legs,['First to ','Best of '].flatMap(t=>numbers(99).map(v=>t+v)),v=>update({stages:r.stages.map((st,k)=>j===k?{...st,best:v.startsWith('Best'),legs:Number(v.split(' ').pop())}:st)}))}</div>)}</>}
+            {!data.history[i]&&p.rounds.length>1&&<button onClick={()=>show('Remove round')}>Remove round</button>}
+          </details>
+          </fieldset>
+        </article>
+        <article className="glass"><h2><LockKeyhole/>Board access</h2>
+          <fieldset disabled={data.active>=0}><div className="checks">{[1,2,3].map(b=><Toggle key={b} label={'Board '+b} on={p.boards.includes(b)} change={()=>set({...p,boards:p.boards.includes(b)?p.boards.filter(v=>v!==b):[...p.boards,b].sort()})}/>)}</div>
+          <div className="pass"><LockKeyhole/><span>Event password</span><input aria-label="Event password" type={visible?'text':'password'} autoComplete="new-password" value={password} placeholder={data.locked?'Saved':'6+ chars'} onChange={e=>pass(e.target.value)}/><button aria-label="Toggle password visibility" onClick={()=>see(!visible)}>{visible?<EyeOff/>:<Eye/>}</button></div></fieldset>
+          {data.active>=0&&<div className="checks"><a href={boardPath}>Open board</a><button onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+boardPath);say('Board link copied')}catch{say(location.origin+boardPath)}}}>Copy link</button></div>}
+        </article>
+      </div>
+    </div>
+    <dialog ref={dialog} onCancel={()=>show('')} aria-label={modal}><div>
+      <div className="line"><h2>{modal}</h2><button aria-label="Close" onClick={()=>show('')}><X/></button></div>
+      {modal==='Add round'?kinds.map(kind=><button key={kind} onClick={()=>{set({...p,rounds:[...p.rounds,makeRound(r.order,kind)]});tab(p.rounds.length);show('')}}>{kind}</button>):
+      modal==='Remove round'?<button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button>:
+      modal==='Edit event'?<>
+        <label>Event name<input value={p.name} maxLength={80} onChange={e=>set({...p,name:e.target.value})}/></label>
+        <label>Details<textarea maxLength={1000} value={p.details} onChange={e=>set({...p,details:e.target.value})}/></label>
+        <label>Season points by place | first to last<input key="season" defaultValue={p.season.join(', ')} placeholder="Comma separated points" onChange={e=>set({...p,season:e.target.value?e.target.value.split(',').map(Number):[]})}/></label>
+        <button className="orange" onClick={()=>show('')}>Done</button></>:
+      modal==='Edit groups'?<>
+        <p>Move players into position. Clear a name to sit out this round.</p>
+        {r.order.map((v,j)=><div className="line" key={v}>
+          <Toggle label={(ko?(j<r.count?'Seed '+(j+1):'Reserve'):String.fromCharCode(65+groups(r).findIndex(g=>g.includes(v))))+' | '+(names[v]||'Removed player')} on change={()=>{changeOrder(r.order.filter(k=>k!==v));if(!names[v])roster(ids.filter(k=>k!==v))}}/>
+          {[-1,1].map(n=><button key={n} disabled={!r.order[j+n]} aria-label={n<0?'Move up':'Move down'} onClick={()=>{const order=r.order.slice();order.splice(j,1);order.splice(j+n,0,v);changeOrder(order)}}>{n<0?'↑':'↓'}</button>)}
+        </div>)}
+        {Object.keys(names).filter(v=>!r.order.includes(v)).map(v=><button key={v} disabled={!all.includes(v)&&all.length>=64} onClick={()=>{if(!all.includes(v))roster([...ids,v]);changeOrder([...r.order,v])}}><Plus/>{names[v]}</button>)}
+        <label>Guests | one name per line<textarea value={guest} onChange={e=>input(e.target.value)}/></label><button onClick={addGuest}>Add guests</button>
+        <details><summary>League eligibility</summary>{ids.map(v=><Toggle key={v} label={names[v]||'Removed player'} on={!p.excluded.includes(v)} change={()=>set({...p,excluded:p.excluded.includes(v)?p.excluded.filter(k=>k!==v):[...p.excluded,v]})}/>)}</details>
+        <button className="orange" onClick={()=>show('')}>Done</button></>:
+      modal==='Match result'&&match?<Score admin r={r} m={match} names={names} s={s} run={async(action,score)=>{
+        if(!await changeMatch(id,i,match.key,action,true,score))return false;
+        const next=await loadEditor(id);if(next)setData(next);show('');return true;
+      }}/>:options?.values.map(v=><button aria-pressed={v===options.current} key={v} onClick={()=>{options.choose(v);show('')}}>{v}</button>)}
+    </div></dialog>
+  </div>
+}

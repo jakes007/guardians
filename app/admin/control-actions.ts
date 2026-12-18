@@ -14,29 +14,12 @@ export async function createFixtures(name:string,start:string,format:string,ids:
     !await allowAttempt('fixtures:'+admin.uid,40)) return false;
   const {db}=services();
   const ref=db.collection('events').doc(digest(JSON.stringify([name.trim(),start])));
-  const fixtures:{round:number,players:string[],board:number|null}[]=[];
-  if(format==='Knockout'){
-    const size=2**Math.ceil(Math.log2(ids.length));
-    for(let i=0;i<size/2;i++){
-      const opponent=ids[size-1-i];
-      fixtures.push({round:1,players:opponent?[ids[i],opponent]:[ids[i]],board:opponent?boards[fixtures.length%boards.length]:null});
-    }
-  }else{
-    const ring=ids.length%2?[...ids,'']:[...ids];
-    for(let round=1;round<ring.length;round++){
-      for(let i=0;i<ring.length/2;i++){
-        const pair=[ring[i],ring[ring.length-1-i]];
-        if(pair.every(Boolean)) fixtures.push({round,players:pair,board:boards[fixtures.length%boards.length]});
-      }
-      ring.splice(1,0,ring.pop()!);
-    }
-  }
   return db.runTransaction(async tx=>{
     if((await tx.get(ref)).exists) return false;
     const roster=await tx.getAll(...ids.map(id=>db.doc('players/'+id)));
     if(roster.some(p=>!p.exists)) return false;
-    tx.create(ref,{name:name.trim(),start,format,status:'Draft',createdBy:admin.uid,ids,boards,fixtures});
-    return true;
+    tx.create(ref,{name:name.trim(),start,format,status:'Draft',createdBy:admin.uid,ids,boards});
+    return ref.id;
   });
 }
 

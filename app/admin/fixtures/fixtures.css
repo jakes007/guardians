@@ -1,0 +1,95 @@
+.guardian-admin.fx.board-page{display:block;padding:4vw;overflow:auto}
+.board-page>form{max-width:440px;margin:10vh auto}
+.board-page h1{margin-bottom:20px}
+.guardian-admin .fx,.guardian-admin.fx{
+  min-width:0;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);font-size:clamp(14px,1.18vw,21px);--edge:#93acd95c;
+  & *{scrollbar-color:#466ab1 #0b0f1d;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
+  & :is(.fx-head,.round-tabs,.checks,.pass,h2,.setting,.tick,summary){display:flex;align-items:center;gap:12px}
+  & .fx-head h1{margin:0;overflow-wrap:anywhere}
+  & .fx-head button:first-of-type{margin-right:auto;background:none;border:0}
+  & .fx-head button:not(:first-of-type){font:400 clamp(18px,1.75vw,30px) var(--font-title);text-transform:uppercase;padding:8px 1.6vw;white-space:nowrap}
+  & .round-tabs{border-bottom:1px solid var(--edge);overflow-x:auto;gap:0}
+  & .round-tabs button{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;flex:none;padding-inline:18px}
+  & .round-tabs button[aria-current]{border-color:#2F6BFF;color:#79a6ff}
+  & .workspace{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(345px,1fr);gap:18px;align-items:start}
+  & .glass{padding:clamp(14px,1.38vw,28px);background:#0b101dcc;border-color:#a8c3f078}
+  & .draws,& .rules,& .rules article,& fieldset,& details[open]{display:grid;min-width:0;gap:16px;grid-template-columns:minmax(0,1fr)}
+  & fieldset{padding:0;margin:0;border:none}
+  & h2{font-size:clamp(24px,2.35vw,46px);margin-right:auto}
+  & h2 svg{width:1em;height:1em}
+  & button{padding:8px 12px;border-radius:9px;border-color:#a4bce991;font-size:inherit}
+  & button:disabled{cursor:default}
+  & .matrix{border:1px solid var(--edge);border-radius:12px;overflow:hidden;min-width:0}
+  & .matrix+.matrix{margin-top:4px}
+  & h3{margin:0;padding:10px 15px;background:#172745;font-size:1.12em}
+  & .matrix>div,& .bracket{overflow:auto}
+  & table{width:100%;border-collapse:separate;border-spacing:0;font-size:inherit}
+  & :is(td,th){text-align:center;padding:7px 9px;border-top:1px solid var(--edge);border-right:1px solid var(--edge);white-space:nowrap;color:#f4f5f8}
+  & th{font-weight:600;background:#0c1120}
+  & tr>th:nth-child(2){position:sticky;left:0;text-align:left;z-index:1;min-width:105px;max-width:175px;white-space:normal;overflow-wrap:anywhere}
+  & td.self{background:#374055}
+  & td.fixture{padding:0;background:#0a1a33}
+  & :is(.fixture,.bracket) button{width:100%;border:0;border-radius:0;min-width:46px;min-height:44px;color:#73caff;font-weight:700;background:#1262e819;display:grid;place-content:center;gap:0}
+  & :is(.fixture,.bracket) button.complete{background:#0b513b;color:#93ffbf}
+  & :is(.fixture,.bracket) button.occupied{background:#502712;color:#ffba77}
+  & .fixture small{font-size:.75em;color:inherit;margin:0}
+  & .checks{flex-wrap:wrap;gap:8px 18px}
+  & .draws>.checks,& .stats{border-top:1px solid var(--edge);padding-top:10px}
+  & button.tick{background:none;border:0;padding:0;gap:8px;font-size:.94em}
+  & .tick i{display:grid;place-items:center;border-radius:6px;border:1px solid #82a5e1;width:24px;height:24px;flex:none}
+  & .tick[aria-checked=true] i{background:var(--blue)}
+  & .stats .tick{width:100%;flex-direction:row-reverse;justify-content:space-between}
+  & .stats i{border-radius:18px;width:44px;background:#313848;display:flex;padding:3px}
+  & .stats i svg{display:none}
+  & .stats i:after{content:'';width:16px;height:16px;border-radius:50%;background:white}
+  & .stats [aria-checked=true] i:after{margin-left:auto}
+  & .setting{display:grid;grid-template-columns:30% minmax(0,1fr)}
+  & .setting button,& summary{justify-content:space-between;text-align:left;font-weight:500}
+  & summary{list-style:none;cursor:pointer;color:#b6cbff;min-height:40px}
+  & summary::-webkit-details-marker{display:none}
+  & .pass{border:1px solid var(--edge);border-radius:9px;padding-left:9px;gap:6px;font-size:.89em}
+  & .pass input{width:0;flex:1;padding:6px;border:0;border-radius:0;background:none;border-left:1px solid var(--edge)}
+  & .pass button{border:0;background:none}
+  & .bracket{display:flex;gap:14px}
+  & .bracket>div{min-width:185px;display:flex;flex-direction:column;gap:12px}
+  & .bracket>div>div{display:grid;grid-template-columns:1fr 60px;align-items:center;gap:8px;border:1px solid var(--edge);padding:10px;border-radius:8px;overflow-wrap:anywhere;line-height:1.7}
+  & input,& textarea{min-width:0;width:100%;background:#090A10;border:1px solid var(--edge);color:inherit;padding:10px;border-radius:8px;font:inherit}
+  & dialog{font-size:16px}
+  & dialog .line .tick{margin-right:auto;text-align:left;overflow-wrap:anywhere}
+  & dialog .line:first-child{position:sticky;top:0;background:#111328;z-index:2;padding:10px 0}
+  & [role=status],& [role=alert]{color:#ffc494;overflow-wrap:anywhere}
+  &.expanded{position:fixed;inset:0;z-index:99;background:#090A10;display:block;overflow:auto;padding:12px}
+  &.expanded :is(.fx-head,.round-tabs,.rules,.draws>.checks,.draws>.line>*:not(.expand),[role=status]){display:none}
+  &.expanded .workspace{display:block}
+  &.expanded .draws{background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none;overflow:visible;gap:12px}
+  &.expanded .draws>.line{position:sticky;top:0;height:0;z-index:4;justify-content:flex-end}
+  &.expanded .expand{transform:translateY(23px);background:#142441}
+  &.expanded .setup{display:none}
+  @media(min-width:1600px){&.expanded .draws{grid-template-columns:repeat(2,minmax(0,1fr))}&.expanded .draws>.line{grid-column:1/-1}}
+  @media(max-width:1190px){
+    & .workspace{grid-template-columns:minmax(0,1fr)}
+    & .rules{grid-template-columns:1fr 1fr;align-items:start}
+  }
+  @media(max-width:720px){
+    & .rules{grid-template-columns:minmax(0,1fr)}
+    & .fx-head,& .draws>.line{flex-wrap:wrap;gap:6px}
+    & .fx-head h1{width:calc(100% - 55px);font-size:32px}
+    & .fx-head button:not(:first-of-type){flex:1}
+    & .draws>.line h2{font-size:21px}
+    & .draws>.line button{padding:6px;font-size:13px;gap:4px}
+    & .draws>.line button svg{width:16px}
+    & .glass{padding:10px}
+    & .draws{gap:11px}
+    & .checks{gap:6px 12px}
+    & button.tick{gap:5px}
+    & .tick i{width:20px;height:20px}
+    & :is(td,th){padding:5px 6px}
+    & tr>th:nth-child(2){min-width:78px;max-width:95px}
+    & .setting{grid-template-columns:28% 1fr}
+    & .setting button{font-size:15px}
+  }
+}
+
+@media(max-width:720px){.guardian-admin .fx .round-tabs{flex-wrap:wrap}.guardian-admin .fx .round-tabs button{padding-inline:8px;gap:4px}}
+.guardian-admin .fx.expanded .matrix:only-of-type table{font-size:1.15em}
+.guardian-admin .fx.expanded .matrix button{min-height:clamp(46px,6vh,78px)}

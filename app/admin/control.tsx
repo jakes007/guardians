@@ -53,8 +53,9 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
     if(!name.trim()||!date||!time||ids.length<2||ids.length>64||!boards.length)return say('Enter an event name, date and time. Choose 2 to 64 players and at least one board.');
     setBusy(true);say('');
     try{
-      if(!await createFixtures(name,date+'T'+time,format,ids,boards))return say('Check the details and whether this event already exists.');
-      say('Fixtures saved as a draft. Open Fixtures to review.');await refresh();
+      const id=await createFixtures(name,date+'T'+time,format,ids,boards);
+      if(!id)return say('Check the details and whether this event already exists.');
+      window.location.assign('/admin/fixtures/'+id);
     }catch{say('Unable to save. Check Fixtures before retrying.')}finally{setBusy(false)}
   }
   const rows=entries.filter(e=>mode==='Bank transactions'||e.category===mode);
