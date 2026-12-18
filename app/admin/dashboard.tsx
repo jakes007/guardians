@@ -25,6 +25,7 @@ const numbers = [1,2,3];
 
 export default function Dashboard({name,children}:{name:string;children?:React.ReactNode}) {
   const [fold,setFold]=useState(false);
+  useEffect(()=>{try{setFold(sessionStorage.getItem('clubRail')==='closed')}catch{}},[]);
   const [panel,setPanel]=useState<Panel>('');
   const [search,setSearch]=useState('');
   const [data,setData]=useState<Awaited<ReturnType<typeof readDashboard>>>();
@@ -108,7 +109,7 @@ export default function Dashboard({name,children}:{name:string;children?:React.R
     {fold&&tip&&<div className="nav-tip" style={{top:tip.top,left:tip.left}}>{tip.label}</div>}
     <aside onMouseOver={e=>hint(e.target)} onMouseLeave={()=>setTip(undefined)} onFocus={e=>hint(e.target)} onBlur={()=>setTip(undefined)} onScroll={()=>setTip(undefined)}>
       <div className="line"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
-      <button aria-label={fold?'Expand sidebar':'Collapse sidebar'} onClick={()=>{setTip(undefined);setFold(!fold)}}>{fold?<ChevronRight/>:<ChevronLeft/>}</button></div>
+      <button aria-label={fold?'Expand sidebar':'Collapse sidebar'} onClick={()=>{setTip(undefined);setFold(!fold);try{sessionStorage.setItem('clubRail',fold?'open':'closed')}catch{}}}>{fold?<ChevronRight/>:<ChevronLeft/>}</button></div>
       <nav>{navigation.map(nav)}</nav>
       <button className="account" aria-label="Account" onClick={()=>setPanel('Account')}><CircleUserRound/><span>{name}<small>Administrator</small></span></button>
       {signOut}

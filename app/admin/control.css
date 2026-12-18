@@ -33,14 +33,14 @@
   & .control-grid h2{font-size:clamp(26px,2.65vw,44px);display:flex;align-items:center;justify-content:space-between}
   & .tools h2 svg{color:#569aff;width:1em;height:1em}
   & .setup{grid-row:span 2}
-  & .setup .sentinel{position:absolute;z-index:-1;right:-5%;top:-1%;width:46%;max-width:none;pointer-events:none;mask-image:linear-gradient(black 27%,transparent 58%)}
+  & .setup .sentinel{position:absolute;z-index:-1;right:-4%;top:0;width:43%;max-width:none;pointer-events:none;mask-image:linear-gradient(black 27%,transparent 58%)}
   & .setup>label{width:68%;gap:7px}
   & .pair,& .formats,& .boards-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   & .formats,& .boards-choice{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:7px}
   & .control-grid button,& .tools a{text-transform:inherit;font-weight:400;border-radius:9px;padding:10px;min-height:46px}
   & .setup input,& .setup .pair button,& .setup .select-team{font:500 clamp(14px,1.15vw,20px) var(--font-body);text-transform:none;justify-content:flex-start;width:100%;min-width:0;background:#0b0e1dbd;border:1px solid #bad1ff85}
   & .setup .pair button,& .select-team{margin-top:7px}
-  & .select-team svg:last-child,& .tools :is(a,button)>svg:last-child{margin-left:auto}
+  & .select-team svg:last-child,& .tools :is(a,button)>svg:last-child:not(:only-child){margin-left:auto}
   & .setup .formats button{flex-direction:column;font-size:.91em;gap:7px;padding:14px 2px}
   & .setup .formats svg:first-child{width:29px;height:29px}
   & .setup .formats svg:last-child:not(:only-child){position:absolute;top:6px;right:6px;border-radius:50%;background:var(--blue);padding:3px}
@@ -102,3 +102,6 @@
     & .formats,& .boards-choice{gap:5px}
   }
 }
+
+.command aside nav .nav-page-link{gap:14px;padding-inline:13px}
+.command.folded aside nav .nav-page-link{padding:0;gap:0}
