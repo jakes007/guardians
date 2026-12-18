@@ -41,9 +41,9 @@ Use blue and orange together with labels, shape, or position so colour is never 
 
 ## Type and information hierarchy
 
-- Use Anton for titles and Mona Sans for supporting text, body copy, controls, player names, and game data. The detailed roles, sample hierarchy, and font references are in [docs/TYPOGRAPHY.md](docs/TYPOGRAPHY.md).
+- Use Anton for titles, Mona Sans for supporting text and body copy, and Roboto Condensed for all numeric data across the product. This includes scoreboards, fixture results, averages, leg counts, rankings, dates, and financial amounts. The detailed roles, sample hierarchy, and font references are in [docs/TYPOGRAPHY.md](docs/TYPOGRAPHY.md).
 - Keep title styles short and clear. Use Mona Sans for all text players must read quickly while scoring at tablet distance.
-- Use tabular numerals for scores, averages, legs, and ranking tables so values align and compare quickly.
+- Use lining tabular numerals for all numeric data so values align and compare quickly. Keep the zero open, with no slash or diagonal stroke.
 - Prefer sentence case, plain labels, and direct action names. Keep the fixture, player names, current score, and next action visually distinct.
 
 ## Composition preferences

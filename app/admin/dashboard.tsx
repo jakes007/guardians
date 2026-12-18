@@ -22,6 +22,7 @@ type Club = {
 };
 const navigation = Object.keys(pages) as Page[];
 const numbers = [1,2,3];
+function numericText(text:string){return text.split(/(\d+(?:[.,]\d+)?)/g).map((part,index)=>/^\d/.test(part)?<span className="numeric-data" key={index}>{part}</span>:part)}
 
 export default function Dashboard({name,children,eventName}:{name:string;eventName?:string;children?:React.ReactNode}) {
   const [fold,setFold]=useState(false);
@@ -89,13 +90,13 @@ export default function Dashboard({name,children,eventName}:{name:string;eventNa
   const boards=numbers.map(n=>{
     const board=club.boards?.[n-1];
     return <article key={n} className="glass board">
-      <div className="line"><h2>Board {n}</h2>{board&&<strong className="live">● Live</strong>}</div>
-      {board?board.players.map((player,i)=><div key={i} className="line">{player}<b>{board.scores[i]}</b></div>):<p className="empty">{data?'No active match':empty}</p>}
+      <div className="line"><h2>Board <span className="numeric-data">{n}</span></h2>{board&&<strong className="live">● Live</strong>}</div>
+      {board?board.players.map((player,i)=><div key={i} className="line">{player}<b className="numeric-data">{board.scores[i]}</b></div>):<p className="empty">{data?'No active match':empty}</p>}
     </article>;
   });
   const standings=club.rankings?.length?<table><thead><tr><th>#</th><th>Player</th><th>Played</th><th>Avg</th><th>Pts</th></tr></thead>
-    <tbody>{club.rankings.map((r,i)=><tr key={i}><td>{i+1}</td><td>{r.name}</td><td>{r.matches}</td><td>{r.average}</td><td>{r.points}</td></tr>)}</tbody></table>:<p className="empty">{empty}</p>;
-  const next=club.fixtures?.length?club.fixtures.map((item,i)=><p className="line" key={i}><CalendarDays/>{item.time}<strong>{item.players}</strong></p>):<p className="empty">{data?'No upcoming fixtures':empty}</p>;
+    <tbody>{club.rankings.map((r,i)=><tr key={i}><td className="numeric-data">{i+1}</td><td>{r.name}</td><td className="numeric-data">{r.matches}</td><td className="numeric-data">{r.average}</td><td className="numeric-data">{r.points}</td></tr>)}</tbody></table>:<p className="empty">{empty}</p>;
+  const next=club.fixtures?.length?club.fixtures.map((item,i)=><p className="line" key={i}><CalendarDays/>{numericText(item.time)}<strong>{item.players}</strong></p>):<p className="empty">{data?'No upcoming fixtures':empty}</p>;
   const newEvent=<Link className="orange new-link" href="/admin" onClick={()=>setPanel('')}><Plus/>Create fixtures</Link>;
   const signOut=<form action={logout}><button aria-label="Sign out"><LogOut/><span>Sign out</span></button></form>;
   return <div className={'guardian-admin command'+(fold?' folded':'')} onPointerMove={e=>{
@@ -156,7 +157,7 @@ export default function Dashboard({name,children,eventName}:{name:string;eventNa
         {passwordError&&<p role="alert">{passwordError}</p>}
         <button disabled={saving}>Change password</button>
       </form></>}{signOut}</>}
-      {(panel==='Calendar'||panel==='Fixtures')&&<>{newEvent}{data?.events.length?data.events.map(e=><div key={e.id}><strong>{e.name}</strong><p>{e.start.replace('T',' ')} | {e.status}</p><small>{e.format}</small><Link className="nav-page-link" href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>Open fixtures <ChevronRight/></Link></div>):<p>{data?'No events scheduled':empty}</p>}{panel==='Calendar'&&next}</>}
+      {(panel==='Calendar'||panel==='Fixtures')&&<>{newEvent}{data?.events.length?data.events.map(e=><div key={e.id}><strong>{e.name}</strong><p>{numericText(e.start.replace('T',' '))} | {e.status}</p><small>{e.format}</small><Link className="nav-page-link" href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>Open fixtures <ChevronRight/></Link></div>):<p>{data?'No events scheduled':empty}</p>}{panel==='Calendar'&&next}</>}
 
       </div>
     </dialog>

@@ -6,6 +6,7 @@ import {loadEditor,saveEditor,finishRound,changeMatch} from './actions';
 import {Tables,Score,blank} from './table';
 type Data=NonNullable<Awaited<ReturnType<typeof loadEditor>>>;
 const numbers=(n:number,min=1)=>Array.from({length:Math.max(0,n-min+1)},(_,i)=>String(i+min));
+function numericText(text:string){return text.split(/(\d+(?:[.,]\d+)?)/g).map((part,index)=>/^\d/.test(part)?<span className="numeric-data" key={index}>{part}</span>:part)}
 function shuffled(ids:string[]){
   const a=ids.slice();
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
@@ -53,7 +54,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     set({...p,rounds:p.rounds.map((v,j)=>i===j?next:v)});say('');
   }
   function select(label:string,current:string,values:string[],choose:(v:string)=>void){
-    return <div className="setting"><span>{label}</span><button onClick={()=>{menu({values,current,choose});show(label)}}>{current}<ChevronDown/></button></div>
+    return <div className="setting"><span>{label}</span><button onClick={()=>{menu({values,current,choose});show(label)}}><span>{numericText(current)}</span><ChevronDown/></button></div>
   }
   function toggle(label:string,k:'averages'|'showOrder'|'draw'|'auto'|'third'|'stats'|'points'){
     return <Toggle label={label} on={r[k]} change={()=>update({[k]:!r[k]})}/>
@@ -96,7 +97,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         wait(true);try{if(await finishRound(id,i)){const next=await loadEditor(id);if(next){setData(next);set(next.plan);say('Round complete')}}else say('Record every result and advance all manual winners first.')}catch{say('Could not finish round.')}finally{wait(false)}
       }}>{live?'Finish round':'View live round'}</button>}
     </div>
-    <nav className="round-tabs">{p.rounds.map((round,j)=><button key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?'Round '+(j+1):round.kind}{data.history[j]&&<Check/>}</button>)}
+    <nav className="round-tabs">{p.rounds.map((round,j)=><button key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?<>Round <span className="numeric-data">{j+1}</span></>:round.kind}{data.history[j]&&<Check/>}</button>)}
       {data.active<0&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}</nav>
     {notice&&<p role="status">{notice}</p>}
     <div className="workspace">
@@ -162,7 +163,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       modal==='Match result'&&match?<Score admin r={r} m={match} names={names} s={s} run={async(action,score)=>{
         if(!await changeMatch(id,i,match.key,action,true,score))return false;
         const next=await loadEditor(id);if(next)setData(next);show('');return true;
-      }}/>:options?.values.map(v=><button aria-pressed={v===options.current} key={v} onClick={()=>{options.choose(v);show('')}}>{v}</button>)}
+      }}/>:options?.values.map(v=><button aria-pressed={v===options.current} key={v} onClick={()=>{options.choose(v);show('')}}>{numericText(v)}</button>)}
     </div></dialog>
   </div>
 }

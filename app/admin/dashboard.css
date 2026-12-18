@@ -124,12 +124,12 @@
     border-bottom:1px solid var(--edge);
   }
   & .plot svg{width:100%;height:140px;filter:drop-shadow(0 0 5px var(--blue))}
-  & .plot strong{font:36px var(--font-title)}
+  & .plot strong{font:36px var(--font-number);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"zero" 0}
   & .round div{position:relative;width:88%;max-width:300px;margin:28px auto 12px}
-  & .round strong{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:clamp(28px,3.5vw,56px) var(--font-title)}
+  & .round strong{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:clamp(28px,3.5vw,56px) var(--font-number);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"zero" 0}
   & .round p{text-align:center;color:var(--soft)}
   & .boards{grid-template-columns:repeat(3,1fr)}
-  & .board b{font:28px var(--font-title)}
+  & .board b.numeric-data{font:28px var(--font-number);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"zero" 0}
   & .live{color:#6debc6;font-size:12px}
   & .empty{display:grid;min-height:75px;place-items:center;color:var(--soft)}
   & .summary{grid-template-columns:1fr 1.2fr}

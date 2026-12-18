@@ -69,8 +69,8 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
         const Icon=[Network,GitFork,Trophy][i];
         return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon/>{f}{format===f&&<Check/>}</button>
       })}</div></div>
-      <div>Players<button className="select-team" onClick={()=>open('Select players')}><Users/>{ids.length?ids.length+' selected':'Select players'}<ChevronRight/></button></div>
-      <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board {b}</button>)}</div></div>
+      <div>Players<button className="select-team" onClick={()=>open('Select players')}>{ids.length?<><Users/><span className="numeric-data">{ids.length}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
+      <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board <span className="numeric-data">{b}</span></button>)}</div></div>
       {message&&<p role="status">{message}</p>}
       <button className="orange" disabled={busy} onClick={saveFixtures}>Create fixtures <ArrowRight/></button>
     </article>
@@ -90,13 +90,13 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
         <div className="line"><button aria-label="Previous month" onClick={()=>setMonth(new Date(y,m-1,1))}><ChevronLeft/></button>{month.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}<button aria-label="Next month" onClick={()=>setMonth(new Date(y,m+1,1))}><ChevronRight/></button></div>
         <div className="days">{'MTWTFSS'.split('').map((v,i)=><b key={i}>{v}</b>)}{Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{
           const value=y+'-'+pad(m+1)+'-'+pad(i+1);
-          return <button key={i} style={{gridColumn:i?undefined:(new Date(y,m,1).getDay()+6)%7+1}} aria-pressed={date===value} onClick={()=>{setDate(value);open('')}}>{i+1}</button>
+          return <button key={i} style={{gridColumn:i?undefined:(new Date(y,m,1).getDay()+6)%7+1}} aria-pressed={date===value} onClick={()=>{setDate(value);open('')}}><span className="numeric-data">{i+1}</span></button>
         })}</div></>}
       {mode==='Start time'&&<form noValidate onSubmit={e=>{e.preventDefault();const t=String(new FormData(e.currentTarget).get('time'));if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))return fail('Enter a time such as 19:30.');setTime(t);open('')}}><label>Time | 24 hours<input name="time" defaultValue={time} placeholder="19:30" maxLength={5}/></label><button className="orange">Set time</button></form>}
       {busy&&!entry?<p>Loading…</p>:mode==='Select players'?<>
         {!players.length&&!error&&<Link href="/admin/players?action=register">Register first player →</Link>}
         {players.map(p=><button key={p.id} aria-pressed={ids.includes(p.id)} onClick={()=>select(ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}>{ids.includes(p.id)&&<Check/>}{p.firstName} {p.surname}</button>)}
-        <button className="orange" onClick={()=>open('')}>Done | {ids.length}</button></>:entry?<form noValidate onSubmit={async e=>{
+        <button className="orange" onClick={()=>open('')}>Done | <span className="numeric-data">{ids.length}</span></button></>:entry?<form noValidate onSubmit={async e=>{
           e.preventDefault();const data=new FormData(e.currentTarget);setBusy(true);
           try{
             if(await recordEntry(key.current,mode,category,String(data.get('note')),String(data.get('amount')).replace(',','.')))open('Bank transactions');
@@ -108,7 +108,7 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
           <button className="orange" disabled={busy}>{busy?'Saving…':mode}</button>
         </form>:['Member subs','Wine bill','Bank transactions'].includes(mode)&&<>
           {!rows.length&&!error&&<p>No entries recorded</p>}
-          {rows.map(r=><div className="line" key={r.id}><p>{r.note}<small>{new Date(r.created).toLocaleDateString('en-GB')} | {r.category}</small></p><strong>{money.format(r.cents/100)}</strong></div>)}</>}
+          {rows.map(r=><div className="line" key={r.id}><p>{r.note}<small className="numeric-data">{new Date(r.created).toLocaleDateString('en-GB')} | {r.category}</small></p><strong className="numeric-data">{money.format(r.cents/100)}</strong></div>)}</>}
     </div></dialog>
   </div>
 }

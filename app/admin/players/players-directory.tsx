@@ -118,11 +118,11 @@ export default function PlayersDirectory({
           <button className="orange register-button" onClick={openCreate}><Plus />Register player</button>
         </div>
 
-        <div className="filters">{['All','Linked','Awaiting sign-up'].map((v,i)=><button key={v} aria-pressed={v===filter} onClick={()=>setFilter(v)}>{v} <b>{loadError?'…':[players.length,linkedCount,players.length-linkedCount][i]}</b></button>)}</div>
+        <div className="filters">{['All','Linked','Awaiting sign-up'].map((v,i)=><button key={v} aria-pressed={v===filter} onClick={()=>setFilter(v)}>{v} <b className="numeric-data">{loadError?'…':[players.length,linkedCount,players.length-linkedCount][i]}</b></button>)}</div>
 
         <section className="player-register player-surface" aria-label="Registered player list">
           <div className="line register-toolbar">
-            <div className="register-title"><h2>Player register</h2><span>{players.length} total</span></div>
+            <div className="register-title"><h2>Player register</h2><span><span className="numeric-data">{players.length}</span> total</span></div>
             <label className="player-search"><Search /><span className="sr-only">Search players</span><input placeholder="Search players" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           </div>
           {actionError && <div className="player-alert" role="alert">{actionError}<button onClick={() => setActionError('')} aria-label="Dismiss message"><X /></button></div>}
@@ -143,7 +143,7 @@ export default function PlayersDirectory({
                 <tbody>{filtered.map((player) => (
                   <tr key={player.id}>
                     <td data-label="Player"><span className="player-avatar">{player.firstName.charAt(0)}{player.surname.charAt(0)}</span><strong>{player.firstName} {player.surname}</strong></td>
-                    <td data-label="Cellphone">{player.cellphone}</td>
+                    <td data-label="Cellphone" className="numeric-data">{player.cellphone}</td>
                     <td data-label="Email address">{player.email}</td>
                     <td data-label="Account"><span className={`account-state ${player.linked ? 'is-linked' : ''}`}><i />{player.linked ? 'Linked' : 'Awaiting sign-up'}</span></td>
                     <td data-label="Actions"><div className="player-action-menu">
@@ -166,7 +166,7 @@ export default function PlayersDirectory({
             <div className="player-form-grid">
               <label>First name<input name="firstName" autoComplete="given-name" maxLength={60} required value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} /></label>
               <label>Surname<input name="surname" autoComplete="family-name" maxLength={60} required value={form.surname} onChange={(event) => setForm({ ...form, surname: event.target.value })} /></label>
-              <label>Cellphone number<input name="cellphone" type="tel" autoComplete="tel" inputMode="tel" maxLength={30} placeholder="+27 00 000 0000" required value={form.cellphone} onChange={(event) => setForm({ ...form, cellphone: event.target.value })} /></label>
+              <label>Cellphone number<input className="numeric-data" name="cellphone" type="tel" autoComplete="tel" inputMode="tel" maxLength={30} placeholder="+27 00 000 0000" required value={form.cellphone} onChange={(event) => setForm({ ...form, cellphone: event.target.value })} /></label>
               <label>Email address<input name="email" type="email" autoComplete="email" maxLength={254} required value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
             </div>
             {editing?.linked && editing.email.toLowerCase() !== form.email.trim().toLowerCase() && <p className="link-change-note">Changing this email will unlink the current account. The player will need to sign in again using the new registered email.</p>}

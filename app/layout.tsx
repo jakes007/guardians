@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/mona-sans';
+import '@fontsource-variable/roboto-condensed';
 import '@fontsource/anton/400.css';
 import './globals.css';
 import { InstallPrompt } from './install-prompt';

@@ -26,6 +26,7 @@
   "homepage": "https://github.com/jakes007/guardians#readme",
   "dependencies": {
     "@fontsource-variable/mona-sans": "^5.3.1",
+    "@fontsource-variable/roboto-condensed": "^5.3.1",
     "@fontsource/anton": "^5.3.1",
     "firebase-admin": "^14.7.0",
     "lucide-react": "^1.94.0",
