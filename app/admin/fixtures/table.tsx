@@ -3,6 +3,10 @@ import {groups,schedule,standings,bracket,type Round,type Results,type Names,typ
 import {useState} from 'react';
 export type Sheet={results:Results;manual:Record<string,string>;claims:Record<string,{board:number;mine?:boolean}>};
 export const blank:Sheet={results:{},claims:{},manual:{}};
+function playerName(name:string){
+  const split=name.lastIndexOf(' ');
+  return <span className="player-name-text">{split>0?<><span>{name.slice(0,split)}</span><span>{name.slice(split+1)}</span></>:<span>{name}</span>}</span>
+}
 export function Tables({r,names,s=blank,pick}:{r:Round;names:Names;s?:Sheet;pick?:(m:Match)=>void}){
   function cell(m:Match,reverse=false){
     const score=s.results[m.key],claim=s.claims[m.key],avg=reverse?score?.avgB:score?.avgA;
@@ -22,7 +26,7 @@ export function Tables({r,names,s=blank,pick}:{r:Round;names:Names;s?:Sheet;pick
       <th>#</th><th>Player</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
     </tr></thead><tbody>{ids.map((id,i)=>{
       const row=rows.find(v=>v.id===id)!;
-      return <tr key={id}><td className="numeric-data">{i+1}</td><th>{names[id]||'Removed player'}</th>{ids.map(other=>{
+      return <tr key={id}><td className="numeric-data">{i+1}</td><th>{playerName(names[id]||'Removed player')}</th>{ids.map(other=>{
         const m=list.find(v=>v.a===id&&v.b===other||v.b===id&&v.a===other);
         return <td key={other} className={m?'fixture':'self'}>{m&&cell(m,m.b===id)}</td>
       })}<td className="numeric-data standing-record">{row.w}</td>{r.draw&&<td className="numeric-data standing-record">{row.d}</td>}<td className="numeric-data standing-record">{row.l}</td><td className="numeric-data"><span className="leg-pair"><span>{row.won}</span><span aria-hidden="true">:</span><span>{row.lost}</span></span></td>{r.points&&<td className="numeric-data">{row.points}</td>}<td className="numeric-data">{row.w+row.l+row.d?row.rank:''}</td></tr>
