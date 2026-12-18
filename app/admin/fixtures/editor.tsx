@@ -77,13 +77,15 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     update({order,count:ko&&r.count<r.order.length?Math.max(2,Math.min(order.length,r.count)):Math.max(2,order.length),groups:Math.max(1,Math.min(r.groups,Math.floor(order.length/2))),placement:'Manual'});
   }
   function replacementChoices(){
-    return all.filter(v=>v!==replacing&&!r.order.includes(v))
+    return Object.keys(names).filter(v=>v!==replacing)
       .sort((a,b)=>(names[a]||'').localeCompare(names[b]||'',undefined,{sensitivity:'base'})||a.localeCompare(b));
   }
   function replacePlayer(id:string){
     const index=r.order.indexOf(replacing);
     if(index<0)return;
-    const order=r.order.slice();order[index]=id;changeOrder(order);setReplacing('');show('Edit groups');
+    const order=r.order.filter(v=>v!==replacing&&v!==id);order.splice(Math.min(index,order.length),0,id);
+    if(!ids.includes(id)&&!p.guests[id])roster([...ids,id]);
+    changeOrder(order);setReplacing('');show('Edit groups');
   }
   function groupEntry(v:string,j:number,groupName:string){
     return <div className="line group-entry" key={v}>
@@ -176,7 +178,6 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         <label>Season points by place | first to last<input key="season" defaultValue={p.season.join(', ')} placeholder="Comma separated points" onChange={e=>set({...p,season:e.target.value?e.target.value.split(',').map(Number):[]})}/></label>
         <button className="orange" onClick={()=>show('')}>Done</button></>:
       modal==='Edit groups'?<>
-        <p>Move players into position. Clear a name to sit out this round.</p>
         {ko?<>
           <section className="group-editor-section"><h3>Seeds</h3>{r.order.slice(0,r.count).map((v,j)=>groupEntry(v,j,'Seed'))}</section>
           {r.order.length>r.count&&<section className="group-editor-section"><h3>Reserves</h3>{r.order.slice(r.count).map((v,j)=>groupEntry(v,r.count+j,'Reserve'))}</section>}
