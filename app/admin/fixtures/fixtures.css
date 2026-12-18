@@ -58,7 +58,7 @@
   & .advanced-settings>.setting{margin-block:2px}
   & .advanced-settings>.tick{width:100%;justify-content:flex-start;text-align:left}
   & .advanced-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;margin-block:4px;padding:16px;border:1px solid #93acd982;border-radius:12px;background:#0c1020d9;box-shadow:inset 0 1px 0 #dce6ff12}
-  & .advanced-stage+.advanced-stage{margin-top:10px}
+  & .advanced-stage+.advanced-stage{margin-top:18px}
   & .advanced-stage-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
   & .advanced-stage>.setting{margin:0}
   & .advanced-stage>input{min-height:48px}
@@ -127,7 +127,7 @@
     & .advanced-settings{gap:18px}
     & .advanced-settings>label{grid-template-columns:minmax(0,1fr) minmax(96px,116px);gap:10px}
     & .advanced-stage{gap:12px;margin-block:3px;padding:12px}
-    & .advanced-stage+.advanced-stage{margin-top:8px}
+    & .advanced-stage+.advanced-stage{margin-top:14px}
     & .group-editor-section{padding:10px;gap:9px}
     & .group-entry{grid-template-columns:22px max-content minmax(0,1fr) 34px 34px;gap:6px}
     & .group-entry .group-move{width:34px;height:34px;min-height:34px}
