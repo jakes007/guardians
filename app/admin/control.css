@@ -82,7 +82,11 @@
     & .dock{margin:0 3vw 12px}
     & .calendar{display:flex}
     & main{padding:0 3vw 24px}
-    & .dock a{display:flex;align-items:center;justify-content:center}
+    & .dock>:is(a,button){justify-content:center}
+    & .tools>a:not(.register),& .tools>button:not(.register){align-items:center;justify-content:flex-start;min-height:54px;padding-block:13px;line-height:1}
+    & .tools>a:not(.register)>svg:first-child,& .tools>button:not(.register)>svg:first-child{width:22px;height:22px;flex:0 0 22px;margin-block:auto}
+    & .tools .pair button{align-items:center;justify-content:center;min-height:52px;padding-block:10px;line-height:1.1}
+    & .tools .pair button svg{flex:none}
   }
   @media(max-width:900px){
     & .control-grid{grid-template-columns:1fr 1fr}

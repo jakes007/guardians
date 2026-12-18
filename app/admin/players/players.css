@@ -133,8 +133,8 @@
   .directory .player-avatar { width: 31px; height: 31px; margin-right: 8px; }
   .directory .player-table td:first-child strong { max-width: calc(100% - 43px); display: inline-block; vertical-align: middle; font-size: 13px; }
   .directory .player-action-menu { top: 36px; }
-  .directory .player-modal-backdrop { align-items: end; padding: 0; }
-  .directory .player-modal { width: 100%; max-height: 89dvh; padding: 21px 18px calc(19px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
+  .directory .player-modal-backdrop { place-items: center; padding: 14px; }
+  .directory .player-modal { width: min(100%, 590px); max-height: calc(100dvh - 28px); padding: 21px 18px; border-radius: 20px; }
   .directory .player-form-grid { grid-template-columns: 1fr; gap: 13px; }
   .directory .player-form-grid input { min-height: 46px; font-size: 16px; }
   .directory .modal-actions { justify-content: stretch; }

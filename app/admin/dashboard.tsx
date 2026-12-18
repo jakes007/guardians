@@ -132,7 +132,7 @@ export default function Dashboard({name,children,eventName}:{name:string;eventNa
     <nav className="dock">{navigation.slice(0,3).map(nav)}<button onClick={()=>setPanel('More')}><Menu/>More</button></nav>
     <dialog ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
-      {panel==='More'&&navigation.slice(3).map(nav)}
+      {panel==='More'&&<div className="more-links">{navigation.slice(3).map(page=>nav(page))}</div>}
       {panel==='Search'&&<><input aria-label="Search" placeholder="Search pages and events" autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
         {navigation.filter(p=>p.toLowerCase().includes(search.toLowerCase())).map(nav)}
         {data?.events.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())).map(e=><button key={e.id} onClick={()=>setPanel('Fixtures')}>{e.name}</button>)}{newEvent}</>}

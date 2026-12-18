@@ -26,6 +26,8 @@
   & table{width:100%;border-collapse:separate;border-spacing:0;font-size:inherit}
   & :is(td,th){text-align:center;padding:7px 9px;border-top:1px solid var(--edge);border-right:1px solid var(--edge);white-space:nowrap;color:#f4f5f8}
   & th{font-weight:600;background:#0c1120}
+  & .matrix :is(th,td).standing-record{box-sizing:border-box;width:clamp(42px,4vw,58px);min-width:clamp(42px,4vw,58px);max-width:clamp(42px,4vw,58px)}
+  & .leg-pair{display:inline-flex;align-items:center;gap:.3em}
   & tr>th:nth-child(2){position:sticky;left:0;text-align:left;z-index:1;min-width:105px;max-width:175px;white-space:normal;overflow-wrap:anywhere}
   & td.self{background:#374055}
   & td.fixture{padding:0;background:#0a1a33}
