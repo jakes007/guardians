@@ -77,7 +77,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   }
   function groupEntry(v:string,j:number,groupName:string){
     return <div className="line group-entry" key={v}>
-      <Toggle label={<span className="group-player-label"><span className="group-position numeric-data">{j+1}</span><span className="group-separator" aria-hidden="true">|</span><span className="group-name">{groupName}</span><span className="group-separator" aria-hidden="true">|</span><span className="group-player-name">{names[v]||'Removed player'}</span></span>} on change={()=>{changeOrder(r.order.filter(k=>k!==v));if(!names[v])roster(ids.filter(k=>k!==v))}}/>
+      <Toggle label={<span className="group-player-label"><span className="group-player-meta"><span className="group-position numeric-data">{j+1}</span><span className="group-separator" aria-hidden="true">|</span><span className="group-name">{groupName}</span></span><span className="group-player-name">{names[v]||'Removed player'}</span></span>} on change={()=>{changeOrder(r.order.filter(k=>k!==v));if(!names[v])roster(ids.filter(k=>k!==v))}}/>
       {([-1,1] as const).map(direction=>{
         const focused=moveFocus?.player===v&&moveFocus.direction===direction;
         return <button className={focused?'group-move is-focused':'group-move'} type="button" key={direction} disabled={!r.order[j+direction]} aria-label={direction<0?'Move up':'Move down'} aria-pressed={focused} onClick={()=>{
