@@ -4,8 +4,7 @@ import {useState} from 'react';
 export type Sheet={results:Results;manual:Record<string,string>;claims:Record<string,{board:number;mine?:boolean}>};
 export const blank:Sheet={results:{},claims:{},manual:{}};
 function playerName(name:string){
-  const split=name.lastIndexOf(' ');
-  return <span className="player-name-text">{split>0?<><span>{name.slice(0,split)}</span><span>{name.slice(split+1)}</span></>:<span>{name}</span>}</span>
+  return <span className="player-name-text">{name}</span>
 }
 export function Tables({r,names,s=blank,pick}:{r:Round;names:Names;s?:Sheet;pick?:(m:Match)=>void}){
   function cell(m:Match,reverse=false){

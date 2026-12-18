@@ -20,6 +20,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const [i,tab]=useState(Math.max(initial.active,0)),[modal,show]=useState(''),[password,pass]=useState(''),[visible,see]=useState(false);
   const [busy,wait]=useState(false),[notice,say]=useState(''),[guest,input]=useState(''),[match,pick]=useState<Match>();
   const [options,menu]=useState<{values:string[];choose:(v:string)=>void;current:string}>();
+  const [replacing,setReplacing]=useState('');
   const [moveFocus,setMoveFocus]=useState<{player:string;direction:-1|1}|null>(null);
   const [full,expand]=useState(false);
   const area=useRef<HTMLDivElement>(null);
@@ -34,7 +35,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const r=p.rounds[i],live=data.active===i,locked=!!data.history[i]||data.active>=0,ko=r.kind!=='Round robin',s=data.history[i]||blank;
   const names={...data.names,...p.guests},all=[...ids,...Object.keys(p.guests)];
   const dirty=data.active<0&&(p!==data.plan||password!=='');
-  useEffect(()=>{if(modal)dialog.current?.showModal();else dialog.current?.close()},[modal]);
+  useEffect(()=>{const el=dialog.current;if(!el)return;if(modal&&!el.open)el.showModal();else if(!modal&&el.open)el.close()},[modal]);
   useEffect(()=>{if(modal!=='Edit groups')setMoveFocus(null)},[modal]);
   useEffect(()=>{
     if(!dirty||busy)return;
@@ -75,9 +76,20 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   function changeOrder(order:string[]){
     update({order,count:ko&&r.count<r.order.length?Math.max(2,Math.min(order.length,r.count)):Math.max(2,order.length),groups:Math.max(1,Math.min(r.groups,Math.floor(order.length/2))),placement:'Manual'});
   }
+  function replacementChoices(){
+    return all.filter(v=>v!==replacing&&!r.order.includes(v))
+      .sort((a,b)=>(names[a]||'').localeCompare(names[b]||'',undefined,{sensitivity:'base'})||a.localeCompare(b));
+  }
+  function replacePlayer(id:string){
+    const index=r.order.indexOf(replacing);
+    if(index<0)return;
+    const order=r.order.slice();order[index]=id;changeOrder(order);setReplacing('');show('Edit groups');
+  }
   function groupEntry(v:string,j:number,groupName:string){
     return <div className="line group-entry" key={v}>
-      <Toggle label={<span className="group-player-label"><span className="group-player-meta"><span className="group-position numeric-data">{j+1}</span><span className="group-separator" aria-hidden="true">|</span><span className="group-name">{groupName}</span></span><span className="group-player-name">{names[v]||'Removed player'}</span></span>} on change={()=>{changeOrder(r.order.filter(k=>k!==v));if(!names[v])roster(ids.filter(k=>k!==v))}}/>
+      <Toggle label={<span className="sr-only">Include {names[v]||'Removed player'} in this round</span>} on change={()=>{changeOrder(r.order.filter(k=>k!==v));if(!names[v])roster(ids.filter(k=>k!==v))}}/>
+      <span className="group-player-meta"><span className="group-position numeric-data">{j+1}</span><span className="group-separator" aria-hidden="true">|</span><span className="group-name">{groupName}</span></span>
+      <button className="player-replace-trigger" type="button" onClick={()=>{setReplacing(v);show('Replace player')}} aria-label={'Replace '+(names[v]||'removed player')}><span>{names[v]||'Removed player'}</span><ChevronDown aria-hidden="true"/></button>
       {([-1,1] as const).map(direction=>{
         const focused=moveFocus?.player===v&&moveFocus.direction===direction;
         return <button className={focused?'group-move is-focused':'group-move'} type="button" key={direction} disabled={!r.order[j+direction]} aria-label={direction<0?'Move up':'Move down'} aria-pressed={focused} onClick={()=>{
@@ -141,7 +153,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
               {toggle('Enable draw','draw')}{toggle('Match points','points')}
               {r.points&&(['win','tie','loss'] as const).map((key,j)=><label key={key}>{['Win','Draw','Loss'][j]}<input inputMode="numeric" value={r[key]} onChange={e=>update({[key]:Number(e.target.value)||0})}/></label>)}</>:
               <>{toggle('Auto advance winners','auto')}{r.kind==='Knockout'&&r.count>=4&&toggle('Third place match','third')}
-              {r.stages.map((stage,j)=><div className="advanced-stage" key={j}><input aria-label={'Stage '+(j+1)} maxLength={40} value={stage.name} onChange={e=>update({stages:r.stages.map((st,k)=>j===k?{...st,name:e.target.value}:st)})}/>
+              {r.stages.map((stage,j)=><div className="advanced-stage" key={j}><span className="advanced-stage-label">Stage <b className="numeric-data">{j+1}</b></span><input aria-label={'Stage '+(j+1)} maxLength={40} value={stage.name} onChange={e=>update({stages:r.stages.map((st,k)=>j===k?{...st,name:e.target.value}:st)})}/>
               {select('Stage legs',(stage.best?'Best of ':'First to ')+stage.legs,['First to ','Best of '].flatMap(t=>numbers(99).map(v=>t+v)),v=>update({stages:r.stages.map((st,k)=>j===k?{...st,best:v.startsWith('Best'),legs:Number(v.split(' ').pop())}:st)}))}</div>)}</>}
             {!data.history[i]&&p.rounds.length>1&&<button onClick={()=>show('Remove round')}>Remove round</button>}
           </details>
@@ -154,7 +166,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         </article>
       </div>
     </div>
-    <dialog ref={dialog} onCancel={()=>show('')} aria-label={modal}><div>
+    <dialog ref={dialog} className={modal==='Edit groups'||modal==='Replace player'?'roster-dialog':''} onCancel={()=>show('')} aria-label={modal}><div>
       <div className="line"><h2>{modal}</h2><button aria-label="Close" onClick={()=>show('')}><X/></button></div>
       {modal==='Add round'?kinds.map(kind=><button key={kind} onClick={()=>{set({...p,rounds:[...p.rounds,makeRound(r.order,kind)]});tab(p.rounds.length);show('')}}>{kind}</button>):
       modal==='Remove round'?<button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button>:
@@ -176,6 +188,9 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         <label>Guests | one name per line<textarea value={guest} onChange={e=>input(e.target.value)}/></label><button onClick={addGuest}>Add guests</button>
         <details><summary>League eligibility</summary>{ids.map(v=><Toggle key={v} label={names[v]||'Removed player'} on={!p.excluded.includes(v)} change={()=>set({...p,excluded:p.excluded.includes(v)?p.excluded.filter(k=>k!==v):[...p.excluded,v]})}/>)}</details>
         <button className="orange" onClick={()=>show('')}>Done</button></>:
+      modal==='Replace player'?<>
+        <div className="replacement-list">{replacementChoices().length?replacementChoices().map(v=><button className="replacement-option" type="button" key={v} onClick={()=>replacePlayer(v)}><span>{names[v]}</span><ArrowRight aria-hidden="true"/></button>):<p className="replacement-empty">No unassigned players are available for this round.</p>}</div>
+        <button type="button" onClick={()=>show('Edit groups')}>Back to groups</button></>:
       modal==='Match result'&&match?<Score admin r={r} m={match} names={names} s={s} run={async(action,score)=>{
         if(!await changeMatch(id,i,match.key,action,true,score))return false;
         const next=await loadEditor(id);if(next)setData(next);show('');return true;
