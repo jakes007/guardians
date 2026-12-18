@@ -53,6 +53,13 @@ export async function createAdminSession(idToken: string, uid: string) {
   return session + '~' + grant;
 }
 
+export async function createMemberSession(idToken: string) {
+  const {auth} = services();
+  const identity = await auth.verifyIdToken(idToken, true);
+  if (identity.firebase.sign_in_provider !== 'google.com') throw new Error('Google sign-in required');
+  return auth.createSessionCookie(idToken, {expiresIn: 7200000});
+}
+
 function key() {
   const value = Buffer.from(process.env.GUARDIANS_OAUTH_KEY || '', 'base64');
   if (value.length !== 32) throw new Error('Missing OAuth encryption key');

@@ -20,6 +20,7 @@ const shortcutPaths = {
 export default function PublicLanding() {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [googleSignInSuccess, setGoogleSignInSuccess] = useState(false);
   const landing = useRef<HTMLElement>(null);
   const exitAnimation = useRef<Animation | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -34,6 +35,14 @@ export default function PublicLanding() {
       window.removeEventListener('pageshow', resetFade);
       resetFade();
     };
+  }, []);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('google') !== 'success') return;
+    setGoogleSignInSuccess(true);
+    url.searchParams.delete('google');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   }, []);
 
   async function openAuth(path: string) {
@@ -53,6 +62,7 @@ export default function PublicLanding() {
 
   return (
     <main className={styles.page} ref={landing}>
+      {googleSignInSuccess && <div className={styles.signInSuccess} role="status">Google sign-in complete | Player features are not available yet.</div>}
       <div className={styles.smoke} aria-hidden="true" />
       <div className={styles.art} aria-hidden="true">
         <picture className={styles.leftKnight}>

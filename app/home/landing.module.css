@@ -189,6 +189,25 @@
   .shortcuts button:hover .shortcutArrow { transform: translate(2px, -2px); }
 }
 
+.signInSuccess {
+  position: fixed;
+  z-index: 20;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 13px 18px;
+  transform: translateX(-50%);
+  border: 1px solid #ffffff35;
+  border-left: 3px solid var(--orange);
+  border-radius: 8px;
+  color: #f5f3f0;
+  background: #111019f2;
+  box-shadow: 0 12px 34px #0008;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
 @media (orientation: portrait), (max-width: 720px) {
   .page { --gutter: 5.6vw; padding-bottom: max(4svh, 20px, env(safe-area-inset-bottom)); }
   .header { min-height: clamp(70px, 8.8svh, 102px); }

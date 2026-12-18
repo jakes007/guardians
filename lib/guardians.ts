@@ -7,6 +7,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 export const cookieName = '__Host-guardians';
+export const memberCookieName = '__Host-guardians-member';
 export function services() {
   const credentials = process.env.GUARDIANS_SERVER_CREDENTIAL;
   if (!credentials) throw new Error('Missing server credentials');

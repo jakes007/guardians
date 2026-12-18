@@ -27,7 +27,6 @@ export default function Dashboard({name}:{name:string}) {
   const [metric,setMetric]=useState<'averages'|'checkouts'>('averages');
   const [data,setData]=useState<Awaited<ReturnType<typeof readDashboard>>>();
   const [error,setError]=useState('');
-  const [googleLinked,setGoogleLinked]=useState(false);
   const [passwordError,setPasswordError]=useState('');
   const [saving,setSaving]=useState(false);
   const [time,setTime]=useState('');
@@ -59,11 +58,6 @@ export default function Dashboard({name}:{name:string}) {
       }
     }
     update();
-    if(new URLSearchParams(location.search).get('linked') === '1'){
-      setGoogleLinked(true);
-      setPanel('Settings');
-      history.replaceState(null,'',location.pathname);
-    }
     const timer=setInterval(update,60000);
     document.addEventListener('visibilitychange',update);
     window.addEventListener('keydown',shortcut);
@@ -162,7 +156,7 @@ export default function Dashboard({name}:{name:string}) {
       {panel==='Notifications'&&<p>No notifications</p>}
       {panel==='Players'&&(club.players?.length?club.players.map(p=><p key={p}>{p}</p>):<p>{empty}</p>)}
       {panel==='Finance'&&<p>{empty}</p>}
-      {(panel==='Account'||panel==='Settings')&&<><p>{name} | Administrator</p>{panel==='Settings'&&<>{googleLinked&&<p role="status">Google account linked.</p>}<form onSubmit={async e=>{
+      {(panel==='Account'||panel==='Settings')&&<><p>{name} | Administrator</p>{panel==='Settings'&&<><form onSubmit={async e=>{
         e.preventDefault();
         setSaving(true);
         setPasswordError('');
@@ -177,7 +171,7 @@ export default function Dashboard({name}:{name:string}) {
         <label>Confirm new password<input name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label>
         {passwordError&&<p role="alert">{passwordError}</p>}
         <button disabled={saving}>Change password</button>
-      </form><button onClick={()=>window.location.assign('/auth/google?link=1')}>Link Google account</button></>}{signOut}</>}
+      </form></>}{signOut}</>}
       {(panel==='Calendar'||panel==='Events')&&<>{newEvent}{data?.events.length?data.events.map(e=><div key={e.id}><strong>{e.name}</strong><p>{e.start.replace('T',' ')} | {e.status}</p><small>{e.format}</small></div>):<p>{data?'No events scheduled':empty}</p>}{panel==='Calendar'&&next}</>}
       {panel==='Create event'&&<form onSubmit={async e=>{
         e.preventDefault();

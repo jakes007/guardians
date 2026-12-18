@@ -39,6 +39,7 @@ These names and visibility choices are provisional until the club workflow is co
 ## Authentication and sessions
 
 - Use the identity provider's supported sign-in, verification, password reset, and session revocation flows. Do not store passwords in Guardians data.
+- Google sign-in creates or reuses a Firebase Authentication identity only. It does not create a player record or grant administrator access. Administrator access continues to require an active server-managed administrator record.
 - Use clear generic sign-in errors so the interface does not reveal whether an account exists.
 - Apply stronger session controls on shared club devices: do not leave a scorer signed in indefinitely, provide a visible sign-out action, and require a fresh sign-in or confirmation before privileged corrections.
 - A local development shortcut must work only against an isolated emulator or test project with synthetic accounts. It must fail closed in preview and production builds.
