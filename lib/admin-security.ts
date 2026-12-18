@@ -36,7 +36,12 @@ export async function firebaseRequest(method: string, body: object) {
     headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey },
     body: JSON.stringify(body),
   });
-  if (!response.ok) throw new Error('Authentication request failed');
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const message = payload && typeof payload.error?.message === 'string' ? payload.error.message : `HTTP_${response.status}`;
+    const code = message.replace(/[^A-Z0-9_]/g, '').slice(0, 64) || `HTTP_${response.status}`;
+    throw new Error(`firebase_${code}`);
+  }
   return response.json();
 }
 

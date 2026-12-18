@@ -11,13 +11,20 @@ const oauthCookie = '__Host-guardians-oauth';
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const jar = await cookies();
-  const fail = () => NextResponse.redirect(origin + '/auth?error=google');
+  const fail = (reason: string) => {
+    console.error('[google-auth]', reason);
+    return NextResponse.redirect(origin + '/auth?error=google');
+  };
+  let stage = 'configuration';
   try {
     const clientId = process.env.GUARDIANS_GOOGLE_ID;
     const clientSecret = process.env.GUARDIANS_GOOGLE_SECRET;
-    if (!clientId || !clientSecret || params.has('error')) return fail();
-    if (!await allowAttempt('google:' + (request.headers.get('x-vercel-forwarded-for') || 'local'),30)) return fail();
+    if (!clientId || !clientSecret) return fail('missing_oauth_configuration');
+    if (params.has('error')) return fail('provider_returned_error');
+    stage = 'rate_limit';
+    if (!await allowAttempt('google:' + (request.headers.get('x-vercel-forwarded-for') || 'local'),30)) return fail('rate_limited');
     if (!params.has('code')) {
+      stage = 'authorization_start';
       const state = randomBytes(32).toString('base64url');
       const verifier = randomBytes(32).toString('base64url');
       jar.set(oauthCookie,encrypt(JSON.stringify({state,verifier,expires:Date.now()+300000})),{...secureCookie,maxAge:300});
@@ -28,29 +35,40 @@ export async function GET(request: NextRequest) {
       });
       return NextResponse.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + query);
     }
+    stage = 'state_validation';
     const cookie = jar.get(oauthCookie)?.value;
     jar.set(oauthCookie,'',{...secureCookie,maxAge:0});
-    if (!cookie) return fail();
+    if (!cookie) return fail('missing_oauth_state_cookie');
     const saved = JSON.parse(decrypt(cookie));
-    if (saved.expires < Date.now() || saved.state !== params.get('state')) return fail();
+    if (saved.expires < Date.now() || saved.state !== params.get('state')) return fail('invalid_oauth_state');
+    stage = 'google_token_exchange';
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token',{
       method:'POST',cache:'no-store',signal:AbortSignal.timeout(10000),
       body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,redirect_uri:callback,
         code:params.get('code')!,code_verifier:saved.verifier,grant_type:'authorization_code'}),
     });
-    if (!tokenResponse.ok) return fail();
+    if (!tokenResponse.ok) {
+      const tokenError = await tokenResponse.json().catch(() => ({}));
+      const code = typeof tokenError.error === 'string' ? tokenError.error.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) : `http_${tokenResponse.status}`;
+      return fail(`google_token_${code || `http_${tokenResponse.status}`}`);
+    }
     const {id_token:googleIdToken} = await tokenResponse.json();
-    if (typeof googleIdToken !== 'string' || !googleIdToken) return fail();
+    if (typeof googleIdToken !== 'string' || !googleIdToken) return fail('missing_google_id_token');
+    stage = 'firebase_identity_exchange';
     const firebaseIdentity = await firebaseRequest('signInWithIdp', {
       requestUri:origin + '/',
       postBody:new URLSearchParams({id_token:googleIdToken,providerId:'google.com'}).toString(),
       returnSecureToken:true,
       returnIdpCredential:false,
     });
-    if (firebaseIdentity.emailVerified !== true || typeof firebaseIdentity.idToken !== 'string') return fail();
+    if (firebaseIdentity.emailVerified !== true || typeof firebaseIdentity.idToken !== 'string') return fail('firebase_identity_missing_verified_token');
+    stage = 'member_session_creation';
     const session = await createMemberSession(firebaseIdentity.idToken);
     const result = NextResponse.redirect(origin + '/home?google=success');
     result.cookies.set(memberCookieName, session, {...secureCookie, maxAge: 7200});
     return result;
-  } catch { return fail(); }
+  } catch (error) {
+    const safeCode = error instanceof Error && /^firebase_[A-Z0-9_]+$/.test(error.message) ? error.message : 'exception';
+    return fail(`${stage}_${safeCode}`);
+  }
 }
