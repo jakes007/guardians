@@ -100,8 +100,9 @@
   & .seat-warning{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:10px}
   & button.delete-round{color:#ffaaaa;border-color:#ff626280;background:#ff626214;justify-content:center}
   & button.delete-round:hover{background:#ff626230}
-  & .round-tabs .delete-round{box-shadow:none;text-shadow:none;border-bottom-color:transparent}
-  & .round-tabs .delete-round:hover{box-shadow:none;border-bottom-color:transparent}
+  & .round-tabs .delete-round{color:var(--white);border:1px solid var(--edge);border-bottom-color:transparent;background:transparent;box-shadow:none;text-shadow:none}
+  & .round-tabs .delete-round::before{display:none}
+  & .round-tabs .delete-round:hover{color:var(--white);border-color:var(--edge);border-bottom-color:transparent;background:#ffffff08;box-shadow:none}
   & dialog .remove-round-cancel{justify-self:center;text-align:center;min-width:120px}
   & .group-entry .group-move.is-focused:disabled{opacity:1}
   & .matrix .fixture button:disabled{opacity:1}
