@@ -72,6 +72,11 @@ export default function Dashboard({name,children,eventName}:{name:string;eventNa
     setSearch('');
   },[panel]);
 
+  const lit=useRef<HTMLElement|null>(null);
+  function clearLight(){
+    lit.current?.removeAttribute('data-lit');
+    lit.current=null;
+  }
   const [tip,setTip]=useState<{label:string;top:number;left:number}>();
   function hint(el:EventTarget|null){
     const button=el instanceof Element?el.closest('aside [aria-label]'):null;
@@ -83,7 +88,7 @@ export default function Dashboard({name,children,eventName}:{name:string;eventNa
     const Icon=pages[page];
     if(page==='Players') return <Link key={page} href="/admin/players" aria-label={page} className={children&&!eventName?"nav-page-link selected":"nav-page-link"}><Icon/><span>{page}</span><ChevronRight/></Link>;
     if(page==='Overview'&&children)return <Link key={page} href="/admin" aria-label="Overview" className="nav-page-link"><House/><span>Overview</span></Link>;
-    return <button key={page} aria-label={page} className={page===(eventName?'Fixtures':'Overview')?'selected':''} onClick={()=>{if(page==='Finance'){if(children)window.location.assign('/admin#finance');else{setPanel('');document.getElementById('finance')?.scrollIntoView({block:'center'});document.querySelector<HTMLButtonElement>('#finance button')?.focus()} }else setPanel(page==='Overview'?'':page)}}>
+    return <button key={page} aria-label={page} className={page===(eventName?'Fixtures':children?'Players':'Overview')?'selected':''} onClick={()=>{if(page==='Finance'){if(children)window.location.assign('/admin#finance');else{setPanel('');document.getElementById('finance')?.scrollIntoView({block:'center'});document.querySelector<HTMLButtonElement>('#finance button')?.focus()} }else setPanel(page==='Overview'?'':page)}}>
       <Icon/><span>{page}</span>{page!=='Overview'&&<ChevronRight/>}
     </button>;
   };
@@ -99,10 +104,12 @@ export default function Dashboard({name,children,eventName}:{name:string;eventNa
   const next=club.fixtures?.length?club.fixtures.map((item,i)=><p className="line" key={i}><CalendarDays/>{numericText(item.time)}<strong>{item.players}</strong></p>):<p className="empty">{data?'No upcoming fixtures':empty}</p>;
   const newEvent=<Link className="orange new-link" href="/admin" onClick={()=>setPanel('')}><Plus/>Create fixtures</Link>;
   const signOut=<form action={logout}><button aria-label="Sign out"><LogOut/><span>Sign out</span></button></form>;
-  return <div className={'guardian-admin command'+(fold?' folded':'')} onPointerMove={e=>{
-    if(e.pointerType==='touch')return;
+  return <div className={'guardian-admin command'+(fold?' folded':'')} onPointerLeave={clearLight} onPointerCancel={clearLight} onPointerMove={e=>{
+    if(e.pointerType==='touch')return clearLight();
     const target=(e.target as Element).closest<HTMLElement>('button,a,.glass,.player-surface');
-    if(!target)return;
+    if(target!==lit.current)clearLight();
+    if(!target||target.matches(':disabled,[aria-disabled=true]'))return;
+    if(!lit.current){lit.current=target;target.setAttribute('data-lit','')}
     const rect=target.getBoundingClientRect();
     target.style.setProperty('--x',e.clientX-rect.left+'px');
     target.style.setProperty('--y',e.clientY-rect.top+'px');

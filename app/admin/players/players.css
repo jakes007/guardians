@@ -23,7 +23,7 @@
   background: radial-gradient(180px circle at var(--x) var(--y), rgba(93, 135, 255, .15), transparent 72%);
   transition: opacity .22s;
 }
-@media (hover: hover) { .directory .player-surface:hover::before { opacity: 1; } }
+@media (hover: hover) { .directory .player-surface[data-lit]:hover::before { opacity: 1; } }
 
 
 

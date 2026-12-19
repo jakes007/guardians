@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,useRef,type ReactNode} from 'react';
-import {Maximize,Minimize,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Users,X} from 'lucide-react';
+import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Users,X} from 'lucide-react';
 import {kinds,makeRound,stageNames,groups,schedule,standings,type Round,type Kind,type Match} from '@/lib/fixtures';
 import {loadEditor,saveEditor,finishRound,changeMatch} from './actions';
 import {Tables,Score,blank} from './table';
@@ -96,7 +96,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         const focused=moveFocus?.player===v&&moveFocus.direction===direction;
         return <button className={focused?'group-move is-focused':'group-move'} type="button" key={direction} disabled={!r.order[j+direction]} aria-label={direction<0?'Move up':'Move down'} aria-pressed={focused} onClick={()=>{
           const order=r.order.slice();order.splice(j,1);order.splice(j+direction,0,v);setMoveFocus({player:v,direction});changeOrder(order)
-        }}>{direction<0?'↑':'↓'}</button>
+        }}>{direction<0?<ArrowUp/>:<ArrowDown/>}</button>
       })}
     </div>
   }

@@ -56,7 +56,7 @@
     cursor:pointer;
     transition:box-shadow .2s,transform .18s,border-color .25s;
   }
-  & button:active{transform:translateY(2px) scale(.98);box-shadow:inset 0 4px 9px #0008}
+  & button:enabled:active{transform:translateY(2px) scale(.98);box-shadow:inset 0 4px 9px #0008}
   & button svg{width:20px;height:20px;flex-shrink:0;stroke-width:1.8}
   & .orange{background:var(--orange);color:#190c02;border-color:#ffbc7e;box-shadow:0 0 20px #ff7a1a44,inset 0 1px 3px #fff7;font-weight:750}
   & .line{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -67,15 +67,15 @@
     box-shadow:inset 0 1px 1px #d7e1ff1a,inset 0 -7px 24px #743bdf13,0 8px 18px #0002;
     backdrop-filter:blur(15px);
   }
-  & :is(button,.glass){position:relative;isolation:isolate;overflow:hidden}
-  & :is(button,.glass)::before{
+  & :is(button,.glass,.tools>a,.nav-page-link){position:relative;isolation:isolate;overflow:hidden}
+  & :is(button,.glass,.tools>a,.nav-page-link)::before{
     content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-    background:radial-gradient(155px circle at var(--x) var(--y),#729cff52,transparent);
+    background:radial-gradient(155px circle at var(--x,50%) var(--y,50%),#729cff38,transparent);
     opacity:0;transition:opacity .22s;
   }
   @media(hover:hover){
-    & :is(button,.glass):hover::before{opacity:1}
-    & button:hover{border-color:#8cbeffb3}
+    & [data-lit]:hover::before{opacity:1}
+    & button:enabled:hover{border-color:#8cbeffb3}
   }
   & aside {
     position:sticky;top:0;height:calc(100dvh - 28px);
@@ -87,10 +87,8 @@
   & aside button{justify-content:flex-start;white-space:nowrap}
   & aside nav button,& .account{border-color:transparent;background:transparent;min-height:50px}
   & aside nav .nav-page-link{display:flex;align-items:center;gap:9px;white-space:nowrap;text-decoration:none;border:1px solid transparent;border-radius:12px;padding:10px 14px;min-height:50px;color:inherit;font-weight:600;transition:box-shadow .2s,transform .18s,border-color .25s}
-  & aside nav .nav-page-link::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(145px circle at var(--x) var(--y),#729cff52,transparent);opacity:0;transition:opacity .22s}
-  @media(hover:hover){& aside nav .nav-page-link:hover::before{opacity:1}}
   & aside nav .nav-page-link svg:last-child{margin-left:auto;width:15px}
-  & aside nav .nav-page-link:hover{border-color:#8cbeffb3}
+  & :is(button,a,summary):focus-visible{outline:2px solid #90b5ff;outline-offset:-3px}
   & aside nav .nav-page-link:active{transform:translateY(2px) scale(.98);box-shadow:inset 0 4px 9px #0008}
   & aside button svg:last-child:not(:only-child){margin-left:auto;width:15px}
   & .account{margin-top:auto;text-align:left}

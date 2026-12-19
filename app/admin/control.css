@@ -16,13 +16,13 @@
   & aside :is(button,.nav-page-link),& .dock a,& dialog .nav-page-link,& .new-link{display:flex;align-items:center;gap:14px;padding:10px 13px;font:inherit;text-transform:inherit;border:1px solid transparent;border-radius:10px;background:transparent;min-height:46px;position:relative;overflow:hidden;isolation:isolate}
   & aside nav :is(button,a) svg:last-child{display:none}
   & aside nav :is(button,a) svg:first-child,& aside form svg{width:23px;height:23px}
-  & aside nav .selected,& .tools .register,& .boards-choice [aria-checked=true] span{background:#2F6BFF;box-shadow:inset 0 1px 3px #fff5,0 0 15px #2f6bff42;border-color:#779eff}
+  & aside nav .selected,& .tools .register,& .boards-choice [aria-checked=true]>span:first-child{background:#2F6BFF;box-shadow:inset 0 1px 3px #fff5,0 0 15px #2f6bff42;border-color:#779eff}
   & aside .account{font:600 16px var(--font-body);border-top:1px solid var(--edge);border-radius:0}
   & aside small{font-size:12px}
   &.folded{grid-template-columns:80px minmax(0,1fr)}
   &.folded aside{padding:14px 0;align-items:center}
   &.folded aside .line{padding-inline:0}
-  &.folded aside :is(button,.nav-page-link){width:48px;height:48px;min-height:48px;padding:0;display:grid;place-items:center;border-radius:12px;gap:0}
+  &.folded aside :is(button,.nav-page-link){width:48px;height:48px;min-height:48px;padding:0;display:flex;justify-content:center;align-items:center;border-radius:12px;gap:0}
   &.folded aside :is(button,.nav-page-link) svg:first-child{display:block;width:22px;height:22px;margin:0}
   &.folded aside .account{border:0}
   & .nav-tip{position:fixed;z-index:10;pointer-events:none;transform:translateY(-50%);background:#141a30;border:1px solid #557bd2;border-left:3px solid var(--blue);border-radius:8px;padding:9px 14px;box-shadow:0 6px 18px #0009;font:600 14px var(--font-body)}
@@ -31,9 +31,11 @@
   & .control-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
   & .control-grid .glass{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,1.75vw,32px);gap:clamp(12px,1.7vh,24px);background:#0d1021ae;border-color:#bcd3ff65}
   & .control-grid h2{font-size:clamp(26px,2.65vw,44px);display:flex;align-items:center;justify-content:space-between}
+  & .control-grid .tools{gap:0;justify-content:flex-start}
+  & .tools>h2,& .tools>.pair,& .tools>.register{margin-bottom:clamp(12px,1.7vh,20px)}
   & .tools h2 svg{color:#569aff;width:1em;height:1em}
   & .setup{grid-row:span 2}
-  & .setup .sentinel{position:absolute;z-index:-1;right:-4%;top:0;width:43%;max-width:none;pointer-events:none;mask-image:linear-gradient(black 27%,transparent 58%)}
+  & .setup .sentinel{position:absolute;z-index:-1;right:0;top:6px;width:35%;max-height:245px;object-fit:contain;object-position:top right;max-width:none;pointer-events:none;mask-image:linear-gradient(black 27%,transparent 58%)}
   & .setup>label{width:68%;gap:7px}
   & .pair,& .formats,& .boards-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   & .formats,& .boards-choice{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:7px}
@@ -46,10 +48,10 @@
   & .setup .formats svg:last-child:not(:only-child){position:absolute;top:6px;right:6px;border-radius:50%;background:var(--blue);padding:3px}
   & .setup .formats [aria-pressed=true]{border-color:#639aff;box-shadow:inset 0 0 0 2px var(--blue),0 0 12px #2f6bff66;background:#14265d66}
   & .boards-choice button{padding:0;justify-content:flex-start;border:0;background:none;font-size:.92em}
-  & .boards-choice span{display:grid;place-items:center;width:26px;aspect-ratio:1;border:1px solid #779eff;border-radius:6px}
+  & .boards-choice button>span:first-child{display:grid;place-items:center;width:26px;aspect-ratio:1;border:1px solid #779eff;border-radius:6px}
   & .setup .orange,& .tools .register{font-size:clamp(20px,1.9vw,32px);min-height:54px;justify-content:center}
   & .setup p{font:500 14px var(--font-body);text-transform:none}
-  & .tools>a,& .tools>button{display:flex;align-items:center;gap:14px;position:relative;isolation:isolate;overflow:hidden;border:0;border-top:1px solid var(--edge);background:transparent;border-radius:0;flex:1}
+  & .tools>a,& .tools>button{display:flex;align-items:center;gap:14px;position:relative;isolation:isolate;overflow:hidden;border:0;border-top:1px solid var(--edge);background:transparent;border-radius:0;flex:1;min-height:54px;text-align:left;justify-content:flex-start;transition:background-color .2s,transform .16s}
   & .tools .register{border-radius:10px;background:var(--blue);flex:none}
   & .tools .pair button{font-size:clamp(14px,1.22vw,22px);gap:5px;padding:8px 3px}
   & .tools svg{width:24px;height:24px}
@@ -62,8 +64,20 @@
   & .new-link{color:#090A10;background:var(--orange)}
   & a:active{transform:scale(.98);box-shadow:inset 0 3px 10px #0007}
   @media(hover:hover){
-    & :is(a,button):hover{border-color:#87afff;box-shadow:inset 0 0 14px #6d99ff38}
-    & .tools a:hover{background-color:#25489870}
+    & aside nav :is(a,button):hover:not(.selected),& .tools>:is(a,button):hover:not(.register){background-color:#25489840}
+    & .tools>:is(a,button):hover>svg:last-child:not(:only-child){transform:translateX(3px)}
+    & :is(.orange,.register):hover{filter:brightness(1.08)}
+    & button:disabled{cursor:default}
+  }
+  & .tools>:is(a,button)>svg:last-child:not(:only-child){transition:transform .2s;color:var(--orange)}
+  & .boards-choice button{min-width:0;gap:6px;white-space:nowrap}
+  & .boards-choice .numeric-data{margin-left:-3px}
+  & .tools .pair button{line-height:1.2}
+  & .tools .pair button svg{width:19px;height:19px}
+  @media(max-width:360px){
+    & .setup .boards-choice button{font-size:12px;padding-inline:0;gap:4px}
+    & .setup .pair button{padding-inline:3px}
+    & header.line{gap:6px}
   }
   @media(max-height:740px) and (min-width:1051px){
     & aside{gap:6px;padding-block:10px}
@@ -71,7 +85,8 @@
     & aside :is(button,.nav-page-link),&.folded aside :is(button,.nav-page-link){min-height:42px;height:42px}
     &.folded aside :is(button,.nav-page-link){width:42px}
     & aside .line{padding-bottom:6px}
-    & .control-grid .glass{gap:9px;padding:15px}
+    & .control-grid .glass{padding:15px}
+    & .control-grid .setup{gap:9px}
     & .setup .formats button{padding:7px 0}
     & .control-grid h2{font-size:26px}
     & .greeting{margin:0}
@@ -83,7 +98,7 @@
     & .calendar{display:flex}
     & main{padding:0 3vw 24px}
     & .dock>:is(a,button){justify-content:center}
-    & .tools>a:not(.register),& .tools>button:not(.register){display:grid;grid-template-columns:24px minmax(0,1fr) 20px;align-items:center;justify-content:initial;gap:12px;min-height:58px;padding:0 14px;line-height:1.2}
+    & .tools>a:not(.register),& .tools>button:not(.register){display:grid;grid-template-columns:24px minmax(0,1fr) 20px;align-items:center;justify-content:initial;text-align:left;gap:12px;min-height:58px;padding:0 14px;line-height:1.2}
     & .tools>a:not(.register)>svg:first-child,& .tools>button:not(.register)>svg:first-child{width:22px;height:22px;justify-self:start;margin:0}
     & .tools>a:not(.register)>svg:last-child:not(:first-child),& .tools>button:not(.register)>svg:last-child:not(:first-child){width:18px;height:18px;justify-self:end;margin:0;color:var(--orange)}
     & .tools .pair button{align-items:center;justify-content:center;min-height:52px;padding-block:10px;line-height:1.1}
@@ -93,16 +108,14 @@
     & .control-grid{grid-template-columns:1fr 1fr}
     & .setup{grid-column:1/-1}
     & .setup .sentinel{width:36%;right:0}
-    & .tools .pair{grid-template-columns:1fr}
+    & .tools .pair button{min-height:54px;font-size:clamp(12px,1.7vw,15px)}
   }
   @media(max-width:650px){
     & .control-grid{grid-template-columns:1fr}
-    & .setup .sentinel{width:49%;right:-6%;top:0}
-    & .tools .pair{grid-template-columns:1fr 1fr}
     & .setup .pair button,& .boards-choice button{font-size:14px;gap:5px;padding:5px}
     & .setup .formats button{font-size:13px}
     & .setup .formats svg:last-child:not(:only-child){width:15px;height:15px;right:3px;top:3px}
-    & .boards-choice span{width:21px}
+    & .boards-choice button>span:first-child{width:21px}
     & .setup input{font-size:16px}
     & .formats,& .boards-choice{gap:5px}
   }
