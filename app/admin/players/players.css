@@ -41,8 +41,8 @@
 .directory .player-search input::placeholder { color: #81899b; }
 .directory .player-table-wrap { overflow-x: auto; }
 .directory .player-table { width: 100%; border-collapse: collapse; text-align: left; }
-.directory .player-table th { padding: 13px 16px; border-bottom: 1px solid var(--edge); color: #878ea1; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
-.directory .player-table td { padding: 13px 16px; border-bottom: 1px solid rgba(213, 220, 244, .08); color: #c7cbda; font-size: 13px; }
+.directory .player-table th { padding: 13px 16px; border-bottom: 1px solid var(--edge); color: #878ea1; font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+.directory .player-table td { padding: 13px 16px; border-bottom: 1px solid rgba(213, 220, 244, .08); color: #c7cbda; font-size: 15px; }
 .directory .player-table tbody tr:last-child td { border-bottom: 0; }
 .directory .player-table tbody tr { transition: background-color .18s; }
 .directory .player-table tbody tr:hover { background: rgba(255, 255, 255, .025); }
@@ -51,8 +51,8 @@
 .directory .player-table td:nth-child(3) { min-width: 230px; }
 .directory .player-table td:last-child { width: 50px; padding-right: 18px; }
 .directory .player-avatar { display: inline-grid; width: 33px; height: 33px; margin-right: 10px; place-items: center; vertical-align: middle; border: 1px solid rgba(91, 132, 245, .27); border-radius: 50%; background: rgba(47, 107, 255, .11); color: #b4c7ff; font-size: 10px; font-weight: 700; }
-.directory .player-table td:first-child strong { vertical-align: middle; font-size: 13px; font-weight: 590; }
-.directory .account-state { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #bec3d0; font-size: 12px; }
+.directory .player-table td:first-child strong { vertical-align: middle; font-size: 16px; font-weight: 590; }
+.directory .account-state { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #bec3d0; font-size: 14px; }
 .directory .account-state i { width: 7px; height: 7px; border-radius: 50%; background: #858b9b; }
 .directory .account-state.is-linked i { background: #74d8b1; box-shadow: 0 0 8px rgba(116, 216, 177, .35); }
 
@@ -121,7 +121,7 @@
   .directory .player-table tbody { display: block; width: 100%; }
   .directory .player-table thead { display: none; }
   .directory .player-table tr { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 12px 13px 13px; border-bottom: 1px solid rgba(213,220,244,.1); }
-  .directory .player-table td { min-width: 0 !important; padding: 5px 0; border: 0; font-size: 12px; overflow-wrap: anywhere; }
+  .directory .player-table td { min-width: 0 !important; padding: 5px 0; border: 0; font-size: 15px; overflow-wrap: anywhere; }
   .directory .player-table td:first-child { grid-column: 1; grid-row: 1; padding-right: 34px; }
   .directory .player-table td:nth-child(2),
   .directory .player-table td:nth-child(3) { grid-column: 1 / -1; padding-left: 43px; color: #aeb4c3; }
@@ -131,7 +131,7 @@
   .directory .player-table td:nth-child(4)::before { content: "Account | "; color: #777f93; }
   .directory .player-table td:last-child { position: absolute; top: 11px; right: 11px; width: 35px; padding: 0; }
   .directory .player-avatar { width: 31px; height: 31px; margin-right: 8px; }
-  .directory .player-table td:first-child strong { max-width: calc(100% - 43px); display: inline-block; vertical-align: middle; font-size: 13px; }
+  .directory .player-table td:first-child strong { max-width: calc(100% - 43px); display: inline-block; vertical-align: middle; font-size: 16px; }
   .directory .player-action-menu { top: 36px; }
   .directory .player-modal-backdrop { place-items: center; padding: 14px; }
   .directory .player-modal { width: min(100%, 590px); max-height: calc(100dvh - 28px); padding: 21px 18px; border-radius: 20px; }
