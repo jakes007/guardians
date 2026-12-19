@@ -163,7 +163,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       }}>{live?'Finish round':'View live round'}</button>}
     </div>
     <nav className="round-tabs">{p.rounds.map((round,j)=><button disabled={!!corrections||!!seats||busy} key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?<>Round <span className="numeric-data">{j+1}</span></>:round.kind}{data.history[j]&&<Check/>}</button>)}
-      {data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}{canRemoveRound&&<button className="delete-round" onClick={()=>show('Remove round')}><Trash2/>Delete round</button>}</nav>
+      {data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}{canRemoveRound&&<button onClick={()=>show('Remove round')}><Trash2/>Delete round</button>}</nav>
     {notice&&<p role="status">{notice}</p>}
     <div className="workspace">
       <article className="glass draws">
