@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,useRef,type ReactNode} from 'react';
-import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Users,X} from 'lucide-react';
+import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
 import {kinds,makeRound,stageNames,groups,schedule,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
 import {loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
 import {Tables,Score,blank} from './table';
@@ -36,6 +36,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   },[]);
   const dialog=useRef<HTMLDialogElement>(null);
   const r=p.rounds[i],live=data.active===i,locked=!!data.history[i]||data.active>=0,ko=r.kind!=='Round robin',s=corrections?{...data.history[i],results:corrections}:data.history[i]||blank;
+  const canRemoveRound=data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length>1&&!Object.keys(data.history).some(k=>+k>=i);
   const names={...data.names,...p.guests},all=[...ids,...Object.keys(p.guests)];
   const dirty=data.active<0&&(!!corrections||!!seats||p!==data.plan||password!=='');
   useEffect(()=>{const el=dialog.current;if(!el)return;if(modal&&!el.open)el.showModal();else if(!modal&&el.open)el.close()},[modal]);
@@ -162,7 +163,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       }}>{live?'Finish round':'View live round'}</button>}
     </div>
     <nav className="round-tabs">{p.rounds.map((round,j)=><button disabled={!!corrections||!!seats||busy} key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?<>Round <span className="numeric-data">{j+1}</span></>:round.kind}{data.history[j]&&<Check/>}</button>)}
-      {data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}</nav>
+      {data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}{canRemoveRound&&<button className="delete-round" onClick={()=>show('Remove round')}><Trash2/>Delete round</button>}</nav>
     {notice&&<p role="status">{notice}</p>}
     <div className="workspace">
       <article className="glass draws">
