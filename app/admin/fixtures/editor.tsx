@@ -216,7 +216,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       })}</div>:
       modal==='Delete round'?<><p>Permanently delete round {i+1} of {p.name} and all its results, averages and settings from Firestore? This cannot be undone.</p><p>{p.rounds.length===1?'The event and roster will remain with a fresh draft round.':'Other rounds will keep their players and results.'}</p><button autoFocus onClick={()=>show('')}>Cancel</button><button className="delete-round" onClick={()=>revise(true)}>Delete permanently</button></>:
       modal==='Add round'?kinds.map(kind=><button key={kind} onClick={()=>{set({...p,rounds:[...p.rounds,makeRound(r.order,kind)]});tab(p.rounds.length);show('')}}>{kind}</button>):
-      modal==='Remove round'?<><p>Remove this round and its settings from the draft? This cannot be undone after saving.</p><button onClick={()=>show('')}>Cancel</button><button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button></>:
+      modal==='Remove round'?<><p>Remove this round and its settings from the draft? This cannot be undone after saving.</p><button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button><button className="remove-round-cancel" onClick={()=>show('')}>Cancel</button></>:
       modal==='Edit event'?<>
         <label>Event name<input value={p.name} maxLength={80} onChange={e=>set({...p,name:e.target.value})}/></label>
         <label>Details<textarea maxLength={1000} value={p.details} onChange={e=>set({...p,details:e.target.value})}/></label>
