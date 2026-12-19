@@ -4,7 +4,7 @@ import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
 import {cookies,headers} from 'next/headers';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin,digest,secureCookie} from '@/lib/admin-security';
-import {makeRound,matches,validPlan,type Plan,type Results,type Names,type Result} from '@/lib/fixtures';
+import {makeRound,matches,validPlan,validScore,correctedResults,type Round,type Plan,type Results,type Names,type Result} from '@/lib/fixtures';
 
 function event(id:string){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('Invalid event');
@@ -128,13 +128,51 @@ export async function changeMatch(id:string,index:number,key:string,action:'clai
       s.claims[key]={owner:a.owner,board:a.board};
     }else if(action==='release'&&claim&&(admin||claim.owner===a.owner))delete s.claims[key];
     else if(action==='result'&&score&&(admin||claim?.owner===a.owner)){
-      const {legs,best}=r.kind==='Round robin'?r:r.stages[m.stage];
-      const target=best?Math.floor(legs/2)+1:legs;
-      const {a:x,b:y,avgA,avgB}=score;
-      if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<=target)||[avgA,avgB].some(v=>v!=null&&(!Number.isFinite(v)||v<0||v>180)))return false;
-      if(x===y?!(r.kind==='Round robin'&&r.draw&&x>0&&x+y===(best?legs:2*legs-2)):Math.max(x,y)!==target||best&&x+y>legs)return false;
-      s.results[key]={a:x,b:y,...(avgA!=null?{avgA}:{}),...(avgB!=null?{avgB}:{})};delete s.claims[key];
+      if(!validScore(r,m,score))return false;
+      s.results[key]=score;delete s.claims[key];
     }else return false;
     tx.update(row,{...s});return true;
+  });
+}
+
+
+export async function reviseCompleted(id:string,revision:number,index:number,change:'delete'|{round:Round;results:Results}){
+  const admin=await requireAdmin();
+  if(!await sameOrigin()||!await allowAttempt('plan:'+admin.uid,100)||!Number.isInteger(index)||index<0)
+    return 'Unable to change this round.';
+  const ref=event(id),rows=ref.collection('rounds');
+  return services().db.runTransaction(async tx=>{
+    const doc=await tx.get(ref);
+    if(!doc.exists||doc.get('revision')!==revision)return 'This event changed. Reload before editing.';
+    if(doc.get('active')!==-1)return 'Finish the live round first.';
+    const plan:Plan=doc.get('plan'),original=plan.rounds[index];
+    const row=await tx.get(rows.doc(String(index)));
+    if(!original||!row.get('finished'))return 'Select a completed round.';
+    const meta={revision:revision+1,updatedBy:admin.uid};
+    if(change==='delete'){
+      // History can have gaps where a later round was played before an earlier draft.
+      const history=await tx.get(rows);
+      const saved=new Map(history.docs.map(d=>[Number(d.id),d]));
+      for(let j=index;j<plan.rounds.length;j++){
+        const next=saved.get(j+1),dest=rows.doc(String(j));
+        if(next)tx.set(dest,next.data());
+        else if(saved.has(j))tx.delete(dest);
+      }
+      plan.rounds.splice(index,1);
+      if(!plan.rounds.length)plan.rounds.push(makeRound(original.order));
+      tx.update(ref,{...meta,plan,format:plan.rounds.map(r=>r.kind).join(' | '),status:saved.size===1?'Draft':'Round complete'});
+    }else{
+      const {round,results}=change;
+      if(!round||!results||Array.isArray(results)||typeof results!=='object')return 'Check the round and results.';
+      plan.rounds[index]=round;
+      if(JSON.stringify(plan).length>150000||!validPlan(plan,doc.get('ids'))||
+        (['order','kind','groups','count','placement','third','auto'] as const).some(k=>!isDeepStrictEqual(round[k],original[k])))
+        return 'Check the settings. Completed pairings cannot be changed.';
+      const checked=correctedResults(round,state(row).results,results);
+      if(checked.error)return checked.error;
+      tx.update(row.ref,{results,manual:checked.manual});
+      tx.update(ref,{...meta,plan});
+    }
+    return '';
   });
 }

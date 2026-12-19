@@ -123,3 +123,26 @@ export function validPlan(p:Plan,ids:string[]){
       Array.isArray(r.stages)&&r.stages.length===stageNames(r.kind,r.count,r.third).length&&
       r.stages.every(s=>title(s.name,40)&&int(s.legs,1,99)&&typeof s.best==='boolean'));
 }
+
+
+export function validScore(r:Round,m:Match,score:Result){
+  if(!score||Object.keys(score).some(k=>!['a','b','avgA','avgB'].includes(k)))return false;
+  const {legs,best}=r.kind==='Round robin'?r:r.stages[m.stage];
+  const target=best?Math.floor(legs/2)+1:legs;
+  const {a:x,b:y,avgA,avgB}=score;
+  if(![x,y].every(v=>Number.isInteger(v)&&v>=0&&v<=target)||[avgA,avgB].some(v=>v!==undefined&&(!Number.isFinite(v)||v<0||v>180)))return false;
+  return x===y?r.kind==='Round robin'&&r.draw&&x>0&&x+y===(best?legs:2*legs-2):Math.max(x,y)===target&&(!best||x+y<=legs);
+}
+
+// Never apply an existing score to different opponents after a knockout correction.
+export function correctedResults(r:Round,previous:Results,results:Results){
+  const automatic={...r,auto:true};
+  const before=matches(automatic,previous),after=matches(automatic,results);
+  if(before.length!==after.length||after.some((m,i)=>m.a!==before[i].a||m.b!==before[i].b))
+    return {changedPairing:true,error:'That winner change would alter a later match. Keep the original winner to preserve those results.'};
+  if(after.length!==Object.keys(results).length||after.some(m=>!validScore(r,m,results[m.key])))
+    return {error:'Check all scores against the leg and draw settings.'};
+  const manual:Names={};
+  if(!r.auto&&r.kind!=='Round robin')for(const m of after)manual[m.key]=results[m.key].a>results[m.key].b?m.a:m.b;
+  return {error:'',manual};
+}

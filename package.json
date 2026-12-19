@@ -25,7 +25,6 @@
   },
   "homepage": "https://github.com/jakes007/guardians#readme",
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/mona-sans": "^5.3.1",
     "@fontsource/anton": "^5.3.1",
     "firebase-admin": "^14.7.0",

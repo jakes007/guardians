@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRound,groups,schedule,standings,bracket,validPlan} from '../lib/fixtures.ts';
+import {makeRound,groups,schedule,standings,bracket,validPlan,correctedResults} from '../lib/fixtures.ts';
 
 test('all supported field sizes have complete schedules and valid byes',()=>{
   for(let n=2;n<=64;n++){
@@ -34,3 +34,21 @@ test('manual advancement waits and double elimination resets after a lower brack
   assert.equal(bracket({...r,auto:false},scores,{k0:'a'})[2].a,'a');
   assert.equal(bracket(makeRound(['a','b'],'Double elimination'),{...scores,k1:{a:0,b:1}}).length,3);
 })
+
+test('completed corrections require full, legal scores and preserve zero averages',()=>{
+  const round=makeRound(['a','b']);
+  const scores={'0-0':{a:1,b:0}};
+  assert.equal(correctedResults(round,scores,{'0-0':{a:0,b:1,avgA:0}}).error,'');
+  for(const change of [{},{'0-0':{a:2,b:0}},{'0-0':{a:1,b:0,avgB:181}},{...scores,extra:{a:0,b:1}}])
+    assert.ok(correctedResults(round,scores,change).error);
+});
+test('completed knockout results cannot migrate to other players',()=>{
+  for(const auto of [true,false]){
+    const round={...makeRound(['a','b','c','d'],'Knockout'),auto};
+    const win={a:1,b:0},loss={a:0,b:1},scores={k0:win,k1:win,k2:win};
+    assert.ok(correctedResults(round,scores,{...scores,k0:loss}).error);
+    const final=correctedResults(round,scores,{...scores,k2:loss});
+    assert.equal(final.error,'');
+    assert.equal(final.manual.k2,auto?undefined:'b');
+  }
+});

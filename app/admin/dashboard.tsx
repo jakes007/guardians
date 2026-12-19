@@ -121,7 +121,6 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
       <div className="line"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
       <button aria-label={fold?'Expand sidebar':'Collapse sidebar'} onClick={()=>{setTip(undefined);setFold(!fold);try{sessionStorage.setItem('clubRail',fold?'open':'closed')}catch{}}}>{fold?<ChevronRight/>:<ChevronLeft/>}</button></div>
       <nav>{navigation.map(nav)}</nav>
-      <button className="account" aria-label="Account" onClick={()=>setPanel('Account')}><CircleUserRound/><span>{name}<small>Administrator</small></span></button>
       {signOut}
     </aside>
     <main>

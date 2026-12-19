@@ -40,15 +40,17 @@
   & :is(.fixture,.bracket) button.occupied{background:#502712;color:#ffba77}
   & .fixture small{font-size:.75em;color:inherit;margin:0}
   & .checks{flex-wrap:wrap;gap:8px 18px}
-  & .draws>.checks,& .stats{border-top:1px solid var(--edge);padding-top:10px}
+  & .draws>.checks,& .league-switch{border-top:1px solid var(--edge);padding-top:10px}
   & button.tick{background:none;border:0;padding:0;gap:8px;font-size:.94em}
   & .tick i{display:grid;place-items:center;border-radius:6px;border:1px solid #82a5e1;width:24px;height:24px;flex:none}
   & .tick[aria-checked=true] i{background:var(--blue)}
-  & .stats .tick{width:100%;flex-direction:row-reverse;justify-content:space-between}
-  & .stats i{border-radius:18px;width:44px;background:#313848;display:flex;padding:3px}
-  & .stats i svg{display:none}
-  & .stats i:after{content:'';width:16px;height:16px;border-radius:50%;background:white}
-  & .stats [aria-checked=true] i:after{margin-left:auto}
+  & .seat-warning button{flex:none;white-space:nowrap}
+  & .league-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-weight:600;cursor:pointer}
+  & .league-switch input[role=switch]{appearance:none;flex:0 0 50px;width:50px;min-height:28px;height:28px;margin:0;padding:3px;background:#343d54;border:1px solid #8792af;border-radius:20px;cursor:pointer;transition:background .2s}
+  & .league-switch input:checked{background:var(--blue);border-color:#7da3ff}
+  & .league-switch input:before{content:'';display:block;background:white;width:20px;height:20px;border-radius:50%;transition:transform .22s ease}
+  & .league-switch input:checked:before{transform:translateX(22px)}
+  & .league-switch input:disabled{opacity:.65;cursor:default}
   & .setting{display:grid;grid-template-columns:30% minmax(0,1fr)}
   & .setting button,& summary{justify-content:space-between;text-align:left;font-weight:500}
   & summary{list-style:none;cursor:pointer;color:#b6cbff;min-height:40px}
@@ -89,9 +91,13 @@
   & .round-tabs button{gap:6px}
   & .rules input{font-size:max(16px,1em)}
   @media(hover:hover){& .round-tabs button:not([aria-current]):hover{color:#b6cbff}}
-  & .fx-head h1 .numeric-data{font-weight:800;font-size:1.09em}
+  & .matrix .seat-name{display:block;width:100%;min-height:38px;text-align:left;font:inherit;padding:4px;background:transparent;border:1px solid transparent;white-space:normal}
+  & .matrix .seat-name:hover{background:#2f6bff24;border-color:#2f6bff88}
+  & .matrix .seat-name[data-conflict=true],& .seat-warning{color:#ffab72;border-color:#ff7a1a;background:#ff7a1a21}
+  & .seat-warning{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:10px}
+  & button.delete-round{color:#ffaaaa;border-color:#ff626280;background:#ff626214;justify-content:center}
+  & button.delete-round:hover{background:#ff626230}
   & .group-entry .group-move.is-focused:disabled{opacity:1}
-  & .stats .tick i{width:44px;height:24px}
   & .matrix .fixture button:disabled{opacity:1}
   & .matrix tbody tr:focus-within>th{background:#192c51}
   & .matrix .fixture button:enabled:active{transform:scale(.95)}

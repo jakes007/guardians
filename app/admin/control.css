@@ -20,14 +20,12 @@
   & aside nav :is(button,a) svg:last-child{display:none}
   & aside nav :is(button,a) svg:first-child,& aside form svg{width:23px;height:23px}
   & aside nav .selected,& .tools .register,& .boards-choice [aria-checked=true]>span:first-child{background:#2F6BFF;box-shadow:inset 0 1px 3px #fff5,0 0 15px #2f6bff42;border-color:#779eff}
-  & aside .account{font:600 16px var(--font-body);border-top:1px solid var(--edge);border-radius:0}
   & aside small{font-size:12px}
   &.folded{grid-template-columns:80px minmax(0,1fr)}
   &.folded aside{padding:14px 0;align-items:center}
   &.folded aside .line{padding-inline:0}
   &.folded aside :is(button,.nav-page-link){width:48px;height:48px;min-height:48px;padding:0;display:flex;justify-content:center;align-items:center;border-radius:12px;gap:0}
   &.folded aside :is(button,.nav-page-link) svg:first-child{display:block;width:22px;height:22px;margin:0}
-  &.folded aside .account{border:0}
   & .nav-tip{position:fixed;z-index:10;pointer-events:none;transform:translateY(-50%);background:#141a30;border:1px solid #557bd2;border-left:3px solid var(--blue);border-radius:8px;padding:9px 14px;box-shadow:0 6px 18px #0009;font:600 14px var(--font-body)}
   & .greeting{margin:5px 0}
   & h1{font-size:clamp(36px,4vw,64px)}

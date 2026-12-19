@@ -11,7 +11,8 @@
   overflow: auto;
   background: #090A10;
   font-size: clamp(14px,1.1vw,18px);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
+  & :where(*){font-feature-settings:"tnum" 0,"zero" 0}
   transition: grid-template-columns .36s ease;
 
   &::before, &::after {
@@ -85,13 +86,13 @@
   & img{width:62%;max-width:158px}
   & aside nav{display:grid;gap:5px}
   & aside button{justify-content:flex-start;white-space:nowrap}
-  & aside nav button,& .account{border-color:transparent;background:transparent;min-height:50px}
+  & aside nav button{border-color:transparent;background:transparent;min-height:50px}
   & aside nav .nav-page-link{display:flex;align-items:center;gap:9px;white-space:nowrap;text-decoration:none;border:1px solid transparent;border-radius:12px;padding:10px 14px;min-height:50px;color:inherit;font-weight:600;transition:box-shadow .2s,transform .18s,border-color .25s}
   & aside nav .nav-page-link svg:last-child{margin-left:auto;width:15px}
   & :is(button,a,summary):focus-visible{outline:2px solid #90b5ff;outline-offset:-3px}
   & aside nav .nav-page-link:active{transform:translateY(2px) scale(.98);box-shadow:inset 0 4px 9px #0008}
   & aside button svg:last-child:not(:only-child){margin-left:auto;width:15px}
-  & .account{margin-top:auto;text-align:left}
+  & aside form{margin-top:auto}
   & small{display:block;color:var(--soft);font-weight:450;margin-top:5px}
   & .selected,& button[aria-pressed=true]{
     border-color:#6fcfff;background:#1438979e;
@@ -122,12 +123,12 @@
     border-bottom:1px solid var(--edge);
   }
   & .plot svg{width:100%;height:140px;filter:drop-shadow(0 0 5px var(--blue))}
-  & .plot strong{font:36px var(--font-number);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"zero" 0}
+  & .plot strong{font:700 36px var(--font-number);font-variant-numeric:lining-nums proportional-nums;font-feature-settings:"zero" 0}
   & .round div{position:relative;width:88%;max-width:300px;margin:28px auto 12px}
-  & .round strong{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:clamp(28px,3.5vw,56px) var(--font-number);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"zero" 0}
+  & .round strong{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:700 clamp(28px,3.5vw,56px) var(--font-number);font-variant-numeric:lining-nums proportional-nums;font-feature-settings:"zero" 0}
   & .round p{text-align:center;color:var(--soft)}
   & .boards{grid-template-columns:repeat(3,1fr)}
-  & .board b.numeric-data{font:28px var(--font-number);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"zero" 0}
+  & .board b.numeric-data{font:700 28px var(--font-number);font-variant-numeric:lining-nums proportional-nums;font-feature-settings:"zero" 0}
   & .live{color:#6debc6;font-size:12px}
   & .empty{display:grid;min-height:75px;place-items:center;color:var(--soft)}
   & .summary{grid-template-columns:1fr 1.2fr}
