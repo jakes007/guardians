@@ -23,6 +23,7 @@
   & .matrix+.matrix{margin-top:4px}
   & h3{margin:0;padding:10px 15px;background:#172745;font-size:1.12em}
   & .matrix>div,& .bracket{overflow:auto}
+  & .matrix>div{--player-column:clamp(176px,12em,218px)}
   & table{width:100%;border-collapse:separate;border-spacing:0;font-size:inherit}
   & :is(td,th){text-align:center;padding:7px 9px;border-top:1px solid var(--edge);border-right:1px solid var(--edge);white-space:nowrap;color:#f4f5f8}
   & th{font-weight:600;background:#0c1120}
@@ -30,7 +31,7 @@
   & .matrix tr>:first-child{position:sticky;left:0;z-index:2;box-sizing:border-box;width:36px;min-width:36px;max-width:36px;background:#0c1120}
   & .matrix thead tr>:first-child{z-index:4}
   & .leg-pair{display:inline-flex;align-items:center;gap:.3em}
-  & .matrix tr>th:nth-child(2){position:sticky;left:36px;text-align:left;z-index:1;box-sizing:border-box;width:156px;min-width:156px;max-width:156px;white-space:normal;overflow-wrap:normal;word-break:normal;background:#0c1120}
+  & .matrix tr>th:nth-child(2){position:sticky;left:36px;text-align:left;z-index:1;box-sizing:border-box;width:var(--player-column);min-width:var(--player-column);max-width:var(--player-column);white-space:normal;overflow-wrap:normal;word-break:normal;background:#0c1120}
   & .matrix thead tr>th:nth-child(2){z-index:3}
   & .player-name-text{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25}
   & td.self{background:#374055}
@@ -87,7 +88,7 @@
   & .matrix button .numeric-data{font-weight:750}
   & .matrix .fixture button{padding:5px 7px}
   & .matrix .fixture button small.numeric-data{font-weight:500}
-  & .matrix>div{scroll-padding-left:192px}
+  & .matrix>div{scroll-padding-left:calc(36px + var(--player-column))}
   & .round-tabs button{gap:6px}
   & .rules input{font-size:max(16px,1em)}
   @media(hover:hover){& .round-tabs button:not([aria-current]):hover{color:#b6cbff}}
