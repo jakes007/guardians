@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Guardians Digits";
+  src: url("@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  unicode-range: U+0030-0039;
+}
 :root {
   color-scheme: dark;
   --midnight: #090A10;
@@ -7,9 +15,9 @@
   --muted: #A9AEBD;
   --line: rgba(244, 245, 248, .16);
   --field: rgba(9, 10, 16, .74);
-  --font-title: "Anton", Impact, "Arial Narrow", sans-serif;
-  --font-body: "Mona Sans Variable", "Segoe UI", Arial, sans-serif;
-  --font-number: "Roboto Condensed Variable", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --font-title: "Guardians Digits", "Anton", Impact, "Arial Narrow", sans-serif;
+  --font-body: "Guardians Digits", "Mona Sans Variable", "Segoe UI", Arial, sans-serif;
+  --font-number: "Guardians Digits", "Mona Sans Variable", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -22,6 +30,7 @@ body {
   background: var(--midnight);
   color: var(--white);
   font-family: var(--font-body);
+  font-variant-numeric: lining-nums tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 

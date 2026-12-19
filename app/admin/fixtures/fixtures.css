@@ -5,7 +5,7 @@
   min-width:0;display:grid;gap:18px;grid-template-columns:minmax(0,1fr);font-size:clamp(14px,1.18vw,21px);--edge:#93acd95c;
   & *{scrollbar-color:#466ab1 #0b0f1d;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
   & :is(.fx-head,.round-tabs,.checks,.pass,h2,.setting,.tick,summary){display:flex;align-items:center;gap:12px}
-  & .fx-head h1{margin:0;overflow-wrap:anywhere}
+  & .fx-head h1{margin:0;min-width:0;flex-shrink:1;overflow-wrap:anywhere}
   & .fx-head button:first-of-type{margin-right:auto;background:none;border:0}
   & .fx-head button:not(:first-of-type){font:400 clamp(18px,1.75vw,30px) var(--font-title);text-transform:uppercase;padding:8px 1.6vw;white-space:nowrap}
   & .round-tabs{border-bottom:1px solid var(--edge);overflow-x:auto;gap:0}
@@ -53,12 +53,13 @@
   & .setting button,& summary{justify-content:space-between;text-align:left;font-weight:500}
   & summary{list-style:none;cursor:pointer;color:#b6cbff;min-height:40px}
   & summary::-webkit-details-marker{display:none}
-  & .advanced-settings{gap:20px;min-width:0}
-  & .advanced-settings>label{display:grid;grid-template-columns:minmax(0,1fr) minmax(108px,128px);align-items:center;gap:14px;min-width:0;padding:3px 0}
-  & .advanced-settings>.setting{margin-block:2px}
-  & .advanced-settings>.tick{width:100%;justify-content:flex-start;text-align:left}
-  & .advanced-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;margin-block:4px;padding:16px;border:1px solid #93acd982;border-radius:12px;background:#0c1020d9;box-shadow:inset 0 1px 0 #dce6ff12}
-  & .advanced-stage+.advanced-stage{margin-top:18px}
+  & .advanced-settings[open]{display:block}
+  & .advanced-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;margin-top:12px}
+  & .advanced-fields>label{display:grid;grid-template-columns:minmax(0,1fr) minmax(108px,128px);align-items:center;gap:14px;min-width:0;padding:3px 0}
+  & .advanced-fields>.setting{margin-block:2px}
+  & .advanced-fields>.tick{width:100%;justify-content:flex-start;text-align:left}
+  & .advanced-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;padding:16px;border:1px solid #93acd982;border-radius:12px;background:#0c1020d9;box-shadow:inset 0 1px 0 #dce6ff12}
+
   & .advanced-stage-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
   & .advanced-stage>.setting{margin:0}
   & .advanced-stage>input{min-height:48px}
@@ -69,7 +70,38 @@
   & .bracket>div{min-width:185px;display:flex;flex-direction:column;gap:12px}
   & .bracket>div>div{display:grid;grid-template-columns:1fr 60px;align-items:center;gap:8px;border:1px solid var(--edge);padding:10px;border-radius:8px;overflow-wrap:anywhere;line-height:1.7}
   & input,& textarea{min-width:0;width:100%;background:#090A10;border:1px solid var(--edge);color:inherit;padding:10px;border-radius:8px;font:inherit}
-  & dialog{font-size:16px}
+  & dialog{font-size:16px;overscroll-behavior:contain}
+  & dialog>div{grid-template-columns:minmax(0,1fr);padding-top:0}
+  & dialog>div>.orange,& dialog form>.orange{justify-content:center}
+  & dialog .replacement-option small{margin:0 0 0 auto;color:#bfd1ff}
+  & dialog .replacement-option span{overflow-wrap:anywhere}
+  & .setting-options{display:grid;gap:8px;max-height:60dvh;overflow:auto;padding:2px 4px}
+  & .setting-options button{justify-content:flex-start;gap:0;white-space:pre-wrap}
+  & .setting-options button[aria-pressed=true]{border-color:var(--blue);background:#163677;box-shadow:none}
+  & .advanced-settings[open] summary svg{transform:rotate(180deg)}
+  & .setting button{min-width:0;gap:5px}
+  & .matrix tr>:first-child{padding-inline:3px}
+  & .matrix .numeric-data{font-weight:600}
+  & .matrix button .numeric-data{font-weight:750}
+  & .matrix .fixture button{padding:5px 7px}
+  & .matrix .fixture button small.numeric-data{font-weight:500}
+  & .matrix>div{scroll-padding-left:192px}
+  & .round-tabs button{gap:6px}
+  & .rules input{font-size:max(16px,1em)}
+  @media(hover:hover){& .round-tabs button:not([aria-current]):hover{color:#b6cbff}}
+  & .fx-head h1 .numeric-data{font-weight:800;font-size:1.09em}
+  & .group-entry .group-move.is-focused:disabled{opacity:1}
+  & .stats .tick i{width:44px;height:24px}
+  & .matrix .fixture button:disabled{opacity:1}
+  & .matrix tbody tr:focus-within>th{background:#192c51}
+  & .matrix .fixture button:enabled:active{transform:scale(.95)}
+  @media(hover:hover){
+    & .matrix tbody tr:hover>th,& .matrix tbody tr:hover>:first-child{background:#192c51}
+    & .matrix .fixture button:enabled:hover,& .bracket button:enabled:hover{box-shadow:inset 0 0 0 2px #80adff}
+    & summary:hover{color:white}
+    & .tick:enabled:hover i{border-color:white}
+    & .group-entry .player-replace-trigger:hover{background:#233b6944;border-color:#5f80c0}
+  }
   & dialog .line .tick{margin-right:auto;text-align:left;overflow-wrap:anywhere}
   & dialog .line:first-child{position:sticky;top:0;background:#111328;z-index:2;padding:10px 0}
   & .group-editor-section{display:grid;gap:5px;min-width:0;padding:12px;border:1px solid var(--edge);border-radius:12px;background:#0a0e1b9c}
@@ -99,8 +131,10 @@
   &.expanded :is(.fx-head,.round-tabs,.rules,.draws>.checks,.draws>.line>*:not(.expand),[role=status]){display:none}
   &.expanded .workspace{display:block}
   &.expanded .draws{background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none;overflow:visible;gap:12px}
-  &.expanded .draws>.line{position:sticky;top:0;height:0;z-index:4;justify-content:flex-end}
-  &.expanded .expand{transform:translateY(23px);background:#142441}
+  &.expanded .draws>.line{position:sticky;top:0;height:0;z-index:5;justify-content:flex-end;align-items:flex-start}
+  &.expanded .expand{position:absolute;right:5px;top:17px;background:#142441}
+  &.expanded .matrix h3{min-height:54px;display:flex;align-items:center;padding-right:56px}
+  &.expanded .bracket{padding-top:54px}
   &.expanded .setup{display:none}
   @media(min-width:1600px){&.expanded .draws{grid-template-columns:repeat(2,minmax(0,1fr))}&.expanded .draws>.line{grid-column:1/-1}}
   @media(max-width:1190px){
@@ -113,7 +147,13 @@
     & .fx-head h1{width:calc(100% - 55px);font-size:32px}
     & .fx-head button:not(:first-of-type){flex:1}
     & .draws>.line h2{font-size:21px}
-    & .draws>.line button{padding:6px;font-size:13px;gap:4px}
+    & .draws>.line button{padding:6px;font-size:13px;gap:4px;min-width:40px}
+    &:not(.expanded) .draws>.line button:first-of-type{flex:1;max-width:140px}
+    @media(max-width:400px){
+      &:not(.expanded) .draws>.line h2{flex-basis:100%;margin-bottom:4px}
+      &:not(.expanded) .draws>.line button:first-of-type{max-width:none}
+      & .draws>.line button{min-width:44px}
+    }
     & .draws>.line button svg{width:16px}
     & .glass{padding:10px}
     & .draws{gap:11px}
@@ -121,19 +161,20 @@
     & button.tick{gap:5px}
     & .tick i{width:20px;height:20px}
     & :is(td,th){padding:5px 6px}
-    & .matrix tr>th:nth-child(2){width:156px;min-width:156px;max-width:156px}
-    & .setting{grid-template-columns:28% 1fr}
+    & .setting{grid-template-columns:28% minmax(0,1fr)}
     & .setting button{font-size:15px}
-    & .advanced-settings{gap:18px}
-    & .advanced-settings>label{grid-template-columns:minmax(0,1fr) minmax(96px,116px);gap:10px}
-    & .advanced-stage{gap:12px;margin-block:3px;padding:12px}
-    & .advanced-stage+.advanced-stage{margin-top:14px}
+    & .advanced-fields{gap:14px}
+    & .advanced-fields>label{grid-template-columns:minmax(0,1fr) minmax(96px,116px);gap:10px}
+    & .advanced-stage{gap:12px;padding:12px}
+
     & .group-editor-section{padding:10px;gap:9px}
+    & dialog.roster-dialog .group-player-meta{gap:3px;font-size:14px}
     & .group-entry{grid-template-columns:22px max-content minmax(0,1fr) 34px 34px;gap:6px}
     & .group-entry .group-move{width:34px;height:34px;min-height:34px}
     & .player-replace-trigger{padding-inline:5px}
     & dialog.roster-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px)}
-    & dialog.roster-dialog>div{max-height:calc(100dvh - 24px);padding:16px}
+    & dialog.roster-dialog>div{max-height:calc(100dvh - 26px);padding:0 12px 12px}
+    & dialog .group-entry .player-replace-trigger{gap:3px;padding:6px 2px;font-size:14px}
   }
 }
 

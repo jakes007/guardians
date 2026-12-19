@@ -8,6 +8,9 @@
   & header{padding:12px 0;border-bottom:1px solid var(--edge)}
   & header>div,& aside nav,& aside form,& .calendar,& .tools,& .setup>label,& .setup>div,& .setup .orange,& .new-link{font:400 clamp(17px,1.42vw,24px)/1.22 var(--font-title);text-transform:uppercase;letter-spacing:.02em}
   & header strong{font-weight:400}
+  & header>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & header strong a:hover{color:#9abaff}
+  & header .finder{flex-shrink:0}
   & header .finder{font-size:14px}
   & aside{height:100dvh;border:0;border-right:1px solid var(--edge);border-radius:0;background:#090b16bf;padding:15px 10px;gap:12px;z-index:4;overflow-x:hidden}
   & aside>*{flex-shrink:0}
@@ -97,7 +100,8 @@
     & .dock{margin:0 3vw 12px}
     & .calendar{display:flex}
     & main{padding:0 3vw 24px}
-    & .dock>:is(a,button){justify-content:center}
+    & .dock>:is(a,button){justify-content:center;font:600 12px/1.1 var(--font-body);gap:5px;padding:7px 1px}
+    & .dock>a.selected{background:#1438979e;border-color:#6fcfff}
     & .tools>a:not(.register),& .tools>button:not(.register){display:grid;grid-template-columns:24px minmax(0,1fr) 20px;align-items:center;justify-content:initial;text-align:left;gap:12px;min-height:58px;padding:0 14px;line-height:1.2}
     & .tools>a:not(.register)>svg:first-child,& .tools>button:not(.register)>svg:first-child{width:22px;height:22px;justify-self:start;margin:0}
     & .tools>a:not(.register)>svg:last-child:not(:first-child),& .tools>button:not(.register)>svg:last-child:not(:first-child){width:18px;height:18px;justify-self:end;margin:0;color:var(--orange)}

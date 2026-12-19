@@ -44,7 +44,7 @@ export function Score({r,m,s,names,run,admin=false}:{r:Round;m:Match;s:Sheet;nam
     if(!data.get('a')||!data.get('b'))return set('Enter both scores.');
     void act('result',{a:Number(data.get('a')),b:Number(data.get('b')),...(data.get('avgA')?{avgA:Number(data.get('avgA'))}:{}),...(data.get('avgB')?{avgB:Number(data.get('avgB'))}:{})})
   }}>
-    <p>{r.game} | {r.doubleIn?'Double in & out':'Double out'} | {stage.best?'Best of ':'First to '}<span className="numeric-data">{stage.legs}</span> legs</p>
+    <p>{r.game} | {r.doubleIn?'Double in & out':'Double out'} | {stage.best?'Best of ':'First to '}<span className="numeric-data">{stage.legs}</span> {stage.legs===1?'leg':'legs'}</p>
     {[m.a,m.b].map((id,i)=><label key={id}>{names[id]}<input className="numeric-data" name={i?'b':'a'} disabled={!!result||busy} defaultValue={result?.[i?'b':'a']} inputMode="numeric" placeholder="Legs won"/>{r.averages&&<input className="numeric-data" disabled={!!result||busy} name={i?'avgB':'avgA'} defaultValue={result?.[i?'avgB':'avgA']} inputMode="decimal" placeholder="Average (optional)"/>}</label>)}
     {error&&<p role="alert">{error}</p>}
     {!result&&<button disabled={busy} className="orange">Save result</button>}

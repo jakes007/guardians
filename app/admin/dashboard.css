@@ -159,7 +159,7 @@
     & .dock>:is(button,.nav-page-link):not(.selected){background:transparent;border-color:transparent;box-shadow:none}
     & .dock>:is(button,.nav-page-link)>svg:first-child{width:21px;height:21px;flex:none}
     & .dock .nav-page-link{font-size:12px}
-    & .dock button svg:last-child:not(:only-child){display:none}
+    & .dock :is(button,a) svg:last-child:not(:only-child){display:none}
     & .insights{grid-template-columns:1.7fr 1fr}
     & .switcher button{min-height:44px}
   }

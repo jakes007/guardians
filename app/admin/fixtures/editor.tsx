@@ -36,6 +36,11 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const names={...data.names,...p.guests},all=[...ids,...Object.keys(p.guests)];
   const dirty=data.active<0&&(p!==data.plan||password!=='');
   useEffect(()=>{const el=dialog.current;if(!el)return;if(modal&&!el.open)el.showModal();else if(!modal&&el.open)el.close()},[modal]);
+  useEffect(()=>{
+    const selected=dialog.current?.querySelector<HTMLButtonElement>('.setting-options [aria-pressed=true]');
+    selected?.focus({preventScroll:true});
+    selected?.scrollIntoView({block:'center'});
+  },[modal]);
   useEffect(()=>{if(modal!=='Edit groups')setMoveFocus(null)},[modal]);
   useEffect(()=>{
     if(!dirty||busy)return;
@@ -83,7 +88,9 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   function replacePlayer(id:string){
     const index=r.order.indexOf(replacing);
     if(index<0)return;
-    const order=r.order.filter(v=>v!==replacing&&v!==id);order.splice(Math.min(index,order.length),0,id);
+    const order=r.order.slice(),other=order.indexOf(id);
+    if(other!==-1)order[other]=replacing;
+    order[index]=id;
     if(!ids.includes(id)&&!p.guests[id])roster([...ids,id]);
     changeOrder(order);setReplacing('');show('Edit groups');
   }
@@ -118,7 +125,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   }
   const boardPath='/board/'+id;
   return <div ref={area} className={full?"fx expanded":"fx"}>
-    <div className="fx-head"><h1>{p.name}</h1><button aria-label="Edit event" disabled={data.active>=0} onClick={()=>show('Edit event')}><Pencil/></button>
+    <div className="fx-head"><h1>{numericText(p.name)}</h1><button aria-label="Edit event" disabled={data.active>=0} onClick={()=>show('Edit event')}><Pencil/></button>
       {data.active<0?<><button disabled={busy} onClick={()=>save()}>Save draft</button><button className="orange" disabled={busy||locked} onClick={()=>save(i)}>{locked?'Completed':'Start round'}<ArrowRight/></button></>:<button className="orange" disabled={busy} onClick={async()=>{
         if(!live){tab(data.active);return}
         wait(true);try{if(await finishRound(id,i)){const next=await loadEditor(id);if(next){setData(next);set(next.plan);say('Round complete')}}else say('Record every result and advance all manual winners first.')}catch{say('Could not finish round.')}finally{wait(false)}
@@ -149,7 +156,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
             select('Groups',r.groups+' × '+Math.ceil(r.order.length/r.groups)+' players',numbers(Math.floor(r.order.length/2)).map(n=>n+' × '+Math.ceil(r.order.length/+n)+' players'),v=>update({groups:parseInt(v)}))}
           {select('Placement',r.placement,['Manual','Shuffle',...(i?['Rank bands']:[])],placement)}
           <div className="stats">{toggle('Include in league stats','stats')}</div>
-          <details className="advanced-settings"><summary>Advanced settings <ChevronDown/></summary>
+          <details className="advanced-settings"><summary>Advanced settings <ChevronDown/></summary><div className="advanced-fields">
             {select('Format',r.kind,kinds,v=>update({kind:v as Kind,third:false,draw:false,count:r.order.length}))}
             {!ko?<>{select('Group size',String(Math.ceil(r.order.length/r.groups)),numbers(r.order.length,2),v=>update({groups:Math.min(Math.floor(r.order.length/2),Math.ceil(r.order.length/+v))}))}
               {toggle('Enable draw','draw')}{toggle('Match points','points')}
@@ -158,7 +165,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
               {r.stages.map((stage,j)=><div className="advanced-stage" key={j}><span className="advanced-stage-label">Stage <b className="numeric-data">{j+1}</b></span><input aria-label={'Stage '+(j+1)} maxLength={40} value={stage.name} onChange={e=>update({stages:r.stages.map((st,k)=>j===k?{...st,name:e.target.value}:st)})}/>
               {select('Stage legs',(stage.best?'Best of ':'First to ')+stage.legs,['First to ','Best of '].flatMap(t=>numbers(99).map(v=>t+v)),v=>update({stages:r.stages.map((st,k)=>j===k?{...st,best:v.startsWith('Best'),legs:Number(v.split(' ').pop())}:st)}))}</div>)}</>}
             {!data.history[i]&&p.rounds.length>1&&<button onClick={()=>show('Remove round')}>Remove round</button>}
-          </details>
+          </div></details>
           </fieldset>
         </article>
         <article className="glass"><h2><LockKeyhole/>Board access</h2>
@@ -168,10 +175,10 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         </article>
       </div>
     </div>
-    <dialog ref={dialog} className={modal==='Edit groups'||modal==='Replace player'?'roster-dialog':''} onCancel={()=>show('')} aria-label={modal}><div>
-      <div className="line"><h2>{modal}</h2><button aria-label="Close" onClick={()=>show('')}><X/></button></div>
+    <dialog ref={dialog} className={modal==='Edit groups'||modal==='Replace player'?'roster-dialog':''} onCancel={e=>{e.preventDefault();show(modal==='Replace player'?'Edit groups':'')}} aria-label={modal}><div key={modal}>
+      <div className="line"><h2>{ko&&modal==='Edit groups'?'Edit seeds':modal}</h2><button aria-label="Close" onClick={()=>show(modal==='Replace player'?'Edit groups':'')}><X/></button></div>
       {modal==='Add round'?kinds.map(kind=><button key={kind} onClick={()=>{set({...p,rounds:[...p.rounds,makeRound(r.order,kind)]});tab(p.rounds.length);show('')}}>{kind}</button>):
-      modal==='Remove round'?<button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button>:
+      modal==='Remove round'?<><p>Remove this round and its settings from the draft? This cannot be undone after saving.</p><button onClick={()=>show('')}>Cancel</button><button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button></>:
       modal==='Edit event'?<>
         <label>Event name<input value={p.name} maxLength={80} onChange={e=>set({...p,name:e.target.value})}/></label>
         <label>Details<textarea maxLength={1000} value={p.details} onChange={e=>set({...p,details:e.target.value})}/></label>
@@ -190,12 +197,12 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         <details><summary>League eligibility</summary>{ids.map(v=><Toggle key={v} label={names[v]||'Removed player'} on={!p.excluded.includes(v)} change={()=>set({...p,excluded:p.excluded.includes(v)?p.excluded.filter(k=>k!==v):[...p.excluded,v]})}/>)}</details>
         <button className="orange" onClick={()=>show('')}>Done</button></>:
       modal==='Replace player'?<>
-        <div className="replacement-list">{replacementChoices().length?replacementChoices().map(v=><button className="replacement-option" type="button" key={v} onClick={()=>replacePlayer(v)}><span>{names[v]}</span><ArrowRight aria-hidden="true"/></button>):<p className="replacement-empty">No unassigned players are available for this round.</p>}</div>
-        <button type="button" onClick={()=>show('Edit groups')}>Back to groups</button></>:
+        <div className="replacement-list">{replacementChoices().length?replacementChoices().map(v=><button className="replacement-option" disabled={!all.includes(v)&&all.length>=64} type="button" key={v} onClick={()=>replacePlayer(v)}><span>{names[v]}</span>{r.order.includes(v)&&<small>Swap</small>}<ArrowRight aria-hidden="true"/></button>):<p className="replacement-empty">No unassigned players are available for this round.</p>}</div>
+        <button type="button" onClick={()=>show('Edit groups')}>{ko?'Back to seeds':'Back to groups'}</button></>:
       modal==='Match result'&&match?<Score admin r={r} m={match} names={names} s={s} run={async(action,score)=>{
         if(!await changeMatch(id,i,match.key,action,true,score))return false;
         const next=await loadEditor(id);if(next)setData(next);show('');return true;
-      }}/>:options?.values.map(v=><button aria-pressed={v===options.current} key={v} onClick={()=>{options.choose(v);show('')}}>{numericText(v)}</button>)}
+      }}/>:options&&<div className="setting-options">{options.values.map(v=><button aria-pressed={v===options.current} key={v} onClick={()=>{options.choose(v);show('')}}>{numericText(v)}</button>)}</div>}
     </div></dialog>
   </div>
 }
