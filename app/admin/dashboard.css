@@ -198,3 +198,8 @@
   }
   @media(prefers-reduced-motion:reduce){&, & *{transition:none!important}}
 }
+
+.guardian-admin .live-event,.guardian-admin .live-event article{display:grid;gap:12px;min-width:0}
+.guardian-admin .live-event .nav-page-link{justify-content:space-between;color:#a8c6ff}
+.guardian-admin .live-event :is(a,span){overflow-wrap:anywhere}
+.guardian-admin .live-event strong{white-space:nowrap}

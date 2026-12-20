@@ -6,6 +6,7 @@ import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleUserRo
 import { changePassword, logout, readDashboard } from './actions';
 import './dashboard.css';
 import './control.css';
+import {liveBoards} from './fixtures/actions';
 import {Control} from './control';
 
 const pages = {Overview:House, Fixtures:CalendarDays, 'Live boards':Radio, Players:Users, Rankings:Trophy, Finance:Wallet, Settings};
@@ -21,7 +22,7 @@ type Club = {
   fixtures?: {time:string;players:string}[];
 };
 const navigation = Object.keys(pages) as Page[];
-const numbers = [1,2,3];
+
 function numericText(text:string){return text.split(/(\d+(?:[.,]\d+)?)/g).map((part,index)=>/^\d/.test(part)?<span className="numeric-data" key={index}>{part}</span>:part)}
 
 export default function Dashboard({name,children,eventName,fixtures=false}:{fixtures?:boolean;name:string;eventName?:string;children?:React.ReactNode}) {
@@ -94,13 +95,37 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
       <Icon/><span>{page}</span>{page!=='Overview'&&<ChevronRight/>}
     </button>;
   };
-  const boards=numbers.map(n=>{
-    const board=club.boards?.[n-1];
-    return <article key={n} className="glass board">
-      <div className="line"><h2>Board <span className="numeric-data">{n}</span></h2>{board&&<strong className="live">● Live</strong>}</div>
-      {board?board.players.map((player,i)=><div key={i} className="line">{player}<b className="numeric-data">{board.scores[i]}</b></div>):<p className="empty">{data?'No active match':empty}</p>}
-    </article>;
-  });
+  const [liveEvents,setLiveEvents]=useState<Awaited<ReturnType<typeof liveBoards>>>();
+  const [boardError,setBoardError]=useState(false);
+  useEffect(()=>{
+    if(panel!=='Live boards')return;
+    let active=true,loading=false;
+    async function update(){
+      if(loading||document.hidden)return;
+      loading=true;
+      try{
+        const events=await liveBoards();
+        if(active){setLiveEvents(events);setBoardError(false)}
+      }catch{if(active)setBoardError(true)}
+      finally{loading=false}
+    }
+    void update();
+    const timer=setInterval(update,3500);
+    return ()=>{active=false;clearInterval(timer)};
+  },[panel]);
+  const boards=boardError?<p role="alert">Unable to refresh boards. Retrying…</p>:
+    !liveEvents?<p>Loading boards…</p>:!liveEvents.length?<p>No live fixtures.</p>:
+    liveEvents.map(event=><section key={event.id} className="live-event">
+      <Link className="nav-page-link" href={'/admin/fixtures/'+event.id} onClick={()=>setPanel('')}>
+        {event.name}<ArrowRight/>
+      </Link>
+      {event.boards.map(({board,online,players,left,legs})=><article key={board} className="glass">
+        <div className="line"><h2>Board {board}</h2>
+          <strong className={online?'live':''}>{!online?'Offline':players.length?'Live':'Ready'}</strong>
+        </div>
+        {players.map((name,i)=><div key={i} className="line"><span>{name}</span><strong>{legs[i]} | {left[i]} left</strong></div>)}
+      </article>)}
+    </section>);
   const standings=club.rankings?.length?<table><thead><tr><th>#</th><th>Player</th><th>Played</th><th>Avg</th><th>Pts</th></tr></thead>
     <tbody>{club.rankings.map((r,i)=><tr key={i}><td className="numeric-data">{i+1}</td><td>{r.name}</td><td className="numeric-data">{r.matches}</td><td className="numeric-data">{r.average}</td><td className="numeric-data">{r.points}</td></tr>)}</tbody></table>:<p className="empty">{empty}</p>;
   const next=club.fixtures?.length?club.fixtures.map((item,i)=><p className="line" key={i}><CalendarDays/>{numericText(item.time)}<strong>{item.players}</strong></p>):<p className="empty">{data?'No upcoming fixtures':empty}</p>;

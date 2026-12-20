@@ -1,0 +1,167 @@
+'use server';
+
+import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
+import {cookies,headers} from 'next/headers';
+import {requireAdmin,services} from '@/lib/guardians';
+import {allowAttempt,sameOrigin,digest,secureCookie} from '@/lib/admin-security';
+import {matches,validScore,type Plan,type Names,type Results} from '@/lib/fixtures';
+import {applyCommand,newGame,tally,type Game,type Command} from '@/lib/scoring';
+
+const cookie=(id:string)=>'__Host-board-'+id;
+const lease=45000;
+function event(id:string){
+  if(!/^[a-f0-9]{64}$/.test(id))throw Error('Invalid event');
+  return services().db.doc('events/'+id);
+}
+
+export async function availableEvents(){
+  const docs=await services().db.collection('events').where('status','==','Live')
+    .select('name','start','active','boards','format').get();
+  return docs.docs.filter(d=>d.get('active')>=0).map(d=>({
+    id:d.id,name:String(d.get('name')),start:String(d.get('start')),
+    boards:d.get('boards') as number[],round:Number(d.get('active'))+1
+  })).sort((a,b)=>b.start.localeCompare(a.start));
+}
+
+async function identity(id:string){
+  const raw=(await cookies()).get(cookie(id))?.value;
+  if(!raw||!/^[123]\.[a-f0-9]{64}$/.test(raw))return null;
+  return {owner:digest(raw),board:Number(raw[0])};
+}
+type Session=NonNullable<Awaited<ReturnType<typeof identity>>>;
+function slot(id:string,board:number){
+  return event(id).collection('stations').doc(String(board));
+}
+function authorized(session:Session,station:FirebaseFirestore.DocumentSnapshot,doc:FirebaseFirestore.DocumentSnapshot){
+  return station.get('owner')===session.owner&&station.get('expires')>Date.now()&&
+    station.get('salt')===doc.get('secret')?.salt&&doc.get('boards')?.includes(session.board);
+}
+
+export async function join(id:string,board:number,password:string){
+  if(!await sameOrigin()||![1,2,3].includes(board)||typeof password!=='string'||password.length>128)return false;
+  const ref=event(id);
+  const ip=(await headers()).get('x-vercel-forwarded-for')||'local';
+  if(!await allowAttempt('board:'+id+':'+ip,25))return false;
+  const secret=(await ref.get()).get('secret');
+  if(!secret||!timingSafeEqual(Buffer.from(secret.hash,'hex'),scryptSync(password,secret.salt,32,{N:16384})))return false;
+  const token=board+'.'+randomBytes(32).toString('hex');
+  const old=await identity(id);
+  const joined=await services().db.runTransaction(async tx=>{
+    const doc=await tx.get(ref),station=await tx.get(slot(id,board));
+    if(doc.get('secret')?.salt!==secret.salt||!(doc.get('active')>=0)||!doc.get('boards').includes(board))return false;
+    if(station.get('salt')===secret.salt&&station.get('seen')>Date.now()-lease&&
+       station.get('expires')>Date.now()&&station.get('owner')!==old?.owner)return false;
+    tx.set(station.ref,{owner:digest(token),salt:secret.salt,expires:Date.now()+43200000,seen:Date.now()});
+    return true;
+  });
+  if(joined)(await cookies()).set(cookie(id),token,{...secureCookie,maxAge:43200});
+  return joined;
+}
+
+export async function leave(id:string){
+  if(!await sameOrigin())return;
+  const session=await identity(id);
+  if(!session)return;
+  await services().db.runTransaction(async tx=>{
+    const station=await tx.get(slot(id,session.board));
+    if(station.get('owner')===session.owner)tx.delete(station.ref);
+  });
+  (await cookies()).set(cookie(id),'',{...secureCookie,maxAge:0});
+}
+
+type Claim={board:number;token?:string;version?:number;game?:Game};
+type Claims=Record<string,Claim>;
+
+export async function liveRound(id:string,knownRevision?:number){
+  const session=await identity(id);
+  if(!session)return null;
+  const ref=event(id);
+  const live=await services().db.runTransaction(async tx=>{
+    const [doc,station]=await tx.getAll(ref,slot(id,session.board));
+    if(!authorized(session,station,doc))return null;
+    const index=Number(doc.get('active'));
+    if(index<0)return null;
+    const row=await tx.get(ref.collection('rounds').doc(String(index)));
+    if(!row.exists||row.get('finished'))return null;
+    if(station.get('seen')<Date.now()-15000)tx.update(station.ref,{seen:Date.now()});
+    const plan:Plan=doc.get('plan'),claims:Claims=row.get('claims')||{};
+    const mine=Object.entries(claims).find(([,c])=>c.board===session.board);
+    return {name:plan.name,index,revision:Number(doc.get('revision')),plan,board:session.board,
+      results:row.get('results') as Results,manual:row.get('manual') as Names,
+      claims:Object.fromEntries(Object.entries(claims).map(([key,c])=>[key,{board:c.board,mine:c.board===session.board}])),
+      current:mine?{key:mine[0],token:mine[1].token||'legacy',version:mine[1].version||0,game:mine[1].game||newGame()}:null};
+  });
+  if(!live)return null;
+  const {plan,...state}=live;
+  const r=plan.rounds[live.index];
+  const names:Names={};
+  if(knownRevision!==live.revision){
+    const registered=r.order.filter(v=>!plan.guests[v]);
+    if(registered.length){
+      const docs=await services().db.getAll(...registered.map(v=>services().db.doc('players/'+v)),{fieldMask:['firstName','surname']});
+      for(const p of docs)names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
+    }
+    for(const v of r.order)if(plan.guests[v])names[v]=plan.guests[v];
+  }
+  return {...state,r,names};
+}
+
+export async function openMatch(id:string,index:number,key:string,revision:number,target?:number){
+  if(!await sameOrigin())return false;
+  if(target!==undefined)await requireAdmin();
+  const session=target===undefined?await identity(id):null;
+  const board=target??session?.board;
+  if(!board||![1,2,3].includes(board)||!Number.isInteger(index)||index<0)return false;
+  const ref=event(id);
+  return services().db.runTransaction(async tx=>{
+    const [doc,station,row]=await tx.getAll(ref,slot(id,board),ref.collection('rounds').doc(String(index)));
+    if(doc.get('revision')!==revision||doc.get('active')!==index||!row.exists||row.get('finished')||
+       !doc.get('boards').includes(board)||!station.exists||station.get('expires')<=Date.now()||
+       station.get('salt')!==doc.get('secret')?.salt)return false;
+    if(session?!authorized(session,station,doc):station.get('seen')<Date.now()-lease)return false;
+    const round=(doc.get('plan') as Plan).rounds[index];
+    const list=matches(round,row.get('results'),row.get('manual'));
+    const match=list.find(v=>v.key===key),claims:Claims=row.get('claims')||{};
+    if(!match?.a||!match.b||row.get('results')[key]||claims[key])return false;
+    if(list.some(m=>claims[m.key]&&(claims[m.key].board===board||[m.a,m.b].includes(match.a)||[m.a,m.b].includes(match.b))))return false;
+    claims[key]={board,token:randomBytes(16).toString('hex'),version:0,game:newGame()};
+    tx.update(row.ref,{claims});
+    return true;
+  });
+}
+
+export async function record(id:string,index:number,key:string,token:string,version:number,command:Command){
+  const session=await identity(id);
+  if(!session||!await sameOrigin()||!Number.isInteger(index)||index<0||!command||JSON.stringify(command).length>200)return false;
+  const ref=event(id);
+  return services().db.runTransaction(async tx=>{
+    const [doc,station,row]=await tx.getAll(ref,slot(id,session.board),ref.collection('rounds').doc(String(index)));
+    if(!authorized(session,station,doc)||doc.get('active')!==index||!row.exists||row.get('finished'))return false;
+    const r=(doc.get('plan') as Plan).rounds[index],results:Results=row.get('results'),claims:Claims=row.get('claims');
+    const match=matches(r,results,row.get('manual')).find(m=>m.key===key);
+    const claim=claims[key];
+    if(!match||results[key]||claim?.board!==session.board||(claim.token||'legacy')!==token||(claim.version||0)!==version)return false;
+    const game=claim.game||newGame();
+    if(command.type==='exit'){
+      if(!game.visits.length&&!game.legs.some(Boolean))delete claims[key];
+    }else if(command.type==='finish'){
+      const score=tally(game,r,match);
+      if(!score.finished)return false;
+      const [a,b]=score.legs,[avgA,avgB]=score.averages;
+      if(!validScore(r,match,{a,b,avgA,avgB}))return false;
+      results[key]={a,b,avgA,avgB};
+      delete claims[key];
+    }else{
+      try{claim.game=applyCommand(game,command,r,match)}catch{return false}
+      claim.version=version+1;
+    }
+    if(command.type!=='exit'){
+      const log=ref.collection('games').doc(row.get('started')+'_'+key);
+      const entry={...command,board:session.board,at:Date.now(),version:version+1};
+      tx.set(log,{started:row.get('started'),actions:{[token+'_'+version]:entry}},{merge:true});
+    }
+    tx.update(row.ref,{claims,results});
+    tx.update(station.ref,{seen:Date.now()});
+    return true;
+  });
+}

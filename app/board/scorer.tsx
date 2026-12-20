@@ -1,0 +1,169 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Pencil,Undo2} from 'lucide-react';
+import type {Round,Names,Match} from '@/lib/fixtures';
+import {applyCommand,routes,tally,type Game,type Command} from '@/lib/scoring';
+import './scorer.css';
+
+type Props={
+  version:number;game:Game;match:Match;round:Round;names:Names;board:number;
+  send:(command:Command)=>Promise<boolean>;busy:boolean;message:string;
+};
+
+export function Scorer({version,game,match,round,names,board,send,busy,message}:Props){
+  const [digits,input]=useState(''),[editing,edit]=useState<number|null>(null);
+  const [panel,show]=useState<'menu'|'stats'|'checkout'|''>('');
+  const [error,warn]=useState('');
+  const history=useRef<HTMLElement>(null),dialog=useRef<HTMLDialogElement>(null);
+  const players=[names[match.a],names[match.b]];
+  const score=tally(game,round,match);
+  const {left,legs,winner,rows,finished,rule}=score;
+  const index=editing??rows.length;
+  const player=(game.starter+index)%2;
+  const remaining=rows[index]?rows[index].remaining+rows[index].value:left[player];
+  const paths=routes(remaining,round.doubleIn&&remaining===round.game);
+  const hint=Object.values(paths)[0];
+  const result=winner>=0;
+  const title=result?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
+    panel==='checkout'?'Checkout':panel==='stats'?'Leg stats':'Match options';
+
+  useEffect(()=>{
+    const el=dialog.current;
+    if((panel||result)&&!el?.open)el?.showModal();
+    else if(!panel&&!result)el?.close();
+  },[panel,result]);
+  useEffect(()=>{
+    const el=history.current;
+    if(el&&editing===null)el.scrollTop=el.scrollHeight;
+  },[rows.length,editing]);
+  useEffect(()=>{
+    if(!error)return;
+    const timer=setTimeout(()=>warn(''),3500);
+    return ()=>clearTimeout(timer);
+  },[error]);
+
+  function clear(){
+    edit(null);input('');show('');warn('');
+  }
+  useEffect(()=>{clear()},[version]);
+  async function execute(command:Command){
+    if(busy)return;
+    if(await send(command))clear();
+  }
+  function submit(value:number,darts=0){
+    if(value===remaining&&!darts){
+      if(index<rows.length-1)return warn('Undo later visits before checking out.');
+      if(!hint)return warn('No double checkout. Correct the score or tap Bust.');
+      show('checkout');return;
+    }
+    const action:Command={type:'visit',index,value,darts};
+    try{applyCommand(game,action,round,match)}
+    catch(e){return warn((e as Error).message)}
+    void execute(action);
+  }
+  function key(value:string){
+    if(busy||result)return;
+    if(panel){
+      if(panel==='checkout'&&/^[123]$/.test(value)&&paths[Number(value)])submit(remaining,Number(value));
+      return;
+    }
+    warn('');
+    if(value==='Enter'){
+      if(!digits)return warn('Enter a visit total first.');
+      submit(Number(digits));
+    }else if(value==='Escape')clear();
+    else if(value==='Backspace')input(old=>old.slice(0,-1));
+    else if(/^\d$/.test(value))input(old=>old==='0'?value:(old+value).slice(0,3));
+  }
+  useEffect(()=>{
+    function pressed(e:KeyboardEvent){
+      if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+      if(panel||result){
+        if(panel==='checkout'&&/^[123]$/.test(e.key)){e.preventDefault();key(e.key)}
+        return;
+      }
+      if(e.key==='Enter'&&!digits&&e.target instanceof HTMLButtonElement)return;
+      if(/^\d$/.test(e.key)||['Backspace','Enter','Escape'].includes(e.key)){
+        e.preventDefault();key(e.key);
+      }
+    }
+    document.addEventListener('keydown',pressed);
+    return ()=>document.removeEventListener('keydown',pressed);
+  });
+  function correct(i:number){edit(i);input('');warn('')}
+  function cell(p:number,start:number){
+    const i=start+(game.starter===p?0:1),row=rows[i];
+    if(!row)return <><span/><span/></>;
+    const button=<button disabled={busy} onClick={()=>correct(i)}
+      aria-label={'Edit '+players[p]+' visit '+(start/2+1)}
+      className={editing===i?'selected':row.value===180?'max':row.value>=100?'ton':''}>
+      {row.value}{row.remaining===0&&' ×'+game.checkout}
+    </button>;
+    return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
+  }
+  return <main className="club-scorer">
+    <header>
+      <img className="logo" alt="Guardians" src="/brand/guardians-dart-club.webp"/>
+      <div className="meta"><strong>Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
+      <div className="tools">
+        <button aria-label="Leg stats" onClick={()=>show('stats')}><ChartNoAxesColumn/></button><i/>
+        <button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button>
+      </div>
+    </header>
+    <section className="players">
+      {players.map((name,p)=><div key={p} className={'player'+(!result&&p===(game.starter+rows.length)%2?' active':'')}>
+        <div className="name">{name}</div>
+        <div className={'score'+(left[p]>=1000?' long':'')}>{left[p]}</div>
+        <div className="avg">{score.averages[p].toFixed(2)} <small>avg</small></div>
+        <div className="turn">To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></div>
+      </div>)}
+      <div className="legs"><small>Legs</small><b>{legs[0]}<i/>{legs[1]}</b></div>
+    </section>
+    <section id="history" ref={history}>
+      <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>
+      {!rows.length&&<button className="empty" disabled={busy} onClick={()=>execute({type:'switch'})}>{players[game.starter]} throws first | Change</button>}
+      {rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{cell(0,i)}<span>{Math.max(row.count,rows[i+1]?.count||0)}</span>{cell(1,i)}</div>)}
+    </section>
+    <div className={'entry'+(editing!==null?' editing':'')}>
+      <div className="left"><span>{editing!==null?'Edit ':''}{players[player].split(' ')[0]}{editing===null?'’s visit':''}</span>
+        <div className="total">{digits||rows[index]?.value||'–'}</div></div>
+      <div className="hint">{editing!==null?<button id="cancel" onClick={clear}>Cancel</button>:
+        hint?<>Checkout <b>{hint.join(' › ')}</b></>:round.doubleIn&&remaining===round.game?'Double in':''}</div>
+    </div>
+    <section className="pad">{['1','2','3','4','5','6','7','8','9','Backspace','0','Enter'].map(k=>
+      <button key={k} disabled={busy} className={'key'+(k==='Enter'?' enter':'')} aria-label={k} onClick={()=>key(k)}>
+        {k==='Backspace'?<Delete/>:k==='Enter'?<>Enter<CornerDownLeft/></>:k}
+      </button>)}</section>
+    <div className="foot">
+      <button disabled={busy||!rows.length} onClick={()=>editing===null?execute({type:'undo'}):clear()}><Undo2/>Undo</button><i/>
+      <button disabled={busy} onClick={()=>submit(0)}><Ban/>Bust</button><i/>
+      <button disabled={busy||!rows.length} onClick={()=>correct(rows.length-1)}><Pencil/>Edit visit</button>
+    </div>
+    <dialog ref={dialog} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy)show('')}}>
+      <h2 id="score-title">{title}</h2>
+      {message&&<p role="alert">{message}</p>}
+      {result?<>
+        <p>{rows.at(-1)?.value} ×{game.checkout} | {score.darts[winner]} darts | Legs {legs.join(' : ')}</p>
+        <div className="choices">
+          <button className="primary" disabled={busy} onClick={()=>execute({type:finished?'finish':'next'})}>{finished?'Save result':'Next leg'}</button>
+          <button disabled={busy} onClick={()=>execute({type:'undo'})}>Undo checkout</button>
+        </div>
+      </>:panel==='checkout'?<>
+        <p>{players[player]} | {remaining} left. How many darts did you use?</p>
+        <div className="choices">{[1,2,3].map(n=><button className="dart" disabled={busy||!paths[n]} key={n} onClick={()=>submit(remaining,n)}>{n} {n===1?'dart':'darts'}</button>)}
+        <button className="cancel" disabled={busy} onClick={()=>show('')}>Cancel</button></div>
+      </>:panel==='stats'?<>
+        {players.map((name,p)=><p key={p}>{name} | {score.darts[p]} darts | {rows.filter(row=>row.player===p&&row.value>=100).length} visits of 100+</p>)}
+        <div className="choices"><button onClick={()=>show('')}>Close</button></div>
+      </>:<>
+        <p>{players.join(' vs ')}<br/>{round.game} | {round.doubleIn?'Double in & out':'Double out'} | {match.label}</p>
+        <div className="choices">
+          {!rows.length&&<button disabled={busy} onClick={()=>execute({type:'switch'})}>Let {players[1-game.starter]} throw first</button>}
+          <button disabled={busy} onClick={()=>execute({type:'exit'})}>{rows.length||legs.some(Boolean)?'Pause and return to fixtures':'Exit and release match'}</button>
+          <button className="primary" onClick={()=>show('')}>Resume</button>
+        </div>
+      </>}
+    </dialog>
+    <div id="toast" role="status">{message||error}</div>
+  </main>;
+}

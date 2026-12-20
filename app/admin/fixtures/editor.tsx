@@ -3,6 +3,8 @@ import {useEffect,useState,useRef,type ReactNode} from 'react';
 import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
 import {kinds,makeRound,stageNames,groups,schedule,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
 import {loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
+import {openMatch} from '../../board/actions';
+import {tally} from '@/lib/scoring';
 import {Tables,Score,blank} from './table';
 type Data=NonNullable<Awaited<ReturnType<typeof loadEditor>>>;
 const numbers=(n:number,min=1)=>Array.from({length:Math.max(0,n-min+1)},(_,i)=>String(i+min));
@@ -19,6 +21,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const [data,setData]=useState(initial),[p,set]=useState(initial.plan),[ids,roster]=useState(initial.ids);
   const [i,tab]=useState(Math.max(initial.active,0)),[modal,show]=useState(''),[password,pass]=useState(''),[visible,see]=useState(false);
   const [busy,wait]=useState(false),[notice,say]=useState(''),[guest,input]=useState(''),[match,pick]=useState<Match>();
+  const [dispatchError,setDispatchError]=useState('');
   const [options,menu]=useState<{values:string[];choose:(v:string)=>void;current:string}>();
   const [replacing,setReplacing]=useState('');
   const [moveFocus,setMoveFocus]=useState<{player:string;direction:-1|1}|null>(null);
@@ -54,9 +57,9 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   useEffect(()=>{
     if(data.active<0)return;
     let valid=true;
-    const t=setInterval(async()=>{if(!document.hidden&&!document.querySelector('dialog[open]')){const next=await loadEditor(id).catch(()=>null);if(valid&&next){setData(next);set(next.plan)}}},8000);
+    const t=setInterval(async()=>{if(!document.hidden&&(!document.querySelector('dialog[open]')||modal==='Match')){const next=await loadEditor(id).catch(()=>null);if(valid&&next){setData(next);set(next.plan)}}},5000);
     return()=>{valid=false;clearInterval(t)};
-  },[data.active,data.revision,id]);
+  },[data.active,data.revision,id,modal]);
   function update(change:Partial<Round>){
     const next={...r,...change};
     if(next.count<4)next.third=false;
@@ -152,6 +155,20 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       if(next){setData(next);set(next.plan);say(start<0?'Draft saved':'Round live')}
     }catch{say('Could not confirm save. Reload to check the event.')}finally{wait(false)}
   }
+  async function sendToBoard(board:number){
+    if(!match||busy)return;
+    wait(true);
+    try{
+      const sent=await openMatch(id,i,match.key,data.revision,board);
+      const latest=await loadEditor(id);
+      if(latest)setData(latest);
+      if(sent){show('');say('Match sent to Board '+board)}
+      else setDispatchError('Check that the tablet is connected and both players are free.');
+    }catch{setDispatchError('Could not confirm assignment. Check the board before retrying.')}
+    finally{wait(false)}
+  }
+  const claim=match?s.claims[match.key]:undefined;
+  const occupied=new Set(Object.values(s.claims).map(c=>c.board));
   const boardPath='/board/'+id;
   return <div ref={area} className={full?"fx expanded":"fx"}>
     <div className="fx-head"><h1>{p.name}</h1><button aria-label="Edit event" disabled={data.active>=0||!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button>
@@ -172,7 +189,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
           else{expand(true);try{await area.current?.requestFullscreen()}catch{/* Keep viewport mode on iOS. */}}
         }}>{full?<Minimize/>:<Maximize/>}</button></div>
         {seats&&<div className="seat-warning" role="alert">Choose a different player for one of the highlighted places.<button onClick={()=>setSeats(undefined)}>Undo</button></div>}
-        {r.order.length<2?<p>Add at least two players.</p>:<Tables r={r} names={names} s={s} seats={seats} duplicates={duplicates} choosePlayer={!locked&&!busy?j=>{setSlot(j);show('Choose player')}:undefined} pick={live||corrections?m=>{pick(m);show('Match result')}:undefined}/>}
+        {r.order.length<2?<p>Add at least two players.</p>:<Tables r={r} names={names} s={s} seats={seats} duplicates={duplicates} choosePlayer={!locked&&!busy?j=>{setSlot(j);show('Choose player')}:undefined} pick={live||corrections?m=>{pick(m);setDispatchError('');show(live&&!s.results[m.key]?'Match':'Match result')}:undefined}/>}
         <fieldset disabled={(locked&&!corrections)||!!seats||busy} className="checks">{toggle('Show match order','showOrder')}{toggle('Show averages','averages')}</fieldset>
       </article>
       <div className="rules">
@@ -203,6 +220,9 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         <article className="glass"><h2><LockKeyhole/>Board access</h2>
           <fieldset disabled={data.active>=0||!!corrections||busy}><div className="checks">{[1,2,3].map(b=><Toggle key={b} label={'Board '+b} on={p.boards.includes(b)} change={()=>set({...p,boards:p.boards.includes(b)?p.boards.filter(v=>v!==b):[...p.boards,b].sort()})}/>)}</div>
           <div className="pass"><LockKeyhole/><span>Event password</span><input aria-label="Event password" type={visible?'text':'password'} autoComplete="new-password" value={password} placeholder={data.locked?'Saved':'6+ chars'} onChange={e=>pass(e.target.value)}/><button aria-label="Toggle password visibility" onClick={()=>see(!visible)}>{visible?<EyeOff/>:<Eye/>}</button></div></fieldset>
+          {live&&<div className="board-status">{p.boards.map(board=><div className="line" key={board}>
+            <strong>Board {board}</strong><span>{!data.connected.includes(board)?'Offline':occupied.has(board)?'In play':'Ready'}</span>
+          </div>)}</div>}
           {data.active>=0&&<div className="checks"><a href={boardPath}>Open board</a><button onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+boardPath);say('Board link copied')}catch{say(location.origin+boardPath)}}}>Copy link</button></div>}
         </article>
       </div>
@@ -234,6 +254,27 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       modal==='Replace player'?<>
         <div className="replacement-list">{replacementChoices().length?replacementChoices().map(v=><button className="replacement-option" disabled={!all.includes(v)&&all.length>=64} type="button" key={v} onClick={()=>replacePlayer(v)}><span>{names[v]}</span>{r.order.includes(v)&&<small>Swap</small>}<ArrowRight aria-hidden="true"/></button>):<p className="replacement-empty">No unassigned players are available for this round.</p>}</div>
         <button type="button" onClick={()=>show('Edit groups')}>{ko?'Back to seeds':'Back to groups'}</button></>:
+      modal==='Match'&&match?<div className="dispatch">
+        <strong>{names[match.a]} vs {names[match.b]}</strong>
+        {s.results[match.key]?<p>Match complete</p>:claim?<><p>Board {claim.board}{claim.game&&' | '+tally(claim.game,r,match).left.join(' : ')}</p>
+          {!claim.game?.visits.length&&!claim.game?.legs.some(Boolean)&&<button disabled={busy} onClick={async()=>{
+            wait(true);
+            try{
+              if(await changeMatch(id,i,match.key,'release',data.revision)){
+                const latest=await loadEditor(id);if(latest)setData(latest);show('');
+              }else setDispatchError('The board has changed. Reopen the match.');
+            }catch{setDispatchError('Could not release the board.')}finally{wait(false)}
+          }}>Release board</button>}</>:<>
+          {p.boards.map(board=>{
+            const online=data.connected.includes(board);
+            return <button key={board} disabled={busy||!online||occupied.has(board)} onClick={()=>sendToBoard(board)}>
+              Send to Board {board}<span>{!online?'Offline':occupied.has(board)?'Busy':<ArrowRight/>}</span>
+            </button>
+          })}
+          <button disabled={busy} onClick={()=>show('Match result')}>Enter result manually</button>
+        </>}
+        {dispatchError&&<p role="alert">{dispatchError}</p>}
+      </div>:
       modal==='Match result'&&match?<Score admin editing={!!corrections} r={r} m={match} names={names} s={s} run={async(action,score)=>{
         if(corrections&&score){
           if(!validScore(r,match,score))return false;
@@ -242,7 +283,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
           if(checked.changedPairing)return checked.error;
           correct(updated);say('Result updated. Save changes to keep it.');show('');return true;
         }
-        if(!await changeMatch(id,i,match.key,action,true,score))return false;
+        if(!await changeMatch(id,i,match.key,action,data.revision,score))return false;
         const next=await loadEditor(id);if(next)setData(next);show('');return true;
       }}/>:options&&<div className="setting-options">{options.values.map(v=><button aria-pressed={v===options.current} key={v} onClick={()=>{options.choose(v);show('')}}>{numericText(v)}</button>)}</div>}
     </div></dialog>

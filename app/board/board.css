@@ -1,0 +1,43 @@
+.board-lobby{
+  height:100dvh;overflow:auto;display:grid;align-items:safe center;
+  padding:max(24px,env(safe-area-inset-top)) 5vw max(24px,env(safe-area-inset-bottom));
+  background:#090a10 url('/auth/auth-smoke-overlay.webp') center/cover;
+}
+.board-lobby section{
+  width:min(100%,620px);margin:auto;padding:clamp(18px,4vw,40px);
+  border:1px solid #93acd94d;border-radius:20px;background:#101126cf;backdrop-filter:blur(16px)
+}
+.board-lobby header,.board-lobby .event-card,.board-heading,.board-heading span,.board-lobby button,.board-lobby header a{
+  display:flex;align-items:center;gap:12px;justify-content:space-between
+}
+.board-lobby header{padding-bottom:20px;border-bottom:1px solid var(--line)}
+.board-lobby header img{width:112px;margin-right:auto}
+.board-lobby h1,.board-page .board-heading h1{font:400 clamp(32px,5vw,54px)/1.2 var(--font-title);text-transform:uppercase;overflow-wrap:anywhere;margin:24px 0}
+.board-lobby form,.board-lobby label,.board-lobby .event-card div{display:grid;gap:12px;min-width:0}
+.board-lobby form{gap:22px}
+.board-lobby button,.board-lobby header a,.board-lobby input,.board-lobby .event-card{
+  background:#131729;border:1px solid #93acd94d;color:inherit;min-height:52px;
+  border-radius:12px;padding:12px;font-weight:600;cursor:pointer;transition:transform .15s,border-color .2s;
+  -webkit-tap-highlight-color:transparent
+}
+.board-lobby button,.board-lobby header a{justify-content:center}
+.board-lobby input{background:#090a10;width:100%;cursor:text}
+.board-lobby .event-card{margin-top:14px;padding:20px;overflow-wrap:anywhere;font-size:clamp(18px,3vw,24px)}
+.board-lobby .event-card span,.board-lobby p,.board-page>p{color:#c0c9de;font-size:16px}
+.board-lobby svg,.board-heading svg{color:var(--orange);flex:none}
+.board-lobby :is(button,a):hover{border-color:#7198ff}
+.board-lobby :is(button,a):active{transform:scale(.98);box-shadow:inset 0 4px 8px #0006}
+.board-lobby .stations{display:flex;gap:8px}
+.board-lobby .stations button{flex:1;padding-inline:4px}
+.board-lobby button[aria-pressed=true]{background:var(--blue)}
+.board-lobby button.join{background:var(--orange);color:#090a10;font-size:19px;font-weight:750}
+.guardian-admin.fx.board-page{padding:max(18px,env(safe-area-inset-top)) clamp(10px,3vw,48px) max(24px,env(safe-area-inset-bottom))}
+.board-heading{flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:18px}
+.board-heading span{justify-content:start}
+.board-heading h1{margin:0 0 10px!important}
+.board-page .resume-game{margin-bottom:18px}
+.board-page .bracket{display:flex;gap:16px}
+
+.guardian-admin.fx.board-page .matrix+.matrix{margin-top:18px}
+.guardian-admin.fx.board-page>p{margin:14px 0 20px}
+.guardian-admin.fx.board-page .matrix{background:#0b101dcc}

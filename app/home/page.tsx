@@ -113,7 +113,7 @@ export default function PublicLanding() {
 
       <nav className={styles.shortcuts} aria-label="Club shortcuts">
         {shortcuts.map((label) => (
-          <button key={label} type="button">
+          <button key={label} type="button" onClick={label==='Events'?()=>void openAuth('/board'):undefined}>
             <svg className={styles.shortcutIcon} viewBox="0 0 32 32" aria-hidden="true">
               {label === 'Events' && <rect x="3" y="6" width="26" height="23" rx="4" />}
               <path d={shortcutPaths[label]} />

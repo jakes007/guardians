@@ -191,3 +191,9 @@
 @media(max-width:720px){.guardian-admin .fx .round-tabs{flex-wrap:wrap}.guardian-admin .fx .round-tabs button{padding-inline:8px;gap:4px}}
 .guardian-admin .fx.expanded .matrix:only-of-type table{font-size:1.15em}
 .guardian-admin .fx.expanded .matrix button{min-height:clamp(46px,6vh,78px)}
+
+.guardian-admin .fx .dispatch,.guardian-admin .fx .board-status{display:grid;gap:12px;overflow-wrap:anywhere}
+.guardian-admin .fx .dispatch button{justify-content:space-between;min-height:50px}
+.guardian-admin .fx .dispatch button:disabled{opacity:.55}
+.guardian-admin .fx .dispatch button:enabled svg{color:var(--orange)}
+.guardian-admin .fx .board-status span{color:#b9cfff}

@@ -1,0 +1,113 @@
+import type {Round, Match} from './fixtures';
+
+export type Game = {
+  starter:number;
+  visits:number[];
+  checkout:number;
+  legs:number[];
+  points:number[];
+  darts:number[];
+};
+export type Command =
+  | {type:'visit'; index:number; value:number; darts:number}
+  | {type:'undo'|'switch'|'next'|'finish'|'exit'};
+
+export function newGame():Game {
+  return {starter:0,visits:[],checkout:0,legs:[0,0],points:[0,0],darts:[0,0]};
+}
+
+const doubles = new Map<number,string>([[40,'D20'],[32,'D16'],[50,'Bull']]);
+for(let n=19;n>0;n--) doubles.set(2*n,'D'+n);
+const throws = new Map<number,string>();
+for(let n=20;n>0;n--) throws.set(3*n,'T'+n);
+for(let n=20;n>0;n--) throws.set(n,String(n));
+throws.set(25,'25');
+for(const [score,label] of doubles) if(!throws.has(score)) throws.set(score,label);
+throws.set(0,'Miss');
+
+function visitTotals(opening:boolean){
+  let sums=new Set(opening?[0,...doubles.keys()]:[...throws.keys()]);
+  for(let i=0;i<2;i++){
+    const next=new Set<number>();
+    for(const value of sums) for(const dart of value===0&&opening?[0,...doubles.keys()]:throws.keys()) next.add(value+dart);
+    sums=next;
+  }
+  return sums;
+}
+const regular=visitTotals(false),doubleIn=visitTotals(true);
+
+export function routes(left:number,opening=false){
+  const paths:Record<number,string[]>={};
+  if(left>170||left<2)return paths;
+  for(const [end,label] of doubles){
+    if(end===left)paths[1]??=[label];
+    for(const [first,a] of opening?doubles:throws){
+      if(first+end===left)paths[2]??=[a,label];
+      const mid=throws.get(left-first-end);
+      if(mid)paths[3]??=[a,mid,label];
+    }
+  }
+  if(!opening&&left===116)paths[3]=['T20','16','D20'];
+  return paths;
+}
+
+export function tally(game:Game,r:Round,m:Match){
+  const left=[r.game,r.game],darts=[0,0],legs=game.legs.slice();
+  const rows:{player:number;value:number;remaining:number;count:number}[]=[];
+  let winner=-1;
+  for(const [index,value] of game.visits.entries()){
+    const player=(game.starter+index)%2;
+    const opening=r.doubleIn&&left[player]===r.game;
+    if(!(opening?doubleIn:regular).has(value))throw Error(opening?'Enter a total starting on a double, or 0.':'Enter a possible visit total from 0 to 180.');
+    left[player]-=value;
+    if(left[player]<0||left[player]===1)throw Error('Bust | Tap Bust or enter 0.');
+    if(left[player]===0){
+      if(index!==game.visits.length-1)throw Error('Undo later visits before checking out.');
+      if(!routes(value,opening)[game.checkout])throw Error('Choose a valid double checkout.');
+      winner=player;
+      legs[player]++;
+    }
+    darts[player]+=winner===player?game.checkout:3;
+    rows.push({player,value,remaining:left[player],count:darts[player]});
+  }
+  if(game.checkout&&winner<0)throw Error('Invalid checkout.');
+  const rule=r.kind==='Round robin'?r:r.stages[m.stage];
+  const target=rule.best?Math.floor(rule.legs/2)+1:rule.legs;
+  const draw=r.kind==='Round robin'&&r.draw&&legs[0]===legs[1]&&legs[0]>0&&legs[0]*2===(rule.best?rule.legs:2*rule.legs-2);
+  const finished=draw||legs.includes(target);
+  const points=left.map((score,i)=>game.points[i]+r.game-score);
+  const totalDarts=darts.map((count,i)=>game.darts[i]+count);
+  const averages=points.map((score,i)=>totalDarts[i]?Number((score*3/totalDarts[i]).toFixed(2)):0);
+  return {rows,legs,left,winner,draw,finished,points,totalDarts,averages,darts,rule};
+}
+
+export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
+  const next={...game,visits:game.visits.slice()};
+  switch(command.type){
+    case 'switch':
+      if(game.visits.length)throw Error('Undo visits before changing the starter.');
+      next.starter=1-game.starter;
+      break;
+    case 'undo':
+      if(!game.visits.length)throw Error('No visit to undo.');
+      next.visits.pop();
+      next.checkout=0;
+      break;
+    case 'visit': {
+      const {index,value,darts}=command;
+      if(game.checkout||!Number.isInteger(index)||index<0||index>game.visits.length||
+        !Number.isInteger(darts)||darts<0||darts>3)throw Error('Invalid visit.');
+      next.visits[index]=value;
+      next.checkout=darts;
+      break;
+    }
+    case 'next': {
+      const score=tally(game,r,m);
+      if(!game.checkout||score.finished)throw Error('Finish the leg first.');
+      return {starter:1-game.starter,visits:[],checkout:0,legs:score.legs,points:score.points,darts:score.totalDarts};
+    }
+    default: throw Error('Unknown scoring action.');
+  }
+  tally(next,r,m);
+  return next;
+}
