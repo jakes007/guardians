@@ -32,7 +32,7 @@ export async function boardFeed(){
       const game=match&&(claims[match.key].game||newGame());
       const score=match&&game?tally(game,r,match):null;
       const final=results[last[board]];
-      const lastGame=final?{id:prefix+last[board],legs:[final.a,final.b]}:null;
+      const lastGame=final?{id:prefix+last[board],legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
       const detail=match&&game&&score?{
         roundId:prefix,id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
         turn:score.winner<0?(game.starter+score.rows.length)%2:-1,

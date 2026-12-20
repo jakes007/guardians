@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowUpRight,House,Radio} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Radio} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
 import '../board/board.css';
 import '../board/scorer.css';
@@ -61,7 +61,7 @@ export default function Watch(){
       setDirection(step);
       select(next);
     }
-    return <Follow key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs}:selected} status={status} close={()=>select(undefined)}/>;
+    return <Follow key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left}:selected} status={status} close={()=>select(undefined)}/>;
   }
   return <main className="board-lobby watch"><section>
     <header><Link href="/home" aria-label="Home"><House/></Link>
@@ -91,25 +91,31 @@ function Follow({board:b,status,close,direction,switchBoard}:{
   board:Board;status:string;close:()=>void;direction:number;switchBoard:(step:number)=>void
 }){
   const d=b.detail!;
+  const [display,setDisplay]=useState(false);
+  function expand(){
+    setDisplay(true);
+    document.documentElement.requestFullscreen?.().catch(()=>{});
+  }
   const screen=useRef<HTMLDivElement>(null);
   const start=useRef<{x:number;y:number}|null>(null);
   useEffect(()=>{
     function onKey(event:KeyboardEvent){
-      if(event.altKey||event.metaKey||event.ctrlKey||event.repeat)return;
+      if(display||event.altKey||event.metaKey||event.ctrlKey||event.repeat)return;
       if(event.key==='ArrowLeft')switchBoard(-1);
       if(event.key==='ArrowRight')switchBoard(1);
     }
     window.addEventListener('keydown',onKey);
     return ()=>window.removeEventListener('keydown',onKey);
-  },[switchBoard]);
+  },[switchBoard,display]);
   const history=useRef<HTMLElement>(null);
   useEffect(()=>{
     const el=history.current;
     if(el)el.scrollTop=el.scrollHeight;
-  },[d.rows.length]);
+  },[d.rows.length,display]);
   const latest=d.rows.at(-1);
   const checkout=d.turn>=0&&status==='Live'?d.finish[d.turn]:'';
   useEffect(()=>{
+    if(display)return;
     const el=screen.current!;
     function move(event:TouchEvent){
       if(!start.current||event.touches.length!==1)return;
@@ -120,13 +126,14 @@ function Follow({board:b,status,close,direction,switchBoard}:{
     }
     el.addEventListener('touchmove',move,{passive:false});
     return ()=>el.removeEventListener('touchmove',move);
-  },[]);
+  },[display]);
   function visit(index:number,p:number){
     const row=d.rows[index]?.player===p?d.rows[index]:d.rows[index+1];
     if(!row)return <><span/><span/></>;
     const scored=<span className={row.value===180?'max':row.value>=100?'ton':''}>{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
+  if(display)return <ScoreDisplay board={b} status={status} close={()=>setDisplay(false)}/>;
   return <div className="broadcast" ref={screen}
     onTouchStart={event=>{
       const t=event.touches[0];
@@ -146,6 +153,7 @@ function Follow({board:b,status,close,direction,switchBoard}:{
       <button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button>
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
       <strong role="status"><Radio/>{status}</strong>
+      <button className="scores-only" aria-label="Scores only" onClick={expand}><Maximize/><span>Scores only</span></button>
     </header>
     <section className="players">
       {b.players.map((name,i)=><div key={i} className={'player'+(d.turn===i&&status==='Live'?' active':'')}>
@@ -170,4 +178,59 @@ function Follow({board:b,status,close,direction,switchBoard}:{
 
     </section>
   </main></div>;
+}
+
+function ScoreDisplay({board,status,close}:{board:Board;status:string;close:()=>void}){
+  const [controls,setControls]=useState(true);
+  useEffect(()=>{
+    if(!controls)return;
+    const timer=setTimeout(()=>{if(!document.activeElement?.matches('.score-display button:focus-visible'))setControls(false)},3500);
+    return ()=>clearTimeout(timer);
+  },[controls]);
+  useEffect(()=>{
+    let lock:WakeLockSentinel|undefined;
+    let disposed=false;
+    async function keepAwake(){
+      if(document.hidden||!navigator.wakeLock||lock&&!lock.released)return;
+      try{
+        const acquired=await navigator.wakeLock.request('screen');
+        if(disposed)void acquired.release();
+        else lock=acquired;
+      }catch{/* Power saving can prevent a screen lock. */}
+    }
+    void keepAwake();
+    document.addEventListener('visibilitychange',keepAwake);
+    return ()=>{
+      disposed=true;
+      document.removeEventListener('visibilitychange',keepAwake);
+      void lock?.release();
+    };
+  },[]);
+  useEffect(()=>{
+    function changed(){if(!document.fullscreenElement)close()}
+    function key(event:KeyboardEvent){
+      if(event.key==='Escape')close();
+      if(event.key==='Tab')setControls(true);
+    }
+    document.addEventListener('fullscreenchange',changed);
+    document.addEventListener('keydown',key);
+    return ()=>{
+      document.removeEventListener('fullscreenchange',changed);
+      document.removeEventListener('keydown',key);
+    };
+  },[close]);
+  function collapse(){
+    if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
+    close();
+  }
+  const wide=board.left.some(n=>n>=1000);
+  return <main className="score-display" onClick={()=>setControls(true)}>
+    {board.players.map((name,i)=><section key={i}
+      className={status==='Live'&&board.detail?.turn===i?'throwing':''}>
+      <h1>{name}</h1>
+      <div aria-live="polite" aria-label={name+' remaining'} className={wide?'four-digits':''}>{board.left[i]}</div>
+    </section>)}
+    {status!=='Live'&&<strong role="status">{status}</strong>}
+    {controls&&<button aria-label="Exit scores only" onClick={collapse}><Minimize/></button>}
+  </main>;
 }

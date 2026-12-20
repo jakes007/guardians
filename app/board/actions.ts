@@ -151,7 +151,10 @@ export async function record(id:string,index:number,key:string,token:string,vers
       const [a,b]=score.legs,[avgA,avgB]=score.averages;
       if(!validScore(r,match,{a,b,avgA,avgB}))return false;
       results[key]={a,b,avgA,avgB};
-      tx.update(row.ref,{lastResult:{...row.get('lastResult'),[session.board]:key}});
+      tx.update(row.ref,{
+        lastResult:{...row.get('lastResult'),[session.board]:key},
+        lastRemaining:{...row.get('lastRemaining'),[session.board]:score.left}
+      });
       delete claims[key];
     }else{
       try{claim.game=applyCommand(game,command,r,match)}catch{return false}
