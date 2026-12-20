@@ -119,7 +119,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
           <div className="book-people">{!people.length&&<Link href="/admin/players">Register players</Link>}{people.map(id=>{
             const checked=draft.players.includes(id);
             return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:draft.kind==='Payment'?[id]:checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
-              {checked&&<Check/>}{data.names[id]}{checked&&split&&<b>{money(Math.abs(split.shares[id]))}</b>}</button>;
+              <Check aria-hidden="true"/><span>{data.names[id]}</span>{checked&&split&&<b>{money(Math.abs(split.shares[id]))}</b>}</button>;
           })}</div></>}
         {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
         <button disabled={busy} className="orange">{busy?'Saving…':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
@@ -141,7 +141,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       {detail&&!member&&<>
         <strong>{detail.note}</strong><span>{date(detail.day)} | {detail.category}</span>
         <strong>{money(amount(detail))}</strong>
-        {Object.entries(detail.shares).map(([id,v])=><button key={id} className="line" onClick={()=>showStatement(id)}>{detail.names[id]}<b>{money(Math.abs(v))}</b><ChevronRight/></button>)}
+        {Object.entries(detail.shares).map(([id,v])=><button key={id} className="line entry-share" onClick={()=>showStatement(id)}><span>{detail.names[id]}</span><b>{money(Math.abs(v))}</b><ChevronRight/></button>)}
         {confirm?<><p>Permanently delete this {detail.kind.toLowerCase()}? This removes the entire entry from every affected member and bank total. This cannot be undone.</p>
           <button className="orange" disabled={busy} onClick={save}>{busy?'Deleting…':'Delete permanently'}</button><button disabled={busy} onClick={()=>ask(false)}>Cancel</button></>:<button onClick={()=>ask(true)} className="delete-entry">Delete {detail.kind.toLowerCase()}</button>}
       </>}
