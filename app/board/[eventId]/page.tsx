@@ -18,6 +18,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   const {eventId:id}=use(params);
   const [data,setData]=useState<Live|null>(),[info,setInfo]=useState<EventInfo>();
   const [board,choose]=useState(0),[message,say]=useState(''),[busy,setBusy]=useState(false);
+  const [leaving,setLeaving]=useState(false);
   const [paused,pause]=useState('');
   const [interrupted,setInterrupted]=useState(false);
   const last=useRef<Live|null>(null),working=useRef(false);
@@ -107,6 +108,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     setBusy(true);
     say('');
     try{
+      setLeaving(true);
       if(await leave(id)){
         window.location.replace('/home');
         return;
@@ -114,7 +116,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     }catch{setInterrupted(true)}
     working.current=false;
     setBusy(false);
-    say('Could not disconnect this board. Tap Leave board to retry.');
+    setLeaving(false);say('Could not disconnect this board. Tap Leave board to retry.');
   }
   const recovery=interrupted?<div className="board-recovery" role="status">
     <span>Reconnecting to board…</span>
@@ -132,7 +134,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     <h1>{info?.name||'Join board'}</h1>
     {recovery}
     {message&&<p role="status">{message}</p>}
-    {data===undefined?<p>Checking board…</p>:!info?<Link className="event-card" href="/board">View live fixtures</Link>:
+    {data===undefined?<span role="status" className="skeleton" aria-label="Checking board"/>:!info?<Link className="event-card" href="/board">View live fixtures</Link>:
       <form onSubmit={e=>{
         e.preventDefault();
         const password=String(new FormData(e.currentTarget).get('password'));
@@ -140,7 +142,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
       }}>
         <div className="stations">{info.boards.map(v=><button type="button" key={v} aria-pressed={board===v} onClick={()=>choose(v)}>Board {v}</button>)}</div>
         <label>Event password<input name="password" type="password" autoComplete="off" maxLength={128} required/></label>
-        <button className="join" disabled={busy||!board}>Join event</button>
+        <button className="join" disabled={busy||!board}>{busy?'Joining…':'Join event'}</button>
       </form>}
   </section></main>;
 
@@ -159,7 +161,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   return <div className="guardian-admin fx board-page">
     <div className="board-heading">
       <div><h1>{data.name}</h1><span><Radio/> Board {data.board} | Round {data.index+1}</span></div>
-      <button disabled={busy} onClick={disconnect}><LogOut/> Leave board</button>
+      <button disabled={busy} onClick={disconnect}><LogOut/> {leaving?'Leaving…':'Leave board'}</button>
     </div>
     {recovery}
     {message&&<p role="status">{message}</p>}

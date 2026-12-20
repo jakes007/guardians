@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRound,groups,schedule,standings,bracket,validPlan,correctedResults} from '../lib/fixtures.ts';
+import {matches,preservePairs,makeRound,groups,schedule,standings,bracket,validPlan,correctedResults} from '../lib/fixtures.ts';
 
 test('all supported field sizes have complete schedules and valid byes',()=>{
   for(let n=2;n<=64;n++){
@@ -51,4 +51,16 @@ test('completed knockout results cannot migrate to other players',()=>{
     assert.equal(final.error,'');
     assert.equal(final.manual.k2,auto?undefined:'b');
   }
+});
+
+test('rescheduling one group preserves opponents, scores and match IDs',()=>{
+  const before={...makeRound(['a','b','c','d','e','f']),groups:2};
+  const prior=matches(before);
+  const results={[prior[0].key]:{a:1,b:0}};
+  const after=preservePairs(before,{...before,order:['c','a','b','g','d','e','f'],sizes:[4,3]},results);
+  const list=matches(after,results);
+  assert.equal(new Set(list.map(m=>m.key)).size,9);
+  for(const {a,b,key} of prior)assert(list.some(m=>m.key===key&&m.a===a&&m.b===b));
+  const disabled=matches({...after,disabled:[prior[0].a]},results);
+  assert.deepEqual(disabled.filter(m=>[m.a,m.b].includes(prior[0].a)).map(m=>m.key),[prior[0].key]);
 });

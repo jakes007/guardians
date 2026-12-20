@@ -8,13 +8,14 @@ import './board.css';
 export default function Events(){
   const [events,setEvents]=useState<Awaited<ReturnType<typeof availableEvents>>>();
   const [error,setError]=useState(false);
+  const [loading,setLoading]=useState(false);
   const pending=useRef<AbortController|null>(null);
   async function refresh(){
     pending.current?.abort();
     const controller=new AbortController();
-    pending.current=controller;
+    pending.current=controller;setLoading(true);
     try{setEvents(await availableEvents(controller.signal));setError(false)}
-    catch{if(!controller.signal.aborted)setError(true)}
+    catch{if(!controller.signal.aborted)setError(true)}finally{if(!controller.signal.aborted)setLoading(false)}
   }
   useEffect(()=>{
     void refresh();
@@ -32,10 +33,10 @@ export default function Events(){
     <section>
       <header><Link href="/home" aria-label="Home"><House/></Link>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
-        <button onClick={refresh} aria-label="Refresh events"><RefreshCw/></button>
+        <button onClick={refresh} aria-label="Refresh events">{loading?<span className="loading-ring"/>:<RefreshCw/>}</button>
       </header>
       <h1>Live fixtures</h1>
-      {error?<p role="alert">Unable to load fixtures. Refresh to retry.</p>:!events?<p>Loading fixtures…</p>:
+      {error?<p role="alert">Unable to load fixtures. Refresh to retry.</p>:!events?<span className="skeleton" role="status" aria-label="Loading fixtures"/>:
         !events.length?<p>No live fixtures yet. Events appear here when the admin starts a round.</p>:
         events.map(event=><Link className="event-card" key={event.id} href={'/board/'+event.id}>
           <div><strong>{event.name}</strong><span>{event.start.replace('T',' ')} | Round {event.round}</span></div><ArrowRight/>

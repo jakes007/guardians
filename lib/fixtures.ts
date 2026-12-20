@@ -2,7 +2,8 @@ export type Kind='Round robin'|'Knockout'|'Double elimination';
 export type Stage={name:string;legs:number;best:boolean};
 export type Result={a:number;b:number;avgA?:number;avgB?:number};
 export type Round={
-  kind:Kind;order:string[];groups:number;count:number;placement:string;
+  kind:Kind;order:string[];sizes?:number[];disabled?:string[];
+  pairings?:Record<string,{key:string;a:string}>;groups:number;count:number;placement:string;
   game:number;doubleIn:boolean;legs:number;best:boolean;draw:boolean;points:boolean;
   win:number;tie:number;loss:number;showOrder:boolean;averages:boolean;stats:boolean;
   auto:boolean;third:boolean;stages:Stage[];
@@ -29,6 +30,10 @@ export function makeRound(order:string[],kind:Kind='Round robin'):Round{
     stages:stageNames(kind,order.length,false).map(name=>({name,legs:1,best:false}))};
 }
 export function groups(r:Round){
+  if(r.sizes?.length===r.groups&&r.sizes.reduce((a,b)=>a+b,0)===r.order.length){
+    let offset=0;
+    return r.sizes.map(size=>r.order.slice(offset,offset+=size));
+  }
   const n=r.order.length;
   return Array.from({length:r.groups},(_,i)=>r.order.slice(Math.ceil(i*n/r.groups),Math.ceil((i+1)*n/r.groups)));
 }
@@ -44,6 +49,33 @@ export function schedule(ids:string[],g:number){
     ring.splice(1,0,ring.pop()!);
   }
   return matches;
+}
+const pair=(a:string,b:string)=>[a,b].sort().join(':');
+export function groupMatches(r:Round,ids:string[],g:number,results:Results={}){
+  const list=schedule(ids,g);
+  let number=0;
+  return list.map(m=>{
+    const saved=r.pairings?.[pair(m.a,m.b)];
+    if(!saved)return m;
+    return {...m,key:saved.key,a:saved.a,b:saved.a===m.a?m.b:m.a};
+  }).filter(m=>results[m.key]||!r.disabled?.some(id=>m.a===id||m.b===id))
+    .map(m=>({...m,number:++number}));
+}
+
+// Keep score keys and player sides stable while the circle schedule changes.
+export function preservePairs(before:Round,after:Round,results:Results){
+  const existing=new Map(matches(before,results).map(m=>[pair(m.a,m.b),m]));
+  const reserved=new Set([...existing.values()].map(m=>m.key));
+  const pairings:NonNullable<Round['pairings']>={};
+  let sequence=0;
+  for(const m of groups(after).flatMap(schedule)){
+    const id=pair(m.a,m.b),old=existing.get(id);
+    let key=old?.key||m.key;
+    while(!old&&reserved.has(key))key='p'+sequence++;
+    reserved.add(key);
+    if(key!==m.key||old&&old.a!==m.a)pairings[id]={key,a:old?.a||m.a};
+  }
+  return {...after,pairings};
 }
 export function standings(r:Round,ids:string[],matches:Match[],results:Results){
   const rows=ids.map(id=>{
@@ -102,7 +134,7 @@ export function bracket(r:Round,results:Results={},manual:Record<string,string>=
   return list;
 }
 export function matches(r:Round,results:Results={},manual:Record<string,string>={}){
-  return r.kind==='Round robin'?groups(r).flatMap(schedule):bracket(r,results,manual);
+  return r.kind==='Round robin'?groups(r).flatMap((ids,g)=>groupMatches(r,ids,g,results)):bracket(r,results,manual);
 }
 export function validPlan(p:Plan,ids:string[]){
   const int=(x:number,min=0,max=9999)=>Number.isInteger(x)&&x>=min&&x<=max;
@@ -116,7 +148,9 @@ export function validPlan(p:Plan,ids:string[]){
     Array.isArray(p.season)&&p.season.length<=64&&p.season.every(v=>int(v))&&
     Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.length<=16&&p.rounds.every(r=>
       kinds.includes(r.kind)&&distinct(r.order)&&r.order.length>=2&&r.order.every(id=>roster.includes(id))&&
-      int(r.count,2,r.order.length)&&int(r.groups,1,Math.floor(r.order.length/2))&&
+      int(r.count,2,r.order.length)&&int(r.groups,1,r.sizes?r.order.length:Math.floor(r.order.length/2))&&
+      (!r.sizes||Array.isArray(r.sizes)&&r.sizes.length===r.groups&&r.sizes.every(n=>int(n,1,64))&&r.sizes.reduce((a,b)=>a+b,0)===r.order.length)&&
+      (!r.disabled||distinct(r.disabled)&&r.disabled.every(id=>r.order.includes(id)))&&
       ['Manual','Shuffle','Rank bands'].includes(r.placement)&&int(r.game,101,9901)&&r.game%100===1&&
       int(r.legs,1,99)&&[r.win,r.loss,r.tie].every(v=>int(v))&&
       [r.doubleIn,r.best,r.draw,r.points,r.showOrder,r.averages,r.stats,r.auto,r.third].every(v=>typeof v==='boolean')&&

@@ -123,9 +123,9 @@ export async function openMatch(id:string,index:number,key:string,revision:numbe
     const round=(doc.get('plan') as Plan).rounds[index];
     const list=matches(round,row.get('results'),row.get('manual'));
     const match=list.find(v=>v.key===key),claims:Claims=row.get('claims')||{};
-    if(!match?.a||!match.b||row.get('results')[key]||claims[key])return false;
-    if(list.some(m=>claims[m.key]&&(claims[m.key].board===board||[m.a,m.b].includes(match.a)||[m.a,m.b].includes(match.b))))return false;
-    claims[key]={board,token:randomBytes(16).toString('hex'),version:0,game:newGame()};
+    if(!match?.a||!match.b||row.get('results')[key]||claims[key]?.board)return false;
+    if(list.some(m=>claims[m.key]?.board&&(claims[m.key].board===board||[m.a,m.b].includes(match.a)||[m.a,m.b].includes(match.b))))return false;
+    claims[key]={board,token:randomBytes(16).toString('hex'),version:claims[key]?.version||0,game:claims[key]?.game||newGame()};
     tx.update(row.ref,{claims});
     return true;
   });
@@ -144,7 +144,10 @@ export async function record(id:string,index:number,key:string,token:string,vers
     if(!match||results[key]||claim?.board!==session.board||(claim.token||'legacy')!==token||(claim.version||0)!==version)return false;
     const game=claim.game||newGame();
     if(command.type==='exit'){
-      if(!game.visits.length&&!game.legs.some(Boolean))delete claims[key];
+      if(!game.visits.length&&!game.legs.some(Boolean)){
+        delete claims[key];
+        tx.delete(ref.collection('games').doc(row.get('started')+'_'+key));
+      }
     }else if(command.type==='finish'){
       const score=tally(game,r,match);
       if(!score.finished)return false;

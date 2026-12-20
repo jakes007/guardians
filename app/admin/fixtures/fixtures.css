@@ -103,10 +103,10 @@
   & dialog .remove-round-cancel{justify-self:center;text-align:center;min-width:120px}
   & .group-entry .group-move.is-focused:disabled{opacity:1}
   & .matrix .fixture button:disabled{opacity:1}
-  & .matrix tbody tr:focus-within>th{background:#192c51}
+
   & .matrix .fixture button:enabled:active{transform:scale(.95)}
   @media(hover:hover){
-    & .matrix tbody tr:hover>th,& .matrix tbody tr:hover>:first-child{background:#192c51}
+
     & .matrix .fixture button:enabled:hover,& .bracket button:enabled:hover{box-shadow:inset 0 0 0 2px #80adff}
     & summary:hover{color:white}
     & .tick:enabled:hover i{border-color:white}
@@ -197,3 +197,23 @@
 .guardian-admin .fx .dispatch button:disabled{opacity:.55}
 .guardian-admin .fx .dispatch button:enabled svg{color:var(--orange)}
 .guardian-admin .fx .board-status span{color:#b9cfff}
+
+.guardian-admin .fx .advanced-fields fieldset:has(>.setting){display:block;width:100%;min-inline-size:0}
+.guardian-admin .fx .advanced-fields fieldset>.setting{width:100%;grid-template-columns:minmax(82px,30%) minmax(0,1fr)}
+.guardian-admin .fx .advanced-fields .setting button{width:100%;white-space:nowrap}
+.guardian-admin .fx .advanced-fields .setting button>span{display:inline;overflow:hidden;text-overflow:ellipsis}
+.guardian-admin :is(.fixture,.bracket) button[data-picked=true]:is(:enabled,:disabled){background:var(--orange);color:#090a10;box-shadow:inset 0 0 0 2px #ffd3ac}
+.guardian-admin .fx .roster-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.guardian-admin .fx .roster-row span{overflow-wrap:anywhere}
+.guardian-admin .fx .roster-row button:last-child,.guardian-admin .fx .erase-fixture{color:#ffa78e}
+.guardian-admin .fx .match-tools,.guardian-admin .fx .match-tools section{display:grid;gap:14px;min-width:0}
+.guardian-admin .fx .visit-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.guardian-admin .fx .visit-edit label{overflow-wrap:anywhere;align-content:end}
+.guardian-admin .fx .visit-edit input{font:700 22px var(--font-number);text-align:center}
+.guardian-admin .fx .visit-edit+div button[aria-pressed=true],.guardian-admin .fx .checks button[aria-pressed=true]{background:#2f6bff}
+.guardian-admin .fx .match-tools .orange,.guardian-admin .fx .match-tools button:last-child{justify-content:center}
+.guardian-admin .fx .task-status{font-size:14px;color:var(--orange)}
+.guardian-admin .fx .discard{justify-self:start}
+.guardian-admin .fx .matrix th small{color:var(--orange);display:block}
+.guardian-admin .fx .fx-head{flex-wrap:wrap}
+.guardian-admin .fx .fx-head .delete-round{box-shadow:none;border:0;background:none;font:inherit;text-transform:none}

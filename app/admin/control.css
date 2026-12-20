@@ -125,3 +125,21 @@
 
 .command aside nav .nav-page-link{gap:14px;padding-inline:13px}
 .command.folded aside nav .nav-page-link{padding:0;gap:0}
+
+.guardian-admin.command .setup input::placeholder{color:#8991aa;opacity:.7;font-weight:450}
+.guardian-admin.command .home-link{display:grid;place-items:center;color:var(--orange);border:1px solid var(--edge);width:44px;height:44px;flex:none;border-radius:50%;transition:background .2s,transform .15s}
+.guardian-admin.command .home-link:hover{background:#283158}
+.guardian-admin.command .home-link:active{transform:scale(.94)}
+.guardian-admin.command dialog.dock-menu,.guardian-admin.command dialog.panel-dialog{margin:auto;inset:0;border:1px solid #536182;background:#101427f7;box-shadow:0 18px 80px #0009;border-radius:20px;max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+.guardian-admin.command dialog.dock-menu>div{padding:18px;gap:10px}
+.guardian-admin.command dialog.dock-menu .line{padding:0 4px 12px;border-bottom:1px solid var(--line)}
+.guardian-admin.command dialog.dock-menu .line h2{margin:0;font:400 30px var(--font-title)}
+.guardian-admin.command dialog.dock-menu .more-links>:is(button,a){
+ display:grid;grid-template-columns:24px minmax(0,1fr) 20px;align-items:center;gap:14px;
+ width:100%;min-height:58px;padding:8px 12px;font:650 16px var(--font-body);text-align:left;
+ background:transparent;border:1px solid transparent;border-radius:12px;transition:background .2s,transform .15s;color:var(--white)
+}
+.guardian-admin.command dialog.dock-menu .more-links>:is(button,a)>svg:last-child{display:block;color:var(--orange);justify-self:end}
+.guardian-admin.command dialog.dock-menu .more-links>:is(button,a):is(:hover,:focus-visible,.selected){background:#1b294d;border-color:#3857a2}
+.guardian-admin.command dialog.dock-menu .more-links>:is(button,a):active{transform:scale(.97)}
+@media(max-width:385px){.guardian-admin.command header.line img{width:76px}.guardian-admin.command header.line :is(button,.home-link){width:40px;height:40px;min-width:0;padding:8px}}

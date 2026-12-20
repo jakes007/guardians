@@ -171,7 +171,7 @@ export default function PlayersDirectory({
             </div>
             {editing?.linked && editing.email.toLowerCase() !== form.email.trim().toLowerCase() && <p className="link-change-note">Changing this email will unlink the current account. The player will need to sign in again using the new registered email.</p>}
             {formError && <p className="player-form-error" role="alert">{formError}</p>}
-            <div className="modal-actions"><button type="button" onClick={() => setFormOpen(false)}>Cancel</button><button className="orange" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Register player'}</button></div>
+            <div className="modal-actions"><button type="button" onClick={() => setFormOpen(false)}>Cancel</button><button className="orange" disabled={saving}>{saving ? editing?'Saving…':'Registering…' : editing ? 'Save changes' : 'Register player'}</button></div>
           </form>
         </section>
       </div>}
@@ -184,7 +184,7 @@ export default function PlayersDirectory({
               ? `This will disconnect ${confirm.player.firstName} ${confirm.player.surname} from their account and revoke active sessions. Their player entry stays in the register. They can sign in again with ${confirm.player.email}.`
               : `This permanently removes ${confirm.player.firstName} ${confirm.player.surname} from the player register and removes their sign-in link. Existing match records are left unchanged and may continue to reference this player.`}
           </p>
-          <div className="modal-actions"><button onClick={() => setConfirm(null)}>Keep player</button><button className={confirm.type === 'delete' ? 'danger-button' : 'orange'} disabled={saving} onClick={() => void runConfirmedAction()}>{saving ? 'Working…' : confirm.type === 'unlink' ? 'Unlink account' : 'Delete player'}</button></div>
+          <div className="modal-actions"><button onClick={() => setConfirm(null)}>Keep player</button><button className={confirm.type === 'delete' ? 'danger-button' : 'orange'} disabled={saving} onClick={() => void runConfirmedAction()}>{saving ? confirm.type==='unlink'?'Unlinking…':'Deleting…' : confirm.type === 'unlink' ? 'Unlink account' : 'Delete player'}</button></div>
         </section>
       </div>}
     </div>

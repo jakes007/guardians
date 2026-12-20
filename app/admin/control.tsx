@@ -12,7 +12,7 @@ const pad=(n:number)=>String(n).padStart(2,'0');
 export function Control({refresh}:{refresh:()=>Promise<void>}){
   const [mode,open]=useState('');
   const dialog=useRef<HTMLDialogElement>(null);
-  const [name,setName]=useState('Practice night'),[date,setDate]=useState(''),[time,setTime]=useState('');
+  const [name,setName]=useState(''),[date,setDate]=useState(''),[time,setTime]=useState('');
   const [month,setMonth]=useState(new Date());
   const [format,choose]=useState(formats[0]);
   const [boards,setBoards]=useState([1,2,3]);
@@ -54,16 +54,16 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
     setBusy(true);say('');
     try{
       const id=await createFixtures(name,date+'T'+time,format,ids,boards);
-      if(!id)return say('Check the details and whether this event already exists.');
+      if(!id){setBusy(false);return say('Check the details and whether this event already exists.')}
       window.location.assign('/admin/fixtures/'+id);
-    }catch{say('Unable to save. Check Fixtures before retrying.')}finally{setBusy(false)}
+    }catch{setBusy(false);say('Unable to save. Check Fixtures before retrying.')}
   }
   const rows=entries.filter(e=>mode==='Bank transactions'||e.category===mode);
   return <div className="control-grid">
     <article className="glass setup">
       <img className="sentinel" alt="" src="/guardians/guardian-folded.webp"/>
       <h2>Create fixtures</h2>
-      <label>Event name<input maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>
+      <label>Event name<input placeholder="e.g. Practice night" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>
       <div className="pair">{['Date','Start time'].map((v,i)=><div key={v}>{v}<button onClick={()=>open(v)}>{i?<Clock3/>:<CalendarDays/>}{i?time||'Start time':date?date.split('-').reverse().join('/'):'Select date'}</button></div>)}</div>
       <div>Format<div className="formats">{formats.map((f,i)=>{
         const Icon=[Network,GitFork,Trophy][i];
@@ -72,7 +72,7 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
       <div>Players<button className="select-team" onClick={()=>open('Select players')}>{ids.length?<><Users/><span className="numeric-data">{ids.length}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
       <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board <span className="numeric-data">{b}</span></button>)}</div></div>
       {message&&<p role="status">{message}</p>}
-      <button className="orange" disabled={busy} onClick={saveFixtures}>Create fixtures <ArrowRight/></button>
+      <button className="orange" disabled={busy} onClick={saveFixtures}>{busy&&!mode?'Creating fixture…':'Create fixtures'} <ArrowRight/></button>
     </article>
     <article className="glass tools"><h2>Players<Users/></h2>
       <Link className="register" href="/admin/players?action=register"><Plus/>Register player</Link>
@@ -92,8 +92,11 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
           const value=y+'-'+pad(m+1)+'-'+pad(i+1);
           return <button key={i} style={{gridColumn:i?undefined:(new Date(y,m,1).getDay()+6)%7+1}} aria-pressed={date===value} onClick={()=>{setDate(value);open('')}}><span className="numeric-data">{i+1}</span></button>
         })}</div></>}
-      {mode==='Start time'&&<form noValidate onSubmit={e=>{e.preventDefault();const t=String(new FormData(e.currentTarget).get('time'));if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))return fail('Enter a time such as 19:30.');setTime(t);open('')}}><label>Time | 24 hours<input name="time" defaultValue={time} placeholder="19:30" maxLength={5}/></label><button className="orange">Set time</button></form>}
-      {busy&&!entry?<p>Loading…</p>:mode==='Select players'?<>
+      {mode==='Start time'&&<form noValidate onSubmit={e=>{e.preventDefault();const t=String(new FormData(e.currentTarget).get('time'));if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))return fail('Enter a time such as 19:30.');setTime(t);open('')}}><label>Time | 24 hours<input name="time" inputMode="numeric" onChange={e=>{
+        const digits=e.target.value.replace(/\D/g,'').slice(0,4);
+        e.target.value=digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits;
+      }} defaultValue={time} placeholder="19:30" maxLength={5}/></label><button className="orange">Set time</button></form>}
+      {busy&&!entry?<span role="status" aria-label="Loading" className="skeleton"/>:mode==='Select players'?<>
         {!players.length&&!error&&<Link href="/admin/players?action=register">Register first player →</Link>}
         {players.map(p=><button key={p.id} aria-pressed={ids.includes(p.id)} onClick={()=>select(ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}>{ids.includes(p.id)&&<Check/>}{p.firstName} {p.surname}</button>)}
         <button className="orange" onClick={()=>open('')}>Done | <span className="numeric-data">{ids.length}</span></button></>:entry?<form noValidate onSubmit={async e=>{

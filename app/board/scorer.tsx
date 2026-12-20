@@ -12,7 +12,8 @@ type Props={
 
 export function Scorer({version,game,match,round,names,board,send,busy,message,recovery}:Props){
   const [digits,input]=useState(''),[editing,edit]=useState<number|null>(null);
-  const [panel,show]=useState<'menu'|'stats'|'checkout'|''>('');
+  const [panel,show]=useState<'menu'|'swap'|'stats'|'checkout'|''>('');
+  const [pending,setPending]=useState('');
   const [error,warn]=useState('');
   const history=useRef<HTMLElement>(null),dialog=useRef<HTMLDialogElement>(null);
   const players=[names[match.a],names[match.b]];
@@ -24,7 +25,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const paths=routes(remaining,round.doubleIn&&remaining===round.game);
   const hint=Object.values(paths)[0];
   const result=winner>=0;
-  const title=result?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
+  const title=panel==='swap'?'Swap all scores':result?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
     panel==='checkout'?'Checkout':panel==='stats'?'Leg stats':'Match options';
 
   useEffect(()=>{
@@ -48,7 +49,8 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   useEffect(()=>{clear()},[version]);
   async function execute(command:Command){
     if(busy)return;
-    if(await send(command))clear();
+    setPending(command.type);
+    try{if(await send(command))clear()}finally{setPending('')}
   }
   function submit(value:number,darts=0){
     if(value===remaining&&!darts){
@@ -113,7 +115,9 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     <section className="players">
       {players.map((name,p)=><div key={p} className={'player'+(!result&&p===(game.starter+rows.length)%2?' active':'')}>
         <div className="name">{name}</div>
-        <div className={'score'+(left[p]>=1000?' long':'')}>{left[p]}</div>
+        <button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length}
+          aria-label={rows.length?players[p]+' remaining '+left[p]:'Start with '+players[p]}
+          onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button>
         <div className="avg">{score.averages[p].toFixed(2)} <small>avg</small></div>
         <div className="turn">To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></div>
       </div>)}
@@ -121,7 +125,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     </section>
     <section id="history" ref={history}>
       <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>
-      {!rows.length&&<button className="empty" disabled={busy} onClick={()=>execute({type:'switch'})}>{players[game.starter]} throws first | Change</button>}
+      {!rows.length&&<button className="empty" disabled={busy} onClick={()=>execute({type:'switch'})}>{pending==='switch'?'Changing starter…':players[game.starter]+' throws first | Change'}</button>}
       {rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{cell(0,i)}<span>{Math.max(row.count,rows[i+1]?.count||0)}</span>{cell(1,i)}</div>)}
     </section>
     <div className={'entry'+(editing!==null?' editing':'')}>
@@ -132,10 +136,10 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     </div>
     <section className="pad">{['1','2','3','4','5','6','7','8','9','Backspace','0','Enter'].map(k=>
       <button key={k} disabled={busy} className={'key'+(k==='Enter'?' enter':'')} aria-label={k} onClick={()=>key(k)}>
-        {k==='Backspace'?<Delete/>:k==='Enter'?<>Enter<CornerDownLeft/></>:k}
+        {k==='Backspace'?<Delete/>:k==='Enter'?<>{pending==='visit'?'Saving…':'Enter'}<CornerDownLeft/></>:k}
       </button>)}</section>
     <div className="foot">
-      <button disabled={busy||!rows.length} onClick={()=>editing===null?execute({type:'undo'}):clear()}><Undo2/>Undo</button><i/>
+      <button disabled={busy||!rows.length} onClick={()=>editing===null?execute({type:'undo'}):clear()}><Undo2/>{pending==='undo'?'Undoing…':'Undo'}</button><i/>
       <button disabled={busy} onClick={()=>submit(0)}><Ban/>Bust</button><i/>
       <button disabled={busy||!rows.length} onClick={()=>correct(rows.length-1)}><Pencil/>Edit visit</button>
     </div>
@@ -143,24 +147,39 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <h2 id="score-title">{title}</h2>
       {(panel||result)&&recovery}
       {message&&<p role="alert">{message}</p>}
-      {result?<>
+      {panel==='swap'?<>
+        <p>Exchange all visits, legs, averages and the first throw between {players[0]} and {players[1]}?</p>
+        <div className="choices"><button className="primary" disabled={busy} onClick={()=>execute({type:'swap'})}>{pending==='swap'?'Swapping…':'Confirm swap'}</button>
+        <button disabled={busy} onClick={()=>show('')}>Cancel</button></div>
+      </>:result?<>
         <p>{rows.at(-1)?.value} ×{game.checkout} | {score.darts[winner]} darts | Legs {legs.join(' : ')}</p>
         <div className="choices">
-          <button className="primary" disabled={busy} onClick={()=>execute({type:finished?'finish':'next'})}>{finished?'Save result':'Next leg'}</button>
-          <button disabled={busy} onClick={()=>execute({type:'undo'})}>Undo checkout</button>
+          <button className="primary" disabled={busy} onClick={()=>execute({type:finished?'finish':'next'})}>{pending==='finish'?'Saving…':pending==='next'?'Starting…':finished?'Save result':'Next leg'}</button>
+          <button disabled={busy} onClick={()=>execute({type:'undo'})}>{pending==='undo'?'Undoing…':'Undo checkout'}</button>
+          <button disabled={busy} onClick={()=>show('swap')}>Swap all scores</button>
         </div>
       </>:panel==='checkout'?<>
         <p>{players[player]} | {remaining} left. How many darts did you use?</p>
         <div className="choices">{[1,2,3].map(n=><button className="dart" disabled={busy||!paths[n]} key={n} onClick={()=>submit(remaining,n)}>{n} {n===1?'dart':'darts'}</button>)}
         <button className="cancel" disabled={busy} onClick={()=>show('')}>Cancel</button></div>
       </>:panel==='stats'?<>
-        {players.map((name,p)=><p key={p}>{name} | {score.darts[p]} darts | {rows.filter(row=>row.player===p&&row.value>=100).length} visits of 100+</p>)}
+        <div className="leg-stats">
+          <div><strong>{players[0]}</strong><span/><strong>{players[1]}</strong></div>
+          {['Remaining','Darts','Average','Highest visit','100+','140+','180s'].map((label,i)=>{
+            const values=players.map((_,p)=>{
+              const hits=rows.filter(row=>row.player===p).map(row=>row.value);
+              return [left[p],score.darts[p],score.darts[p]?((round.game-left[p])*3/score.darts[p]).toFixed(2):'0.00',Math.max(0,...hits),...[100,140,180].map(n=>hits.filter(v=>v>=n).length)][i];
+            });
+            return <div key={label}><b>{values[0]}</b><span>{label}</span><b>{values[1]}</b></div>
+          })}
+        </div>
         <div className="choices"><button onClick={()=>show('')}>Close</button></div>
       </>:<>
         <p>{players.join(' vs ')}<br/>{round.game} | {round.doubleIn?'Double in & out':'Double out'} | {match.label}</p>
         <div className="choices">
-          {!rows.length&&<button disabled={busy} onClick={()=>execute({type:'switch'})}>Let {players[1-game.starter]} throw first</button>}
-          <button disabled={busy} onClick={()=>execute({type:'exit'})}>{rows.length||legs.some(Boolean)?'Pause and return to fixtures':'Exit and release match'}</button>
+          {!rows.length&&<button disabled={busy} onClick={()=>execute({type:'switch'})}>{pending==='switch'?'Changing starter…':'Let '+players[1-game.starter]+' throw first'}</button>}
+          {(rows.length>0||legs.some(Boolean))&&<button disabled={busy} onClick={()=>show('swap')}>Swap all scores</button>}
+          <button disabled={busy} onClick={()=>execute({type:'exit'})}>{pending==='exit'?'Leaving…':rows.length||legs.some(Boolean)?'Pause and return to fixtures':'Exit and release match'}</button>
           <button className="primary" onClick={()=>show('')}>Resume</button>
         </div>
       </>}

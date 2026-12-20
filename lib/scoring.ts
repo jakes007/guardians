@@ -10,7 +10,7 @@ export type Game = {
 };
 export type Command =
   | {type:'visit'; index:number; value:number; darts:number}
-  | {type:'undo'|'switch'|'next'|'finish'|'exit'};
+  | {type:'undo'|'swap'|'switch'|'next'|'finish'|'exit'};
 
 export function newGame():Game {
   return {starter:0,visits:[],checkout:0,legs:[0,0],points:[0,0],darts:[0,0]};
@@ -84,6 +84,12 @@ export function tally(game:Game,r:Round,m:Match){
 export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
   const next={...game,visits:game.visits.slice()};
   switch(command.type){
+    case 'swap':
+      next.starter=1-game.starter;
+      next.legs=game.legs.slice().reverse();
+      next.points=game.points.slice().reverse();
+      next.darts=game.darts.slice().reverse();
+      break;
     case 'switch':
       if(game.visits.length)throw Error('Undo visits before changing the starter.');
       next.starter=1-game.starter;
@@ -110,4 +116,29 @@ export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
   }
   tally(next,r,m);
   return next;
+}
+
+export type Leg=Pick<Game,'starter'|'visits'|'checkout'>;
+export function fromVisits(legs:Leg[],round:Round,match:Match){
+  let game=newGame();
+  for(const [index,leg] of legs.entries()){
+    if(index)game=applyCommand(game,{type:'next'},round,match);
+    if(![0,1].includes(leg.starter)||!Array.isArray(leg.visits)||![0,1,2,3].includes(leg.checkout))throw Error('Invalid leg');
+    game={...game,starter:leg.starter,visits:leg.visits,checkout:leg.checkout};
+    const score=tally(game,round,match);
+    if(score.finished&&index<legs.length-1)throw Error('Too many legs');
+  }
+  return {game,score:tally(game,round,match)};
+}
+export function replayVisits(entries:(Command&{version:number;at:number})[],round:Round,match:Match){
+  let game=newGame();
+  const legs:Leg[]=[];
+  const leg=()=>({starter:game.starter,visits:game.visits,checkout:game.checkout});
+  for(const cmd of entries.sort((a,b)=>a.at-b.at||a.version-b.version)){
+    if(cmd.type==='finish')continue;
+    if(cmd.type==='swap')for(const prior of legs)prior.starter=1-prior.starter;
+    if(cmd.type==='next')legs.push(leg());
+    game=applyCommand(game,cmd,round,match);
+  }
+  return [...legs,leg()];
 }

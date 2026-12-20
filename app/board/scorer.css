@@ -299,3 +299,17 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
    background-position:right 4% top 1dvh;
  }
 }
+
+.club-scorer .player button.score{display:block;width:100%;text-align:inherit;opacity:1;color:inherit;cursor:pointer}
+.club-scorer .player button.score:disabled{cursor:default}
+.club-scorer .player button.score:enabled:active{transform:scale(.96)}
+.club-scorer dialog:has(.leg-stats){width:min(94vw,560px);background:#101224eF;backdrop-filter:blur(22px);padding:clamp(14px,4vw,28px)}
+.leg-stats{margin:18px 0}
+.leg-stats>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.leg-stats strong{overflow-wrap:anywhere;color:#f4f5f8;font-size:clamp(15px,3.8vw,20px)}
+.leg-stats>div:first-child{background:#19284d;border-radius:12px;padding-inline:8px}
+.leg-stats b{font:750 clamp(19px,5vw,28px) var(--font-number)}
+.leg-stats>div:nth-child(4) b{color:var(--orange)}
+.leg-stats span{color:#bfc9df;font-size:14px;min-width:82px}
+
+.club-scorer .player button.score:enabled::after{content:'';position:absolute;inset:0;z-index:2}

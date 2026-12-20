@@ -25,6 +25,10 @@ const navigation = Object.keys(pages) as Page[];
 
 function numericText(text:string){return text.split(/(\d+(?:[.,]\d+)?)/g).map((part,index)=>/^\d/.test(part)?<span className="numeric-data" key={index}>{part}</span>:part)}
 
+function SignOutForm(){
+  const [pending,setPending]=useState(false);
+  return <form action={logout} onSubmit={()=>setPending(true)}><button aria-label="Sign out" disabled={pending}><LogOut/><span>{pending?'Signing out…':'Sign out'}</span></button></form>
+}
 export default function Dashboard({name,children,eventName,fixtures=false}:{fixtures?:boolean;name:string;eventName?:string;children?:React.ReactNode}) {
   const [fold,setFold]=useState(false);
   useEffect(()=>{try{setFold(sessionStorage.getItem('clubRail')==='closed')}catch{}},[]);
@@ -37,7 +41,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
   const modal=useRef<HTMLDialogElement>(null);
   const latest=useRef(0);
   const club:Club=data?.summary || {};
-  const empty=data?'No data available':'Loading…';
+  const empty=data?'No data available':<span className="skeleton" role="status" aria-label="Loading"/>;
   async function refresh(){
     const request=++latest.current;
     try {
@@ -114,7 +118,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
     return ()=>{active=false;clearInterval(timer)};
   },[panel]);
   const boards=boardError?<p role="alert">Unable to refresh boards. Retrying…</p>:
-    !liveEvents?<p>Loading boards…</p>:!liveEvents.length?<p>No live fixtures.</p>:
+    !liveEvents?<span className="skeleton" role="status" aria-label="Loading boards"/>:!liveEvents.length?<p>No live fixtures.</p>:
     liveEvents.map(event=><section key={event.id} className="live-event">
       <Link className="nav-page-link" href={'/admin/fixtures/'+event.id} onClick={()=>setPanel('')}>
         {event.name}<ArrowRight/>
@@ -130,7 +134,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
     <tbody>{club.rankings.map((r,i)=><tr key={i}><td className="numeric-data">{i+1}</td><td>{r.name}</td><td className="numeric-data">{r.matches}</td><td className="numeric-data">{r.average}</td><td className="numeric-data">{r.points}</td></tr>)}</tbody></table>:<p className="empty">{empty}</p>;
   const next=club.fixtures?.length?club.fixtures.map((item,i)=><p className="line" key={i}><CalendarDays/>{numericText(item.time)}<strong>{item.players}</strong></p>):<p className="empty">{data?'No upcoming fixtures':empty}</p>;
   const newEvent=<Link className="orange new-link" href="/admin" onClick={()=>setPanel('')}><Plus/>Create fixtures</Link>;
-  const signOut=<form action={logout}><button aria-label="Sign out"><LogOut/><span>Sign out</span></button></form>;
+  const signOut=<SignOutForm/>;
   return <div className={'guardian-admin command'+(fold?' folded':'')} onPointerLeave={clearLight} onPointerCancel={clearLight} onPointerMove={e=>{
     if(e.pointerType==='touch')return clearLight();
     const target=(e.target as Element).closest<HTMLElement>('button,a,.glass,.player-surface,summary');
@@ -153,6 +157,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
         <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<><Link href="/admin/fixtures">Fixtures</Link>{eventName&&' | '+eventName}</>:children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         <button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>
+        <Link className="home-link" href="/home" aria-label="Home"><House/></Link>
         <button aria-label="Notifications" onClick={()=>setPanel('Notifications')}><Bell/></button>
         <button aria-label="Account menu" onClick={()=>setPanel('Account')}><CircleUserRound/></button>
       </header>
@@ -163,7 +168,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
       </>}
     </main>
     <nav className="dock">{navigation.slice(0,3).map(nav)}<button onClick={()=>setPanel('More')}><Menu/>More</button></nav>
-    <dialog ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
+    <dialog className={panel==='More'?'dock-menu':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
       {panel==='More'&&<div className="more-links">{navigation.slice(3).map(page=>nav(page))}</div>}
       {panel==='Search'&&<><input aria-label="Search" placeholder="Search pages and events" autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
@@ -188,7 +193,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
         <label>New password<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label>
         <label>Confirm new password<input name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label>
         {passwordError&&<p role="alert">{passwordError}</p>}
-        <button disabled={saving}>Change password</button>
+        <button disabled={saving}>{saving?'Changing password…':'Change password'}</button>
       </form></>}{signOut}</>}
       {panel==='Calendar'&&<>{newEvent}{data?.events.length?data.events.map(e=><div key={e.id}><strong>{e.name}</strong><p>{numericText(e.start.replace('T',' '))} | {e.status}</p><small>{e.format}</small><Link className="nav-page-link" href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>Open fixtures <ChevronRight/></Link></div>):<p>{data?'No events scheduled':empty}</p>}{panel==='Calendar'&&next}</>}
 

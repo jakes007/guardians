@@ -22,7 +22,7 @@ export async function isAdmin(uid: string) {
   return role.get('active') === true;
 }
 
-export async function requireAdmin() {
+export async function currentAdmin() {
   const [session, grant] = ((await cookies()).get(cookieName)?.value || '').split('~');
   if (session && grant) {
     try {
@@ -33,10 +33,13 @@ export async function requireAdmin() {
       // Verification and database failures both deny access.
     }
   }
-  redirect('/auth?mode=signin');
+  return null;
+}
+export async function requireAdmin(){
+  return await currentAdmin() ?? redirect('/auth?mode=signin');
 }
 
-export async function requirePlayer() {
+export async function currentPlayer() {
   const session = (await cookies()).get(memberCookieName)?.value;
   if (session) {
     try {
@@ -55,5 +58,8 @@ export async function requirePlayer() {
       // Revoked, unlinked, malformed, or unavailable sessions all fail closed.
     }
   }
-  redirect('/auth?error=unregistered');
+  return null;
+}
+export async function requirePlayer(){
+  return await currentPlayer() ?? redirect('/auth?error=unregistered');
 }

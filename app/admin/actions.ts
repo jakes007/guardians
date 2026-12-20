@@ -84,8 +84,8 @@ export async function createMemberAccount(data: FormData) {
   }
 }
 
-export async function logout() {
-  if (!await sameOrigin()) return;
+export async function endSession() {
+  if (!await sameOrigin()) return false;
   const jar = await cookies();
   const [session, grant] = (jar.get(cookieName)?.value || '').split('~');
   if (session && grant) {
@@ -96,7 +96,12 @@ export async function logout() {
     }).catch(() => undefined);
   }
   jar.set(cookieName,'',{...secureCookie,maxAge:0});
-  redirect('/auth?mode=signin');
+  jar.set(memberCookieName,'',{...secureCookie,maxAge:0});
+  return true;
+}
+
+export async function logout(){
+  if(await endSession())redirect('/auth?mode=signin');
 }
 
 export async function createEvent(data: FormData) {

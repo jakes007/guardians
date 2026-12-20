@@ -865,3 +865,26 @@ h1 {
     animation: knight-drift-reduced 36s ease-in-out infinite alternate;
   }
 }
+
+.loading-page{padding:5vw;display:grid;gap:22px}
+.skeleton{display:block;width:100%;height:92px;border-radius:14px;background:#1b2034;animation:club-pulse 1.45s ease-in-out infinite alternate}
+.loading-page .skeleton:first-child{height:52px;width:45%}
+.loading-page .skeleton:last-child{height:38dvh}
+.loading-ring{display:inline-block;width:20px;height:20px;border:2px solid #ffffff52;border-top-color:currentColor;border-radius:50%;animation:club-spin .8s linear infinite}
+@keyframes club-spin{to{transform:rotate(360deg)}}
+@keyframes club-pulse{to{opacity:.44}}
+@keyframes club-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ body>:is(main,div:not([hidden])),.guardian-admin main>.fx,.fixture-list,.board-lobby>section,.club-scorer,dialog[open]{animation:club-in .32s ease-out}
+ button:active,a:active{transition:transform .15s ease-out}
+}
+@media(prefers-reduced-motion:reduce){.skeleton,.loading-ring{animation:none}}
+button[aria-busy=true]{cursor:progress}
+.exit-confirm{margin:auto;width:min(420px,92vw);padding:26px;color:var(--white);background:#101225f5;border:1px solid #526080;border-radius:20px;text-align:center;box-shadow:0 20px 70px #0009}
+.exit-confirm::backdrop{background:#05060cbb;backdrop-filter:blur(10px)}
+.exit-confirm svg{color:var(--orange)}
+.exit-confirm h2{font:400 36px var(--font-title);text-transform:uppercase;margin:10px 0}
+.exit-confirm p{font:500 16px/1.5 var(--font-body);color:#bfc9df;margin:12px 0}
+.exit-confirm button{width:100%;font-weight:700;min-height:48px;border-radius:12px;background:none;border:none;color:inherit;cursor:pointer}
+.exit-confirm button:first-of-type{background:var(--orange);color:var(--midnight)}
+.exit-confirm button:active{transform:scale(.97)}

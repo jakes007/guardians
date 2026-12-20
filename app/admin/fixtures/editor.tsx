@@ -1,8 +1,9 @@
 'use client';
 import {useEffect,useState,useRef,type ReactNode} from 'react';
 import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
-import {kinds,makeRound,stageNames,groups,schedule,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
-import {loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
+import {preservePairs,kinds,makeRound,stageNames,groups,groupMatches,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
+import {MatchTools} from './match-tools';
+import {removeFixture,showPassword,loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
 import {openMatch} from '../../board/actions';
 import {tally} from '@/lib/scoring';
 import {Tables,Score,blank} from './table';
@@ -20,6 +21,12 @@ function Toggle({label,on,change}:{label:ReactNode;on:boolean;change:()=>void}){
 export default function Editor({id,initial}:{id:string;initial:Data}){
   const [data,setData]=useState(initial),[p,set]=useState(initial.plan),[ids,roster]=useState(initial.ids);
   const [i,tab]=useState(Math.max(initial.active,0)),[modal,show]=useState(''),[password,pass]=useState(''),[visible,see]=useState(false);
+  const [task,setTask]=useState(''),[revealed,reveal]=useState(''),[group,chooseGroup]=useState(0);
+  useEffect(()=>{
+    if(!visible)return;
+    const timer=setTimeout(()=>{see(false);reveal('')},30000);
+    return ()=>clearTimeout(timer);
+  },[visible]);
   const [busy,wait]=useState(false),[notice,say]=useState(''),[guest,input]=useState(''),[match,pick]=useState<Match>();
   const [dispatchError,setDispatchError]=useState('');
   const [options,menu]=useState<{values:string[];choose:(v:string)=>void;current:string}>();
@@ -38,10 +45,10 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     return()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',escape)};
   },[]);
   const dialog=useRef<HTMLDialogElement>(null);
-  const r=p.rounds[i],live=data.active===i,locked=!!data.history[i]||data.active>=0,ko=r.kind!=='Round robin',s=corrections?{...data.history[i],results:corrections}:data.history[i]||blank;
+  const r=p.rounds[i],live=data.active===i,locked=!!data.history[i]&&!live,ko=r.kind!=='Round robin',s=corrections?{...data.history[i],results:corrections}:data.history[i]||blank;
   const canRemoveRound=data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length>1&&!Object.keys(data.history).some(k=>+k>=i);
   const names={...data.names,...p.guests},all=[...ids,...Object.keys(p.guests)];
-  const dirty=data.active<0&&(!!corrections||!!seats||p!==data.plan||password!=='');
+  const dirty=!!corrections||!!seats||p!==data.plan||password!=='';
   useEffect(()=>{const el=dialog.current;if(!el)return;if(modal&&!el.open)el.showModal();else if(!modal&&el.open)el.close()},[modal]);
   useEffect(()=>{
     const selected=dialog.current?.querySelector<HTMLButtonElement>('.setting-options [aria-pressed=true]');
@@ -55,18 +62,24 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);
   },[dirty,busy]);
   useEffect(()=>{
-    if(data.active<0)return;
+    if(data.active<0||dirty||busy)return;
     let valid=true;
-    const t=setInterval(async()=>{if(!document.hidden&&(!document.querySelector('dialog[open]')||modal==='Match')){const next=await loadEditor(id).catch(()=>null);if(valid&&next){setData(next);set(next.plan)}}},5000);
+    const t=setInterval(async()=>{if(!document.hidden&&(!document.querySelector('dialog[open]')||modal==='Match')){const next=await loadEditor(id).catch(()=>null);if(valid&&next){setData(next);set(next.plan);roster(next.ids);tab(old=>Math.min(old,next.plan.rounds.length-1))}}},5000);
     return()=>{valid=false;clearInterval(t)};
-  },[data.active,data.revision,id,modal]);
+  },[data.active,data.revision,id,modal,dirty,busy]);
   function update(change:Partial<Round>){
     const next={...r,...change};
+    if(change.groups!==undefined&&!change.sizes||change.kind){delete next.sizes}
+    if(change.kind)delete next.disabled;
+    if(change.order)next.disabled=(next.disabled||[]).filter(v=>next.order.includes(v));
     if(next.count<4)next.third=false;
     if(change.count!==undefined&&change.count!==r.count||change.kind||change.third!==undefined){
       next.stages=stageNames(next.kind,Math.max(2,next.count),next.third).map((name,j)=>({...next.stages[j],name:change.third!==undefined&&!change.kind?next.stages[j]?.name||name:name,legs:next.stages[j]?.legs||next.legs,best:next.stages[j]?.best??next.best}));
     }
-    set({...p,rounds:p.rounds.map((v,j)=>i===j?next:v)});say('');
+    const original=data.plan.rounds[i];
+    const preview=live&&original.kind==='Round robin'&&next.kind==='Round robin'
+      ?preservePairs(original,next,s.results):next;
+    set({...p,rounds:p.rounds.map((v,j)=>i===j?preview:v)});say('');
   }
   function select(label:string,current:string,values:string[],choose:(v:string)=>void){
     return <div className="setting"><span>{label}</span><button onClick={()=>{menu({values,current,choose});show(label)}}><span>{numericText(current)}</span><ChevronDown/></button></div>
@@ -80,7 +93,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     if(value==='Rank bands'){
       const prev=p.rounds[i-1],results=data.history[i-1]?.results;
       if(!prev||prev.kind!=='Round robin'||!results||!Object.keys(results).length){say('Complete a round robin first to use rankings.');return}
-      const ranked=groups(prev).flatMap((a,g)=>standings(prev,a,schedule(a,g),results)).sort((a,b)=>a.rank-b.rank||b.points-a.points).map(v=>v.id);
+      const ranked=groups(prev).flatMap((a,g)=>standings(prev,a,groupMatches(prev,a,g,results),results)).sort((a,b)=>a.rank-b.rank||b.points-a.points).map(v=>v.id);
       order=[...ranked.filter(v=>order.includes(v)),...order.filter(v=>!ranked.includes(v))];
     }
     update({order,placement:value});
@@ -114,12 +127,19 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       })}
     </div>
   }
+  function resizeGroup(g:number,players:string[]){
+    const buckets=groups(r);
+    buckets[g]=players;
+    const nonempty=buckets.filter(a=>a.length),order=nonempty.flat();
+    if(order.length<2){say('Keep at least two players.');show('');return}
+    update({order,groups:nonempty.length,sizes:nonempty.map(a=>a.length),count:order.length,placement:'Manual'});
+  }
   function addGuest(){
     const list=guest.split('\n').map(v=>v.trim()).filter(Boolean);
     if(!list.length||list.some(v=>v.length>80)||all.length+list.length>64){say("Use names up to 80 characters and up to 64 players.");show("");return}
     const guests={...p.guests},order=r.order.slice();
     for(const name of list){const key='guest-'+crypto.randomUUID();guests[key]=name;order.push(key)}
-    changeOrder(order);set(old=>({...old,guests}));input('');show('');
+    if(ko)changeOrder(order);else resizeGroup(group,[...groups(r)[group],...order.slice(r.order.length)]);set(old=>({...old,guests}));input('');show('');
   }
   function assignSeat(player:string){
     const order=(seats||r.order).slice();
@@ -136,60 +156,104 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   }
   async function revise(remove=false){
     if(!remove&&!corrections)return;
-    wait(true);say('');show('');
+    setTask(remove?'Deleting…':'Saving…');wait(true);say('');show('');
+    let confirmed=false;
     try{
       const error=await reviseCompleted(id,data.revision,i,remove?'delete':{round:r,results:corrections!});
       if(error){say(error);return}
+      confirmed=true;
+    }catch{
+      // A lost response must never cause a second round to be deleted.
+    }
+    try{
       const next=await loadEditor(id);
       if(!next)throw Error();
-      setData(next);set(next.plan);tab(Math.min(i,next.plan.rounds.length-1));correct(undefined);
-      say(remove?'Round deleted':'Changes saved');
-    }catch{say('Could not confirm changes. Reload to check the event.')}finally{wait(false)}
+      if(!confirmed&&next.revision===data.revision){
+        say(remove?'Round still present. Try deleting again.':'Changes were not saved. Try again.');
+        return;
+      }
+      setData(next);set(next.plan);roster(next.ids);tab(Math.min(i,next.plan.rounds.length-1));correct(undefined);
+      say(confirmed?(remove?'Round deleted':'Changes saved'):'Fixture refreshed. Check the updated rounds.');
+    }catch{
+      say(confirmed?'Saved. Reconnecting to the fixture…':'Unable to reach the fixture. Check your connection.');
+      if(confirmed){correct(undefined);set(data.plan);setTimeout(()=>location.reload(),400)}
+    }finally{wait(false)}
   }
   async function save(start=-1){
-    wait(true);say('');
+    setTask(start<0?'Saving…':'Starting…');wait(true);say('');
     try{
       const error=await saveEditor(id,data.revision,p,ids,password,start);
       if(error){say(error);return}
-      pass('');const next=await loadEditor(id);
-      if(next){setData(next);set(next.plan);say(start<0?'Draft saved':'Round live')}
+      pass('');see(false);reveal('');const next=await loadEditor(id);
+      if(next){setData(next);set(next.plan);say(start<0?'Changes saved':'Round live')}
     }catch{say('Could not confirm save. Reload to check the event.')}finally{wait(false)}
   }
   async function sendToBoard(board:number){
     if(!match||busy)return;
-    wait(true);
+    setTask('Sending to Board '+board);wait(true);
     try{
       const sent=await openMatch(id,i,match.key,data.revision,board);
       const latest=await loadEditor(id);
-      if(latest)setData(latest);
+      if(latest){setData(latest);set(latest.plan);roster(latest.ids)}
       if(sent){show('');say('Match sent to Board '+board)}
       else setDispatchError('Check that the tablet is connected and both players are free.');
     }catch{setDispatchError('Could not confirm assignment. Check the board before retrying.')}
     finally{wait(false)}
   }
+  async function reloadMatch(){
+    const next=await loadEditor(id);
+    if(!next)throw Error();
+    setData(next);set(next.plan);roster(next.ids);show('');say('Match updated');
+  }
+  async function revealPassword(){
+    if(visible){see(false);reveal('');return}
+    if(!password&&data.locked){
+      if(!data.recoverable){say('This older password cannot be displayed. Enter a replacement and save.');return}
+      wait(true);setTask('Opening…');
+      try{
+        const value=await showPassword(id);
+        if(!value)throw Error();
+        reveal(value);
+      }catch{say('Could not reveal password. Try again.');return}finally{wait(false)}
+    }
+    see(true);
+  }
+  async function erase(){
+    wait(true);setTask('Deleting…');
+    try{
+      if(await removeFixture(id,data.revision)){window.location.replace('/admin/fixtures');return}
+    }catch{}
+    wait(false);setDispatchError('Could not finish deletion. Refresh and retry.');
+  }
   const claim=match?s.claims[match.key]:undefined;
   const occupied=new Set(Object.values(s.claims).map(c=>c.board));
   const boardPath='/board/'+id;
   return <div ref={area} className={full?"fx expanded":"fx"}>
-    <div className="fx-head"><h1>{p.name}</h1><button aria-label="Edit event" disabled={data.active>=0||!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button>
-      {corrections?<><button disabled={busy} onClick={()=>{set(data.plan);correct(undefined);say('')}}>Cancel</button><button className="orange" disabled={busy} onClick={()=>revise()}>Save changes</button></>:
-      data.active<0&&locked&&!dirty?<><button disabled={busy} onClick={()=>{correct(s.results);say('Select a result to correct it, then save changes.')}}>Edit round</button><button className="delete-round" disabled={busy} onClick={()=>show('Delete round')}>Delete round</button></>:
-      data.active<0?<><button disabled={busy||!!seats} onClick={()=>save()}>Save draft</button><button className="orange" disabled={busy||locked||!!seats} onClick={()=>save(i)}>{locked?'Completed':'Start round'}<ArrowRight/></button></>:<button className="orange" disabled={busy} onClick={async()=>{
+    <div className="fx-head"><h1>{p.name}</h1><button aria-label="Edit event" disabled={!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button>
+      {busy&&<span className="task-status" role="status">{task}</span>}
+      {corrections?<><button disabled={busy} onClick={()=>{set(data.plan);correct(undefined);say('')}}>Cancel</button><button className="orange" disabled={busy} onClick={()=>revise()}>{busy?'Saving…':'Save changes'}</button></>:
+      data.active<0&&locked&&!dirty?<><button disabled={busy} onClick={()=>{correct(s.results);say('Select a result to correct it, then save changes.')}}>Edit round</button><button className="delete-round" disabled={busy} onClick={()=>show('Delete round')}>{busy&&task==='Deleting…'?task:'Delete round'}</button></>:
+      data.active<0?<><button disabled={busy||!!seats} onClick={()=>save()}>{busy&&task==='Saving…'?task:locked?'Save changes':'Save draft'}</button><button className="orange" disabled={busy||locked||!!seats} onClick={()=>save(i)}>{locked?'Completed':busy&&task==='Starting…'?task:'Start round'}<ArrowRight/></button></>:<>{dirty&&<button disabled={busy||!!seats} onClick={()=>save()}>{busy?'Saving…':'Save changes'}</button>}<button className="orange" disabled={busy||dirty} onClick={async()=>{
         if(!live){tab(data.active);return}
-        wait(true);try{if(await finishRound(id,i)){const next=await loadEditor(id);if(next){setData(next);set(next.plan);say('Round complete')}}else say('Record every result and advance all manual winners first.')}catch{say('Could not finish round.')}finally{wait(false)}
-      }}>{live?'Finish round':'View live round'}</button>}
+        setTask('Finishing…');wait(true);try{if(await finishRound(id,i)){const next=await loadEditor(id);if(next){setData(next);set(next.plan);say('Round complete')}}else say('Record every result and advance all manual winners first.')}catch{say('Could not finish round.')}finally{wait(false)}
+      }}>{live?busy&&task==='Finishing…'?task:'Finish round':'View live round'}</button></>}
     </div>
     <nav className="round-tabs">{p.rounds.map((round,j)=><button disabled={!!corrections||!!seats||busy} key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?<>Round <span className="numeric-data">{j+1}</span></>:round.kind}{data.history[j]&&<Check/>}</button>)}
-      {data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}{canRemoveRound&&<button onClick={()=>show('Remove round')}><Trash2/>Delete round</button>}</nav>
+      {!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}{canRemoveRound&&<button onClick={()=>show('Remove round')}><Trash2/>Delete round</button>}</nav>
+    {dirty&&!corrections&&!seats&&!busy&&<button className="discard" onClick={()=>{set(data.plan);roster(data.ids);tab(Math.min(i,data.plan.rounds.length-1));pass('');reveal('');see(false);say('')}}>Discard changes</button>}
     {notice&&<p role="status">{notice}</p>}
     <div className="workspace">
       <article className="glass draws">
-        <div className="line"><h2>{r.kind}</h2><button disabled={locked||!!seats} onClick={()=>show(ko?'Edit groups':'Guests')}>{ko?<><Users/>Edit seeds</>:<><Plus/>Guests</>}</button><button aria-label="Shuffle players" disabled={locked||!!seats} onClick={()=>placement('Shuffle')}><Shuffle/></button><button className="expand" aria-label={full?'Exit full screen':'Full screen bracket'} onClick={async()=>{
+        <div className="line"><h2>{r.kind}</h2><button disabled={locked||!!seats} onClick={()=>{chooseGroup(0);show(ko?'Edit groups':'Players and guests')}}>{ko?<><Users/>Edit seeds</>:<><Users/>Players</>}</button><button aria-label="Shuffle players" disabled={locked||!!seats} onClick={()=>placement('Shuffle')}><Shuffle/></button><button className="expand" aria-label={full?'Exit full screen':'Full screen bracket'} onClick={async()=>{
           if(full){expand(false);if(document.fullscreenElement)await document.exitFullscreen()}
           else{expand(true);try{await area.current?.requestFullscreen()}catch{/* Keep viewport mode on iOS. */}}
         }}>{full?<Minimize/>:<Maximize/>}</button></div>
         {seats&&<div className="seat-warning" role="alert">Choose a different player for one of the highlighted places.<button onClick={()=>setSeats(undefined)}>Undo</button></div>}
-        {r.order.length<2?<p>Add at least two players.</p>:<Tables r={r} names={names} s={s} seats={seats} duplicates={duplicates} choosePlayer={!locked&&!busy?j=>{setSlot(j);show('Choose player')}:undefined} pick={live||corrections?m=>{pick(m);setDispatchError('');show(live&&!s.results[m.key]?'Match':'Match result')}:undefined}/>}
+        {r.order.length<2?<p>Add at least two players.</p>:<Tables r={r} names={names} s={s} seats={seats} duplicates={duplicates} choosePlayer={!locked&&!busy?j=>{setSlot(j);show('Choose player')}:undefined} pick={data.history[i]&&!busy?m=>{
+          if(dirty&&!corrections){say('Save your changes before opening a match.');return}
+          pick(m);setDispatchError('');
+          show(corrections?'Match result':s.results[m.key]?'Manage game':'Match');
+        }:undefined}/>}
         <fieldset disabled={(locked&&!corrections)||!!seats||busy} className="checks">{toggle('Show match order','showOrder')}{toggle('Show averages','averages')}</fieldset>
       </article>
       <div className="rules">
@@ -202,12 +266,12 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
             update({legs,best,stages:r.stages.map(st=>({...st,legs,best}))})
           })}
           <fieldset disabled={!!corrections}>{ko?select('Players',String(r.count),numbers(r.order.length,2),v=>update({count:+v,third:r.third&&+v>=4})):
-            select('Groups',r.groups+' × '+Math.ceil(r.order.length/r.groups)+' players',numbers(Math.floor(r.order.length/2)).map(n=>n+' × '+Math.ceil(r.order.length/+n)+' players'),v=>update({groups:parseInt(v)}))}
+            select('Groups',r.sizes&&new Set(r.sizes).size>1?r.groups+' groups':r.groups+' × '+Math.ceil(r.order.length/r.groups)+' players',numbers(Math.floor(r.order.length/2)).map(n=>n+' × '+Math.ceil(r.order.length/+n)+' players'),v=>update({groups:parseInt(v)}))}
           {select('Placement',r.placement,['Manual','Shuffle',...(i?['Rank bands']:[])],placement)}</fieldset>
           <label className="league-switch">Include in league stats<input type="checkbox" role="switch" checked={r.stats} onChange={e=>update({stats:e.target.checked})}/></label>
           <details className="advanced-settings"><summary>Advanced settings <ChevronDown/></summary><div className="advanced-fields">
             <fieldset disabled={!!corrections}>{select('Format',r.kind,kinds,v=>update({kind:v as Kind,third:false,draw:false,count:r.order.length}))}</fieldset>
-            {!ko?<><fieldset disabled={!!corrections}>{select('Group size',String(Math.ceil(r.order.length/r.groups)),numbers(r.order.length,2),v=>update({groups:Math.min(Math.floor(r.order.length/2),Math.ceil(r.order.length/+v))}))}</fieldset>
+            {!ko?<><fieldset disabled={!!corrections}>{select('Group size',r.sizes&&new Set(r.sizes).size>1?Math.min(...r.sizes)+' to '+Math.max(...r.sizes):String(Math.ceil(r.order.length/r.groups)),numbers(r.order.length,2),v=>update({groups:Math.min(Math.floor(r.order.length/2),Math.ceil(r.order.length/+v))}))}</fieldset>
               {toggle('Enable draw','draw')}{toggle('Match points','points')}
               {r.points&&(['win','tie','loss'] as const).map((key,j)=><label key={key}>{['Win','Draw','Loss'][j]}<input inputMode="numeric" value={r[key]} onChange={e=>update({[key]:Number(e.target.value)||0})}/></label>)}</>:
               <><fieldset disabled={!!corrections}>{toggle('Auto advance winners','auto')}{r.kind==='Knockout'&&r.count>=4&&toggle('Third place match','third')}</fieldset>
@@ -218,8 +282,12 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
           </fieldset>
         </article>
         <article className="glass"><h2><LockKeyhole/>Board access</h2>
-          <fieldset disabled={data.active>=0||!!corrections||busy}><div className="checks">{[1,2,3].map(b=><Toggle key={b} label={'Board '+b} on={p.boards.includes(b)} change={()=>set({...p,boards:p.boards.includes(b)?p.boards.filter(v=>v!==b):[...p.boards,b].sort()})}/>)}</div>
-          <div className="pass"><LockKeyhole/><span>Event password</span><input aria-label="Event password" type={visible?'text':'password'} autoComplete="new-password" value={password} placeholder={data.locked?'Saved':'6+ chars'} onChange={e=>pass(e.target.value)}/><button aria-label="Toggle password visibility" onClick={()=>see(!visible)}>{visible?<EyeOff/>:<Eye/>}</button></div></fieldset>
+          <fieldset disabled={!!corrections||busy}><div className="checks">{[1,2,3].map(b=><Toggle key={b} label={'Board '+b} on={p.boards.includes(b)} change={()=>set({...p,boards:p.boards.includes(b)?p.boards.filter(v=>v!==b):[...p.boards,b].sort()})}/>)}</div>
+          <div className="pass"><LockKeyhole/><span>Event password</span><input aria-label="Event password" type={visible?'text':'password'} autoComplete="new-password" value={password||revealed} onFocus={e=>{if(revealed)e.target.select()}} placeholder={data.locked?'Saved':'6+ chars'} onChange={e=>{reveal('');pass(e.target.value)}}/><button aria-label="Toggle password visibility" onClick={revealPassword}>{visible?<EyeOff/>:<Eye/>}</button></div>
+          {data.locked&&!data.recoverable&&!password&&<p>Older password hidden. Enter a new one and save to enable viewing.</p>}
+          </fieldset>
+          {password&&<><small>Saving a new password requires tablets to rejoin.</small><button aria-label="Save event changes" disabled={busy||!!seats} onClick={()=>save()}>{busy?'Saving…':'Save changes'}</button></>}
+          <button className="erase-fixture" disabled={busy} onClick={()=>{setDispatchError('');show('Delete fixture')}}><Trash2/>Delete fixture</button>
           {live&&<div className="board-status">{p.boards.map(board=><div className="line" key={board}>
             <strong>Board {board}</strong><span>{!data.connected.includes(board)?'Offline':occupied.has(board)?'In play':'Ready'}</span>
           </div>)}</div>}
@@ -227,14 +295,20 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         </article>
       </div>
     </div>
-    <dialog ref={dialog} className={modal==='Choose player'||modal==='Edit groups'||modal==='Replace player'?'roster-dialog':''} onCancel={e=>{e.preventDefault();show(modal==='Replace player'?'Edit groups':'')}} aria-label={modal}><div key={modal}>
-      <div className="line"><h2>{ko&&modal==='Edit groups'?'Edit seeds':modal}</h2><button aria-label="Close" onClick={()=>show(modal==='Replace player'?'Edit groups':'')}><X/></button></div>
-      {modal==='Choose player'?<div className="replacement-list">{Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b],undefined,{sensitivity:'base'})).map(v=>{
+    <dialog ref={dialog} className={modal==='Choose player'||modal==='Edit groups'||modal==='Players and guests'||modal==='Replace player'?'roster-dialog':''} onCancel={e=>{e.preventDefault();if(!busy)show(modal==='Replace player'?'Edit groups':'')}} aria-label={modal}><div key={modal}>
+      <div className="line"><h2>{ko&&modal==='Edit groups'?'Edit seeds':modal}</h2><button aria-label="Close" disabled={busy} onClick={()=>show(modal==='Replace player'?'Edit groups':'')}><X/></button></div>
+      {modal==='Delete fixture'?<>
+        <p>Delete {p.name} permanently? All rounds, live games, results, visits, guests, board sessions and event settings will be erased. Club player accounts stay intact.</p>
+        {dispatchError&&<p role="alert">{dispatchError}</p>}
+        <button disabled={busy} className="orange" onClick={erase}>{busy?'Deleting…':'Delete fixture permanently'}</button>
+        <button disabled={busy} onClick={()=>show('')}>Cancel</button>
+      </>:modal==='Manage game'&&match?<>{ko&&!r.auto&&live&&s.results[match.key]&&!s.manual[match.key]&&<button disabled={busy} onClick={async()=>{wait(true);setTask('Advancing…');try{if(await changeMatch(id,i,match.key,'advance',data.revision))await reloadMatch()}finally{wait(false)}}}>{busy?'Advancing…':'Advance winner'}</button>}<MatchTools id={id} index={i} revision={data.revision} s={s} m={match} names={names} r={r} done={reloadMatch} back={()=>show('')}/></>:
+      modal==='Choose player'?<div className="replacement-list">{Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b],undefined,{sensitivity:'base'})).map(v=>{
         const position=(seats||r.order).indexOf(v);
         const group=groups(r).findIndex(g=>g.includes(r.order[position]));
         return <button key={v} className="replacement-option" aria-pressed={(seats||r.order)[slot]===v} onClick={()=>assignSeat(v)}><span>{names[v]}</span>{group>=0&&<small>Group {String.fromCharCode(65+group)}</small>}<ArrowRight/></button>
       })}</div>:
-      modal==='Delete round'?<><p>Permanently delete round {i+1} of {p.name} and all its results, averages and settings from Firestore? This cannot be undone.</p><p>{p.rounds.length===1?'The event and roster will remain with a fresh draft round.':'Other rounds will keep their players and results.'}</p><button autoFocus onClick={()=>show('')}>Cancel</button><button className="delete-round" onClick={()=>revise(true)}>Delete permanently</button></>:
+      modal==='Delete round'?<><p>Permanently delete round {i+1} of {p.name} and all its results, averages and settings from Firestore? This cannot be undone.</p><p>{p.rounds.length===1?'The event and roster will remain with a fresh draft round.':'Other rounds will keep their players and results.'}</p><button className="orange" onClick={()=>revise(true)}>Delete permanently</button><button autoFocus onClick={()=>show('')}>Cancel</button></>:
       modal==='Add round'?kinds.map(kind=><button key={kind} onClick={()=>{set({...p,rounds:[...p.rounds,makeRound(r.order,kind)]});tab(p.rounds.length);show('')}}>{kind}</button>):
       modal==='Remove round'?<><p>Remove this round and its settings from the draft? This cannot be undone after saving.</p><button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button><button className="remove-round-cancel" onClick={()=>show('')}>Cancel</button></>:
       modal==='Edit event'?<>
@@ -242,7 +316,22 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         <label>Details<textarea maxLength={1000} value={p.details} onChange={e=>set({...p,details:e.target.value})}/></label>
         <label>Season points by place | first to last<input key="season" defaultValue={p.season.join(', ')} placeholder="Comma separated points" onChange={e=>set({...p,season:e.target.value?e.target.value.split(',').map(Number):[]})}/></label>
         <button className="orange" onClick={()=>show('')}>Done</button></>:
-      modal==='Edit groups'||modal==='Guests'?<>
+      modal==='Edit groups'||modal==='Players and guests'?<>
+        {!ko&&<>
+          <div className="checks">{groups(r).map((_,g)=><button key={g} aria-pressed={g===group} onClick={()=>chooseGroup(g)}>Group {String.fromCharCode(65+g)}</button>)}</div>
+          {groups(r)[group]?.map(v=><div key={v} className="roster-row"><span>{names[v]||'Removed player'}</span>
+            <button onClick={()=>update({disabled:r.disabled?.includes(v)?r.disabled.filter(x=>x!==v):[...r.disabled||[],v]})}>{r.disabled?.includes(v)?'Enable':'Disable'}</button>
+            <button aria-label={'Remove '+names[v]+' from round'} onClick={()=>{
+              if(live&&groupMatches(r,groups(r)[group],group,s.results).some(m=>(m.a===v||m.b===v)&&(s.results[m.key]||s.claims[m.key]))){
+                show('');say('This player has saved games. Disable them to keep results, or reset their games before removing them.');return;
+              }
+              resizeGroup(group,groups(r)[group].filter(x=>x!==v));chooseGroup(0)}}><Trash2/></button>
+          </div>)}
+          <details><summary>Add registered player <ChevronDown/></summary>
+          {Object.keys(names).filter(v=>!r.order.includes(v)).sort((a,b)=>names[a].localeCompare(names[b])).map(v=>
+            <button key={v} disabled={!all.includes(v)&&all.length>=64} onClick={()=>{if(!all.includes(v))roster([...ids,v]);resizeGroup(group,[...groups(r)[group],v])}}><Plus/>{names[v]}</button>)}
+          </details>
+        </>}
         {ko&&<>
           <section className="group-editor-section"><h3>Seeds</h3>{r.order.slice(0,r.count).map((v,j)=>groupEntry(v,j,'Seed'))}</section>
           {r.order.length>r.count&&<section className="group-editor-section"><h3>Reserves</h3>{r.order.slice(r.count).map((v,j)=>groupEntry(v,r.count+j,'Reserve'))}</section>}
@@ -256,22 +345,15 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         <button type="button" onClick={()=>show('Edit groups')}>{ko?'Back to seeds':'Back to groups'}</button></>:
       modal==='Match'&&match?<div className="dispatch">
         <strong>{names[match.a]} vs {names[match.b]}</strong>
-        {s.results[match.key]?<p>Match complete</p>:claim?<><p>Board {claim.board}{claim.game&&' | '+tally(claim.game,r,match).left.join(' : ')}</p>
-          {!claim.game?.visits.length&&!claim.game?.legs.some(Boolean)&&<button disabled={busy} onClick={async()=>{
-            wait(true);
-            try{
-              if(await changeMatch(id,i,match.key,'release',data.revision)){
-                const latest=await loadEditor(id);if(latest)setData(latest);show('');
-              }else setDispatchError('The board has changed. Reopen the match.');
-            }catch{setDispatchError('Could not release the board.')}finally{wait(false)}
-          }}>Release board</button>}</>:<>
+        {s.results[match.key]?<button onClick={()=>show('Manage game')}>Manage game</button>:claim?.board?<><p>Board {claim.board}{claim.game&&' | '+tally(claim.game,r,match).left.join(' : ')}</p>
+          <button onClick={()=>show('Manage game')}>Manage locked game</button></>:<>
           {p.boards.map(board=>{
             const online=data.connected.includes(board);
             return <button key={board} disabled={busy||!online||occupied.has(board)} onClick={()=>sendToBoard(board)}>
-              Send to Board {board}<span>{!online?'Offline':occupied.has(board)?'Busy':<ArrowRight/>}</span>
+              {busy&&task.endsWith('Board '+board)?'Sending…':'Send to Board '+board}<span>{!online?'Offline':occupied.has(board)?'Busy':<ArrowRight/>}</span>
             </button>
           })}
-          <button disabled={busy} onClick={()=>show('Match result')}>Enter result manually</button>
+          {claim?<button onClick={()=>show('Manage game')}>Manage paused game</button>:<button disabled={busy} onClick={()=>show('Match result')}>Enter result manually</button>}
         </>}
         {dispatchError&&<p role="alert">{dispatchError}</p>}
       </div>:
@@ -284,7 +366,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
           correct(updated);say('Result updated. Save changes to keep it.');show('');return true;
         }
         if(!await changeMatch(id,i,match.key,action,data.revision,score))return false;
-        const next=await loadEditor(id);if(next)setData(next);show('');return true;
+        const next=await loadEditor(id);if(next){setData(next);set(next.plan);roster(next.ids)}show('');return true;
       }}/>:options&&<div className="setting-options">{options.values.map(v=><button aria-pressed={v===options.current} key={v} onClick={()=>{options.choose(v);show('')}}>{numericText(v)}</button>)}</div>}
     </div></dialog>
   </div>

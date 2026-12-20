@@ -1,5 +1,6 @@
 'use client';
 
+import {ExitPrompt} from './exit';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -19,8 +20,22 @@ const shortcutPaths = {
 
 export default function PublicLanding() {
   const router = useRouter();
+  const [dashboard,setDashboard]=useState('');
+  useEffect(()=>{
+    const check=async()=>{
+      if(document.hidden)return;
+      try{
+        const {role}=await (await fetch('/api/session',{cache:'no-store'})).json();
+        setDashboard(role==='admin'?'/admin':role==='player'?'/player':'');
+      }catch{setDashboard('')}
+    };
+    void check();
+    document.addEventListener('visibilitychange',check);
+    window.addEventListener('pageshow',check);
+    return ()=>{document.removeEventListener('visibilitychange',check);window.removeEventListener('pageshow',check)};
+  },[]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [googleSignInSuccess, setGoogleSignInSuccess] = useState(false);
+
   const landing = useRef<HTMLElement>(null);
   const exitAnimation = useRef<Animation | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -40,9 +55,9 @@ export default function PublicLanding() {
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get('google') !== 'success') return;
-    setGoogleSignInSuccess(true);
+
     url.searchParams.delete('google');
-    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }, []);
 
   async function openAuth(path: string) {
@@ -62,7 +77,7 @@ export default function PublicLanding() {
 
   return (
     <main className={styles.page} ref={landing}>
-      {googleSignInSuccess && <div className={styles.signInSuccess} role="status">Player account linked | Player dashboard coming soon.</div>}
+      <ExitPrompt/>
       <div className={styles.smoke} aria-hidden="true" />
       <div className={styles.art} aria-hidden="true">
         <picture className={styles.leftKnight}>
@@ -92,11 +107,11 @@ export default function PublicLanding() {
             <button key={label} type="button" aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
           ))}
         </nav>
-        <Link href={signInPath} prefetch className={styles.login} onNavigate={(event) => {
+        <Link href={dashboard||signInPath} prefetch={false} className={styles.login} onNavigate={(event) => {
           event.preventDefault();
-          void openAuth(signInPath);
+          void openAuth(dashboard||signInPath);
         }}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></svg>Sign in
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></svg>{dashboard?'Dashboard':'Sign in'}
         </Link>
       </header>
 

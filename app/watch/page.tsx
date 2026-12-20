@@ -67,7 +67,7 @@ export default function Watch(){
     <header><Link href="/home" aria-label="Home"><House/></Link>
       <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><Radio/></header>
     <h1>Watch <em>Live</em></h1>
-    {offline?<p role="status">Reconnecting…</p>:!events?<p>Loading boards…</p>:
+    {offline?<p role="status">Reconnecting…</p>:!events?<span className="skeleton" role="status" aria-label="Loading boards"/>:
       !events.length?<div className="no-game"><img alt="" src="/guardians/guardian-folded.webp"/><p>No games live right now.</p></div>:null}
     {events?.map((event,index)=><div key={index}>
       <h2>{event.name}</h2>

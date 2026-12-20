@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyCommand,newGame,routes,tally} from '../lib/scoring.ts';
+import {fromVisits,replayVisits,applyCommand,newGame,routes,tally} from '../lib/scoring.ts';
 import {makeRound,matches} from '../lib/fixtures.ts';
 
 const round={...makeRound(['a','b']),game:101};
@@ -39,4 +39,18 @@ test('stage settings and draw limits are used',()=>{
   assert.equal(tally(game,knockout,matches(knockout)[0]).finished,false);
   const r={...round,legs:2,draw:true};
   assert.equal(tally(visit({...newGame(),legs:[0,1]},101,2,r),r,match).draw,true);
+});
+
+test('score swap and visit correction preserve both legs and recalculate totals',()=>{
+  const r={...round,legs:2};
+  const commands=[{type:'visit',value:101,index:0,darts:3},{type:'next'},
+    {type:'visit',value:21,index:0,darts:0},{type:'visit',value:101,index:1,darts:3},{type:'swap'}];
+  const legs=replayVisits(commands.map((c,i)=>({...c,version:i,at:i})),r,match);
+  const game=commands.reduce((g,c)=>applyCommand(g,c,r,match),newGame());
+  assert.deepEqual(fromVisits(legs,r,match).score,tally(game,r,match));
+  assert.deepEqual(fromVisits(legs,r,match).score.legs,[0,2]);
+  legs[1].visits[0]=60;
+  assert.equal(fromVisits(legs,r,match).score.averages[0],60);
+  legs[1].visits[0]=181;
+  assert.throws(()=>fromVisits(legs,r,match));
 });
