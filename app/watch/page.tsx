@@ -13,6 +13,7 @@ type Board=Feed[number]['boards'][number];
 export default function Watch(){
   const [events,setEvents]=useState<Feed>();
   const [selected,select]=useState<Board>();
+  const [direction,setDirection]=useState(0);
   const [offline,setOffline]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
@@ -50,7 +51,17 @@ export default function Watch(){
     const status=final?'Final | '+final.legs.join(' : '):ended?'Match no longer live':
       offline?'Reconnecting…':!selected.online?'Board offline':selected.detail.finished?'Awaiting result':
       selected.detail.checkout?'Leg complete':'Live';
-    return <Follow board={final?{...selected,legs:final.legs}:selected} status={status} close={()=>select(undefined)}/>;
+    const current=selected;
+    const live=boards.filter(b=>b.detail?.roundId===current.detail!.roundId&&b.detail?.id!==id&&b.online)
+      .sort((a,b)=>a.board-b.board);
+    function switchBoard(step:number){
+      if(!live.length)return;
+      const next=step>0?live.find(b=>b.board>current.board)??live[0]:
+        live.slice().reverse().find(b=>b.board<current.board)??live[live.length-1];
+      setDirection(step);
+      select(next);
+    }
+    return <Follow key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs}:selected} status={status} close={()=>select(undefined)}/>;
   }
   return <main className="board-lobby watch"><section>
     <header><Link href="/home" aria-label="Home"><House/></Link>
@@ -61,7 +72,7 @@ export default function Watch(){
     {events?.map((event,index)=><div key={index}>
       <h2>{event.name}</h2>
       <div className="watch-grid">{event.boards.map(b=>
-        <button key={b.board} disabled={!b.detail} onClick={()=>select(b)}>
+        <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select(b)}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
             <small>{!b.online?'Offline':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
@@ -76,8 +87,21 @@ export default function Watch(){
   </section></main>;
 }
 
-function Follow({board:b,status,close}:{board:Board;status:string;close:()=>void}){
+function Follow({board:b,status,close,direction,switchBoard}:{
+  board:Board;status:string;close:()=>void;direction:number;switchBoard:(step:number)=>void
+}){
   const d=b.detail!;
+  const screen=useRef<HTMLDivElement>(null);
+  const start=useRef<{x:number;y:number}|null>(null);
+  useEffect(()=>{
+    function onKey(event:KeyboardEvent){
+      if(event.altKey||event.metaKey||event.ctrlKey||event.repeat)return;
+      if(event.key==='ArrowLeft')switchBoard(-1);
+      if(event.key==='ArrowRight')switchBoard(1);
+    }
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
+  },[switchBoard]);
   const history=useRef<HTMLElement>(null);
   useEffect(()=>{
     const el=history.current;
@@ -85,13 +109,39 @@ function Follow({board:b,status,close}:{board:Board;status:string;close:()=>void
   },[d.rows.length]);
   const latest=d.rows.at(-1);
   const checkout=d.turn>=0&&status==='Live'?d.finish[d.turn]:'';
+  useEffect(()=>{
+    const el=screen.current!;
+    function move(event:TouchEvent){
+      if(!start.current||event.touches.length!==1)return;
+      const dx=Math.abs(event.touches[0].clientX-start.current.x);
+      const dy=Math.abs(event.touches[0].clientY-start.current.y);
+      if(dy>8&&dy>=dx){start.current=null;return}
+      if(dx>dy*1.6&&event.cancelable)event.preventDefault();
+    }
+    el.addEventListener('touchmove',move,{passive:false});
+    return ()=>el.removeEventListener('touchmove',move);
+  },[]);
   function visit(index:number,p:number){
     const row=d.rows[index]?.player===p?d.rows[index]:d.rows[index+1];
     if(!row)return <><span/><span/></>;
     const scored=<span className={row.value===180?'max':row.value>=100?'ton':''}>{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
-  return <div className="broadcast"><main className="club-scorer following">
+  return <div className="broadcast" ref={screen}
+    onTouchStart={event=>{
+      const t=event.touches[0];
+      start.current=event.touches.length===1?{x:t.clientX,y:t.clientY}:null;
+    }}
+    onTouchCancel={()=>{start.current=null}}
+    onTouchEnd={event=>{
+      const origin=start.current;
+      start.current=null;
+      if(!origin||event.touches.length)return;
+      const t=event.changedTouches[0];
+      const dx=t.clientX-origin.x,dy=t.clientY-origin.y;
+      if(Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.6)switchBoard(dx<0?1:-1);
+    }}>
+    <main className="club-scorer following" data-slide={direction}>
     <header>
       <button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button>
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>

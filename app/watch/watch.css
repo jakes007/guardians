@@ -90,3 +90,19 @@
  .following .score,.watch-line strong,.ticker>div:first-child{animation:score-in .32s ease-out}
  @keyframes score-in{from{opacity:.55;transform:translateY(4px)}}
 }
+
+html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
+.broadcast{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none;overflow:hidden}
+.following .player .name{white-space:normal;overflow-wrap:anywhere;line-height:1.1;overflow:visible}
+.following .ticker span{white-space:normal;overflow-wrap:anywhere}
+.following .ticker>div:last-child{flex:none}
+@media(orientation:portrait){
+ .following .player .name{min-height:2.2em;font-size:min(4vw,2.25dvh,25px)}
+ .following .player .score{margin-top:.3dvh}
+}
+@media(prefers-reduced-motion:no-preference){
+ .following[data-slide="1"]{--enter:8%}
+ .following[data-slide="-1"]{--enter:-8%}
+ .following:not([data-slide="0"]){animation:board-in .28s ease-out}
+ @keyframes board-in{from{opacity:.55;transform:translateX(var(--enter))}}
+}

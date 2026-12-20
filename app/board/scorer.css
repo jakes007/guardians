@@ -292,3 +292,10 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
    .pad{gap:1dvh;grid-template-rows:repeat(4,minmax(0,1fr))}
  }
 }
+
+@media (orientation:portrait), (pointer:coarse), (max-width:959px){
+ .club-scorer .player:first-child::before{
+   background-size:min(74%,31dvh) auto;
+   background-position:right 4% top 1dvh;
+ }
+}

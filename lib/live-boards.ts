@@ -3,11 +3,6 @@ import {services} from '@/lib/guardians';
 import {matches,type Names,type Plan} from './fixtures';
 import {newGame,routes,tally,type Game} from './scoring';
 
-function displayName(name:string){
-  const [first,...rest]=name.trim().split(/\s+/);
-  return rest.length?first+' '+rest.at(-1)![0]+'.':first;
-}
-
 export async function boardFeed(){
   const db=services().db;
   const events=await db.collection('events').where('status','==','Live').get();
@@ -39,7 +34,7 @@ export async function boardFeed(){
       const final=results[last[board]];
       const lastGame=final?{id:prefix+last[board],legs:[final.a,final.b]}:null;
       const detail=match&&game&&score?{
-        id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
+        roundId:prefix,id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
         turn:score.winner<0?(game.starter+score.rows.length)%2:-1,
         averages:score.averages,rows:score.rows,checkout:game.checkout,
         finish:score.left.map(left=>Object.values(routes(left,r.doubleIn&&left===r.game))[0]?.join('  ·  ')||''),
@@ -56,7 +51,7 @@ export async function spectatorFeed(){
   return (await boardFeed()).map(event=>({
     name:event.name,
     boards:event.boards.map(({board,online,players,left,legs,detail,lastGame})=>({
-      board,online,players:players.map(displayName),left,legs,detail,lastGame
+      board,online,players,left,legs,detail,lastGame
     }))
   }));
 }
