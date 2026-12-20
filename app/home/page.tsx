@@ -107,7 +107,10 @@ export default function PublicLanding() {
             event.preventDefault();
             void openAuth(signUpPath);
           }}>Create account<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>
-          <button type="button" className={styles.watch} onClick={()=>void openAuth('/watch')}><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" /><path className={styles.play} d="M13 10.4 22 16 13 21.6Z" /></svg>Watch Live</button>
+          <Link href="/watch" className={styles.watch} onNavigate={(event)=>{
+            event.preventDefault();
+            void openAuth('/watch');
+          }}><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" /><path className={styles.play} d="M13 10.4 22 16 13 21.6Z" /></svg>Watch Live</Link>
         </div>
       </section>
 
