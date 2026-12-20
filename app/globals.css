@@ -888,3 +888,9 @@ button[aria-busy=true]{cursor:progress}
 .exit-confirm button{width:100%;font-weight:700;min-height:48px;border-radius:12px;background:none;border:none;color:inherit;cursor:pointer}
 .exit-confirm button:first-of-type{background:var(--orange);color:var(--midnight)}
 .exit-confirm button:active{transform:scale(.97)}
+
+.exit-fallback{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;text-align:center;background:#090a10;color:var(--white);gap:16px;padding:24px}
+.exit-fallback h2{font:400 38px var(--font-title);text-transform:uppercase}
+.exit-fallback p{max-width:310px;line-height:1.5;color:#bfc9df}
+main:has(.exit-fallback)>:not(.exit-fallback){display:none}
+main .exit-fallback button{background:var(--orange);color:#090a10;padding:14px 22px;font-weight:750;border-radius:12px}

@@ -33,7 +33,7 @@ export function ClubCalendar({events,close}:{events:{id:string;name:string;start
       <button className="today" onClick={()=>select(today)}>Today</button>
     </div>
     <div className="agenda">
-      <h3>{new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</h3>
+      <h3>{new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</h3>
       {!selected.length&&<p>No fixtures scheduled</p>}
       <a className="orange new-link" href={'/admin?date='+day}><Plus/>Create fixtures</a>
       {!!month.length&&<strong>{selected.length?'On this day':'This month'}</strong>}

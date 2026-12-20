@@ -1,11 +1,11 @@
 .guardian-admin .ledger{display:grid;gap:20px;min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums;
- & :is(.book-title,.book-title>div,nav,nav a,.book-filter,.book-filter>div,.book-options){display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ & :is(.book-title,.book-title>div,nav,nav a,.book-options){display:flex;gap:10px;align-items:center;flex-wrap:wrap}
  & nav{border-bottom:1px solid var(--line);gap:22px}
  & nav a{padding:10px 2px 16px;border-bottom:3px solid transparent;font-weight:650}
  & nav a[aria-current]{border-color:var(--blue);color:#a6bdff}
  & nav a:hover{color:var(--orange)}
  & nav svg{width:20px}
- & .book-filter>div{gap:4px;margin-right:auto}
+
  & .book-filter button{padding:9px}
  & .book-filter label{display:flex;align-items:center;background:#0b1021;border:1px solid var(--edge);border-radius:10px;padding:0 12px;color:var(--soft);gap:4px}
  & .book-filter input{min-width:0;width:100%;color:white;background:none;border:0}
@@ -46,7 +46,7 @@
  & .book-title button{padding:9px 4px;gap:4px}
  & nav{justify-content:space-between;gap:4px;font-size:clamp(11px,3.3vw,15px)}
  & nav a{gap:6px;flex-direction:column;padding-bottom:10px}
- & .book-filter>div{width:100%}
+
  & .book-filter label{flex:1;min-width:0}
  & .book-summary{font-size:12px;padding:14px 0}
  & .book-summary strong{font-size:clamp(13px,3.4vw,18px)}
@@ -58,3 +58,40 @@
  & .book-fields{grid-template-columns:1fr}
 }}
 .guardian-admin .ledger dialog .delete-entry{color:#ffada1;border-color:#bc6b6659;justify-content:center}
+
+.guardian-admin .ledger{
+ & dialog.statement{width:min(620px,95vw);max-height:90dvh;scrollbar-color:#41517b #090a10}
+ & .statement-line{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0;font-variant-numeric:tabular-nums}
+ & .statement-line>div{display:grid;gap:5px;overflow-wrap:anywhere}
+ & .statement-line>div:last-child{text-align:right;flex-shrink:0}
+ & .statement-line small{color:var(--soft)}
+ & .statement h3{overflow-wrap:anywhere}
+ & .statement .book-summary strong{overflow-wrap:anywhere}
+ & .statement .book-options button{justify-content:center;flex:1;padding-inline:6px}
+ & .book-table th button{color:#afcaff}
+}
+
+.guardian-admin .ledger .book-filter{
+ display:grid;align-items:center;grid-template-columns:minmax(280px,320px) minmax(0,340px) 46px;gap:10px;
+ &>div{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:6px}
+ & button,& label{height:46px;min-height:46px;min-width:0;justify-content:center}
+ & button{padding:0 4px;gap:5px;white-space:nowrap}
+ & button:nth-child(2){font-size:14px}
+ & button:nth-child(2) svg{width:15px;color:var(--orange)}
+ & label input{height:42px;padding:0 6px}
+}
+@media(max-width:740px){
+ .guardian-admin .ledger .book-filter{grid-template-columns:minmax(0,1fr) 46px}
+ .guardian-admin .ledger .book-filter>div{grid-column:1/-1}
+}
+
+.guardian-admin .ledger .day-field{
+ position:relative;min-width:0;
+ & label:first-child input{padding:0 34px 0 7px;width:100%;font-size:14px}
+ & .calendar-pick{position:absolute;bottom:0;right:0;height:44px;width:34px;display:grid;place-items:center;color:var(--orange)}
+ & .calendar-pick svg{width:18px}
+ & .calendar-pick input{cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+ & .calendar-pick input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+ & .calendar-pick:focus-within{outline:1px solid var(--orange);border-radius:8px}
+}
+@media(max-width:375px){.guardian-admin .ledger .book-fields{grid-template-columns:1fr}}

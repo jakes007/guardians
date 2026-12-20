@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocation,balances} from '../lib/ledger.ts';
+import {allocation,balances,statement} from '../lib/ledger.ts';
 const players=['a','b','c'].map(x=>x.repeat(36));
 const draft={players,amount:'100.00',day:'2026-12-01',category:'Wine bill',kind:'Wine split',note:'Practice',paidByClub:false};
 test('wine split totals exactly to cents and only club spending affects the bank',()=>{
@@ -30,4 +30,12 @@ test('member entries do not require notes but Other does',()=>{
     assert.equal(!!allocation(d),category!=='Other');
   }
   assert(allocation({...draft,note:''}));
+});
+
+test('statement carries opening amounts and separates payments, credits and categories',()=>{
+ const rows=[['2026-12-03',-600],['2026-11-05',300],['2026-12-01',200],['2027-01-01',800],['2026-12-02',400,'Member subs'],['2026-12-05',750,'Wine bill',true]].map(([day,value,category='Wine bill',voided])=>({day,shares:{a:value,b:900},category,voided}));
+ const r=statement(rows,'a','Wine bill','2026-12');
+ assert.deepEqual([r.opening,r.charges,r.payments,r.closing],[300,200,600,-100]);
+ assert.deepEqual(r.items.map(i=>i.balance),[500,-100]);
+ assert.equal(statement(rows,'a','','2026-12').closing,300);
 });

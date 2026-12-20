@@ -41,7 +41,7 @@ export default function PublicLanding() {
     let active=true,timer:number;
     const ready=(img:HTMLImageElement)=>img.decode().catch(()=>{});
     const delay=ready(pictures[2]).then(()=>new Promise<void>(resolve=>{
-      if(active)timer=window.setTimeout(resolve,2400);
+      if(active)timer=window.setTimeout(resolve,950);
     }));
     Promise.all([delay,ready(pictures[0]),ready(pictures[1])]).then(()=>{if(active)reveal(true)});
     return ()=>{active=false;window.clearTimeout(timer)};

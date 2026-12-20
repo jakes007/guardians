@@ -51,7 +51,7 @@ export function Records({results,rankings}:{results?:Data['results'];rankings?:D
     </header>
     <div className="record-banner"><section className="record-hero">
       <h1>{rankings?'Club':'Match'} <em>{rankings?'Rankings':'Results'}</em></h1>
-      <img src={'/guardians/guardian-'+(rankings?'folded':'slotted-full')+'.webp'} alt=""/>
+      <img src={'/guardians/guardian-'+(rankings?'folded':'slotted')+'.webp'} alt=""/>
     </section>
     <div className="record-filters">
       {year&&<div><button disabled={index>=years.length-1} aria-label="Previous year" onClick={()=>choose(years[index+1])}><ChevronLeft/></button>

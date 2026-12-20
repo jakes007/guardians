@@ -42,3 +42,18 @@ export function balances(rows:Entry[],names:Record<string,string>){
   }
   return [...people.values()].map(p=>({...p,due:p.charged-p.paid})).sort((a,b)=>b.due-a.due||a.name.localeCompare(b.name));
 }
+
+export function statement(rows:Entry[],id:string,category:string,period:string){
+  let opening=0,charges=0,payments=0;
+  const items=rows.filter(r=>!r.voided&&Object.hasOwn(r.shares,id)&&(!category||r.category===category))
+    .sort((a,b)=>a.day.localeCompare(b.day)||a.created-b.created||a.id.localeCompare(b.id))
+    .flatMap(entry=>{
+      const value=entry.shares[id];
+      if(period&&entry.day.slice(0,7)<period)opening+=value;
+      if(!entry.day.startsWith(period))return [];
+      if(value>0)charges+=value;
+      else payments-=value;
+      return [{entry,value,balance:opening+charges-payments}];
+    });
+  return {opening,charges,payments,closing:opening+charges-payments,items};
+}
