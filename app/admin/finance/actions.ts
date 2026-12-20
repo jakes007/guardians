@@ -37,18 +37,19 @@ export async function postEntry(d:Draft){
         names[p.id]=p.get('firstName')+' '+p.get('surname');
       }
     }
-    tx.create(ref,{signature,created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.note.trim(),by:admin.uid,names,...values});
+    tx.create(ref,{signature,created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.category==='Other'?d.note.trim():d.kind,by:admin.uid,names,...values});
     return true;
   });
 }
-export async function voidEntry(id:string){
+export async function deleteEntry(id:string,created:number){
   const admin=await requireAdmin();
   if(!await sameOrigin()||!valid(id)||!await allowAttempt('ledger:'+admin.uid,80))return false;
   const {db}=services(),ref=db.collection('clubLedger').doc(id);
   return db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
-    if(!doc.exists)return false;
-    if(!doc.get('voidedAt'))tx.update(ref,{voidedAt:Date.now(),voidedBy:admin.uid});
+    if(!doc.exists)return true;
+    if(doc.get('created')!==created)return false;
+    tx.delete(ref);
     return true;
   });
 }

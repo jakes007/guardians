@@ -11,7 +11,7 @@ export function allocation(d:Draft){
     d.players.length>200||new Set(d.players).size!==d.players.length||
     d.players.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))||
     typeof d.amount!=='string'||!/^\d{1,7}(\.\d{1,2})?$/.test(d.amount)||
-    typeof d.note!=='string'||d.note.length>100||!d.note.trim()||
+    typeof d.note!=='string'||d.note.length>100||d.category==='Other'&&!d.note.trim()||
     !/^\d{4}-\d{2}-\d{2}$/.test(d.day)||!Number.isFinite(Date.parse(d.day))||
     new Date(d.day).toISOString().slice(0,10)!==d.day)return null;
   const n=d.players.length,total=Math.round(Number(d.amount)*100),shares:Record<string,number>={};

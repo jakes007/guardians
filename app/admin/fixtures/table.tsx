@@ -8,21 +8,26 @@ function playerName(name:string){
 }
 export function Tables({r,names,s=blank,pick,choosePlayer,seats=r.order,duplicates}:{r:Round;names:Names;s?:Sheet;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;pick?:(m:Match)=>unknown}){
   const [selected,mark]=useState('');
+  const upcoming=new Set<string>();
+  function markNext(list:Match[]){
+    const next=list.find(m=>m.a&&m.b&&!s.results[m.key]&&!s.claims[m.key]?.board);
+    if(next)upcoming.add(next.key);
+  }
   function cell(m:Match,reverse=false){
     const spot=m.key+(reverse?'b':'a');
     const score=s.results[m.key],claim=s.claims[m.key],avg=reverse?score?.avgB:score?.avgA;
-    return <button data-picked={selected===spot} className={score?'complete':claim?'occupied':''} disabled={!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')}>
+    return <button data-picked={selected===spot} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')}>
       {score?<><span className="numeric-data">{reverse?score.b:score.a} : {reverse?score.a:score.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</>:claim?<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
     </button>
   }
   if(r.kind!=='Round robin'){
-    const list=bracket(r,s.results,s.manual);
+    const list=bracket(r,s.results,s.manual);markNext(list);
     return <div className="bracket">{r.stages.map((stage,i)=><div key={i}><h3>{stage.name.split(/(\d+(?:[.,]\d+)?)/g).map((part,j)=>/^\d/.test(part)?<span className="numeric-data" key={j}>{part}</span>:part)}</h3><small>{stage.best?'Best of ':'First to '}<span className="numeric-data">{stage.legs}</span></small>
       {list.filter(m=>m.stage===i).map(m=><div key={m.key}><span>{names[m.a]||'TBD'}<br/>{names[m.b]||'TBD'}</span>{cell(m)}</div>)}
       {!list.some(m=>m.stage===i)&&<small>Only if required</small>}</div>)}</div>
   }
   return <>{groups(r).map((ids,g)=>{
-    const list=groupMatches(r,ids,g,s.results),rows=standings(r,ids,list,s.results);
+    const list=groupMatches(r,ids,g,s.results),rows=standings(r,ids,list,s.results);markNext(list);
     return <div className="matrix" key={g}><h3>Group {String.fromCharCode(65+g)}</h3><div><table style={{'--stats-count':ids.length+4+Number(r.draw)+Number(r.points)} as React.CSSProperties}><thead><tr>
       <th>#</th><th>Player</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
     </tr></thead><tbody>{ids.map((id,i)=>{

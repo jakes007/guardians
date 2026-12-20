@@ -76,3 +76,45 @@
  .club-records :is(td,th){padding-inline:6px}
  .club-records :is(td,th):nth-child(2){min-width:96px}
 }
+
+.club-records{
+ & .record-banner{position:relative;isolation:isolate;margin-bottom:0;padding:0 0 20px;overflow:hidden}
+ & .record-hero{position:static;overflow:visible;padding:clamp(42px,6vw,76px) 0 48px}
+ & .record-hero img{width:min(40%,375px);height:auto;right:0;top:6px;z-index:-1;mask-image:linear-gradient(black 24%,transparent 53%)}
+ & .record-filters{margin-bottom:0;max-width:65%}
+ & .record-filters label{background:#101528e8}
+ & .ranking-wrap{--pos:46px;--name:158px;overscroll-behavior-x:contain}
+ & .ranking-wrap table{border-collapse:separate;border-spacing:0}
+ & .ranking-wrap tr>:is(:first-child,:nth-child(2)){position:sticky;z-index:1;background:#101629}
+ & .ranking-wrap tr>:first-child{left:0;min-width:var(--pos);width:var(--pos);max-width:var(--pos);padding-inline:6px}
+ & .ranking-wrap tr>:nth-child(2){left:var(--pos);min-width:var(--name);width:var(--name);max-width:var(--name);white-space:normal;overflow-wrap:anywhere;border-right:1px solid var(--line);padding-inline:8px}
+ & .ranking-wrap thead tr>:nth-child(-n+2){background:#182441}
+ & .ranking-wrap tr[data-first=true]>:nth-child(-n+2){background:#131e40}
+ & .coverage{font-size:13px;color:#b1bfde}
+ & button.record-game{width:100%;height:auto;place-items:stretch;align-items:center;border:0;border-radius:0;border-top:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit}
+ & button.record-game:hover{background:#2f6bff21}
+ & button.record-game svg{position:absolute;right:22px;color:#85a5ff}
+ & .match-report{width:min(94vw,540px);max-height:90dvh;overflow:auto;margin:auto;background:#101427ed;color:var(--white);border:1px solid #52638b;border-radius:20px;padding:0;backdrop-filter:blur(24px);scrollbar-color:#405887 #0c0f1b}
+ & .match-report::backdrop{background:#020412b0;backdrop-filter:blur(8px)}
+ & .match-report>div{padding:clamp(14px,4vw,26px)}
+ & .report-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+ & .report-names,& .stat-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;text-align:center;padding:11px 0;border-bottom:1px solid var(--line)}
+ & .report-names{background:#19284d;padding:14px 8px;border-radius:12px;overflow-wrap:anywhere}
+ & .report-names svg{color:#8cb4ff}
+ & .stat-row b{font-size:clamp(18px,5vw,26px)}
+ & .stat-row:nth-child(5) b{color:var(--orange)}
+ & .stat-row span,& .match-report p{color:#bdc7e1;font-size:14px}
+}
+@media(max-width:710px){
+ .club-records{
+  & .ranking-wrap{--pos:34px;--name:104px}
+  & .record-hero{padding:32px 0 24px}
+  & .record-hero img{width:min(56%,268px);right:0;top:12px;mask-image:linear-gradient(black 38%,transparent 86%)}
+  & .record-filters{max-width:100%}
+  & .record-filters>div{width:max-content}
+  & .record-filters label{flex-basis:65%}
+  & button.record-game svg{top:8px;right:14px;width:17px}
+  & button.record-game>small{text-align:center}
+ }
+}
+@media(min-width:711px) and (max-width:900px){.club-records .record-hero img{width:43%}.club-records .record-filters{max-width:70%}}

@@ -143,6 +143,7 @@ export async function record(id:string,index:number,key:string,token:string,vers
     const claim=claims[key];
     if(!match||results[key]||claim?.board!==session.board||(claim.token||'legacy')!==token||(claim.version||0)!==version)return false;
     const game=claim.game||newGame();
+    const updates:Record<string,unknown>={claims};
     if(command.type==='exit'){
       if(!game.visits.length&&!game.legs.some(Boolean)){
         delete claims[key];
@@ -154,7 +155,7 @@ export async function record(id:string,index:number,key:string,token:string,vers
       const [a,b]=score.legs,[avgA,avgB]=score.averages;
       if(!validScore(r,match,{a,b,avgA,avgB}))return false;
       results[key]={a,b,avgA,avgB};
-      tx.update(row.ref,{
+      Object.assign(updates,{results,
         lastResult:{...row.get('lastResult'),[session.board]:key},
         lastRemaining:{...row.get('lastRemaining'),[session.board]:score.left}
       });
@@ -168,8 +169,8 @@ export async function record(id:string,index:number,key:string,token:string,vers
       const entry={...command,board:session.board,at:Date.now(),version:version+1};
       tx.set(log,{started:row.get('started'),actions:{[token+'_'+version]:entry}},{merge:true});
     }
-    tx.update(row.ref,{claims,results});
-    tx.update(station.ref,{seen:Date.now()});
+    if(command.type!=='exit'||!claims[key])tx.update(row.ref,updates);
+    if(station.get('seen')<Date.now()-15000)tx.update(station.ref,{seen:Date.now()});
     return true;
   });
 }

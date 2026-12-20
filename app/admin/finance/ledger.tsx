@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Coins,Wine,Landmark,Plus,Search,X,Check,RotateCw} from 'lucide-react';
 import {accounts,allocation,balances,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
-import {accountsData,postEntry,voidEntry} from './actions';
+import {accountsData,postEntry,deleteEntry} from './actions';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
 const money=(v:number)=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(v/100);
@@ -19,7 +19,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const people=Object.keys(data.names).sort((a,b)=>data.names[a].localeCompare(data.names[b]));
   function open(kind:Operation){
     fail('');say('');
-    change({id:crypto.randomUUID(),kind,category:accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false});
+    change({id:crypto.randomUUID(),kind,category:bank&&kind==='Payment'?'Member subs':accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false});
   }
   useEffect(()=>{
     if(location.search&&(action==='payment'||action==='expense')){
@@ -45,12 +45,12 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const needsPlayer=draft&&(draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment'&&draft.category!=='Other');
   async function save(){
     if(busy)return;
-    if(draft&&!allocation(draft)){fail('Check date, description, amount and player selection.');return}
+    if(draft&&!allocation(draft)){fail(draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
     wait(true);fail('');say('');
     try{
-      const ok=draft?await postEntry(draft):detail&&await voidEntry(detail.id);
+      const ok=draft?await postEntry(draft):detail&&await deleteEntry(detail.id,detail.created);
       if(!ok){fail('Check the entry and selected members.');return}
-      close();say(draft?'Entry recorded':'Entry voided');
+      close();say(draft?'Entry recorded':'Entry deleted');
       try{set(await accountsData())}catch{say('Saved. Reload to see the updated totals.')}
     }catch{fail('Could not confirm the entry. Retry or refresh to check the ledger.')}
     finally{wait(false)}
@@ -93,8 +93,8 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     <dialog ref={dialog} aria-label={draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
       <div className="line"><h2>{draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
       {draft&&<form onSubmit={e=>{e.preventDefault();void save()}}>
-        {bank&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[]})}>{a}</button>)}</div>}
-        <label>Description<input placeholder={draft.kind==='Subscription'?'Monthly subs':'Reference or description'} maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})}/></label>
+        {bank&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
+        {draft.category==='Other'&&<label>Description<input placeholder="Reference or description" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})}/></label>}
         <div className="book-fields"><label>Date<input type="date" value={draft.day} onChange={e=>patch({day:e.target.value})}/></label>
         <label>{draft.kind==='Subscription'?'Per member':'Amount'} (R)<input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={e=>patch({amount:e.target.value.replace(',','.')})}/></label></div>
         {needsPlayer&&<>
@@ -112,8 +112,8 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         <strong>{detail.note}</strong><span>{date(detail.day)} | {detail.category}</span>
         <strong>{money(amount(detail))}</strong>
         {Object.entries(detail.shares).map(([id,v])=><div key={id} className="line">{detail.names[id]}<b>{money(Math.abs(v))}</b></div>)}
-        {detail.voided?<p>Voided</p>:confirm?<><p>Remove this entry from all affected member and bank totals? The original entry will remain in the history.</p>
-          <button className="orange" disabled={busy} onClick={save}>{busy?'Voiding…':'Confirm void'}</button><button disabled={busy} onClick={()=>ask(false)}>Cancel</button></>:<button onClick={()=>ask(true)}>Void entry</button>}
+        {confirm?<><p>Permanently delete this {detail.kind.toLowerCase()}? This removes the entire entry from every affected member and bank total. This cannot be undone.</p>
+          <button className="orange" disabled={busy} onClick={save}>{busy?'Deleting…':'Delete permanently'}</button><button disabled={busy} onClick={()=>ask(false)}>Cancel</button></>:<button onClick={()=>ask(true)} className="delete-entry">Delete {detail.kind.toLowerCase()}</button>}
       </>}
       {error&&<p role="alert">{error}</p>}
     </div></dialog>

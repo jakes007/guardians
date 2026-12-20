@@ -16,7 +16,6 @@ type Panel = Page | 'More' | 'Search' | 'Notifications' | 'Account' | 'Calendar'
 
 const navigation = Object.keys(pages) as Page[];
 
-function numericText(text:string){return text.split(/(\d+(?:[.,]\d+)?)/g).map((part,index)=>/^\d/.test(part)?<span className="numeric-data" key={index}>{part}</span>:part)}
 
 function SignOutForm(){
   const [pending,setPending]=useState(false);
@@ -43,9 +42,15 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   }
   useEffect(()=>{
     function update(){
-      if(document.hidden) return;
+      if(document.hidden||!(panel==='Calendar'||panel==='Search')) return;
       void refresh();
     }
+    update();
+    const timer=setInterval(update,60000);
+    document.addEventListener('visibilitychange',update);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',update)};
+  },[panel]);
+  useEffect(()=>{
     function shortcut(event:KeyboardEvent){
       if(document.querySelector(".player-modal,.expanded,dialog[open]"))return;
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
@@ -53,15 +58,8 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         setPanel('Search');
       }
     }
-    update();
-    const timer=setInterval(update,60000);
-    document.addEventListener('visibilitychange',update);
     window.addEventListener('keydown',shortcut);
-    return ()=>{
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange',update);
-      window.removeEventListener('keydown',shortcut);
-    };
+    return ()=>window.removeEventListener('keydown',shortcut);
   },[]);
   useEffect(()=>{
     if(panel) modal.current?.showModal();
@@ -183,6 +181,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         {passwordError&&<p role="alert">{passwordError}</p>}
         <button disabled={saving}>{saving?'Changing password…':'Change password'}</button>
       </form></>}{signOut}</>}
+      {(panel==='Calendar'||panel==='Search')&&error&&<button onClick={refresh}>Retry loading fixtures</button>}
       {panel==='Calendar'&&(data?<ClubCalendar events={data.events} close={()=>setPanel('')}/>:empty)}
 
       </div>

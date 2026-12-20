@@ -306,6 +306,10 @@
   .nav, .page :is(button, a), .page :is(button, a) svg { transition: none; }
 }
 
-.art picture{opacity:0;transition:opacity 1.25s cubic-bezier(.22,.61,.36,1)}
+.art picture{opacity:0;transition:opacity 3.2s ease-in-out}
 .art[data-visible=true] picture{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .art::before,.art::after{transition:opacity 3.2s ease-in-out}
+ .art[data-visible=false]::before,.art[data-visible=false]::after{opacity:0}
+}
 @media(prefers-reduced-motion:reduce){.art picture{opacity:1;transition:none}}

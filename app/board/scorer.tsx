@@ -168,7 +168,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
           {['Remaining','Darts','Average','Highest visit','100+','140+','180s'].map((label,i)=>{
             const values=players.map((_,p)=>{
               const hits=rows.filter(row=>row.player===p).map(row=>row.value);
-              return [left[p],score.darts[p],score.darts[p]?((round.game-left[p])*3/score.darts[p]).toFixed(2):'0.00',Math.max(0,...hits),...[100,140,180].map(n=>hits.filter(v=>v>=n).length)][i];
+              return [left[p],score.darts[p],score.darts[p]?((round.game-left[p])*3/score.darts[p]).toFixed(2):'0.00',Math.max(0,...hits),...[100,140,180].map((n,j)=>hits.filter(v=>v>=n&&v<[140,180,181][j]).length)][i];
             });
             return <div key={label}><b>{values[0]}</b><span>{label}</span><b>{values[1]}</b></div>
           })}

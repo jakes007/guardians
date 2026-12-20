@@ -3,7 +3,13 @@ import {services} from '@/lib/guardians';
 import {matches,type Names,type Plan} from './fixtures';
 import {newGame,routes,tally,type Game} from './scoring';
 
-export async function boardFeed(){
+// Share simultaneous reads, never retain station credentials or game commands.
+let loading:Promise<Awaited<ReturnType<typeof readFeed>>>|undefined;
+export function boardFeed(){
+  return loading??=readFeed().finally(()=>{loading=undefined});
+}
+const playerLabels=new Map<string,{name:string;until:number}>();
+async function readFeed(){
   const db=services().db;
   const events=await db.collection('events').where('status','==','Live').get();
   return Promise.all(events.docs.map(async doc=>{
@@ -21,9 +27,19 @@ export async function boardFeed(){
     const names:Names={...plan.guests};
     const active=list.filter(m=>claims[m.key]);
     const ids=[...new Set(active.flatMap(m=>[m.a,m.b]).filter(id=>!names[id]))];
-    if(ids.length){
-      const players=await db.getAll(...ids.map(id=>db.doc('players/'+id)),{fieldMask:['firstName','surname']});
-      for(const p of players)names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
+    const missing=ids.filter(id=>{
+      const cached=playerLabels.get(id);
+      if(!cached||cached.until<=Date.now())return true;
+      names[id]=cached.name;
+      return false;
+    });
+    if(missing.length){
+      const players=await db.getAll(...missing.map(id=>db.doc('players/'+id)),{fieldMask:['firstName','surname']});
+      for(const p of players){
+        names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
+        if(playerLabels.size>=256)playerLabels.clear();
+        playerLabels.set(p.id,{name:names[p.id],until:Date.now()+15000});
+      }
     }
     const boards=plan.boards.map(board=>{
       const station=stations.docs.find(d=>d.id===String(board));

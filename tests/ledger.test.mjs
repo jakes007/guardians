@@ -23,3 +23,11 @@ test('subscription charges are per member and payments and voids reconcile',()=>
   assert.equal(allocation({...subs,amount:'12.345'}),null);
   assert.equal(allocation({...subs,day:'2026-02-30'}),null);
 });
+
+test('member entries do not require notes but Other does',()=>{
+  for(const category of ['Member subs','Wine bill','Other']){
+    const d={...draft,kind:'Payment',category,note:'',players:category==='Other'?[]:[players[0]]};
+    assert.equal(!!allocation(d),category!=='Other');
+  }
+  assert(allocation({...draft,note:''}));
+});

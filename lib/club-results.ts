@@ -1,7 +1,30 @@
 import {matches,standings,type Plan,type Names,type Results,type Round,type Match} from './fixtures';
-export type Sheet={results:Results;manual:Names;finished:boolean};
+import {fromVisits,replayVisits,type Command,type Leg} from './scoring';
+export type Log={legs?:Leg[];actions?:Record<string,Command&{at:number;version:number}>};
+export type Throws={tons:number;big:number;max:number;darts:number;high:number;best:number;total:number};
+const empty=():Throws=>({tons:0,big:0,max:0,darts:0,high:0,best:0,total:0});
+export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[string]){
+  if(!log)return null;
+  try{
+    const legs=log.legs||replayVisits(Object.values(log.actions||{}),r,m);
+    const {score}=fromVisits(legs,r,m);
+    if(!score.finished||result.a!==score.legs[0]||result.b!==score.legs[1])return null;
+    const entries=[empty(),empty()];
+    for(const leg of legs)leg.visits.forEach((v,i)=>{
+      const p=entries[(leg.starter+i)%2];
+      if(v===180)p.max++;
+      else if(v>=140)p.big++;
+      else if(v>=100)p.tons++;
+      p.best=Math.max(v,p.best);
+      if(leg.checkout&&i===leg.visits.length-1)p.high=Math.max(v,p.high);
+    });
+    entries.forEach((p,i)=>{p.darts=score.totalDarts[i];p.total=score.points[i]});
+    return entries;
+  }catch{return null}
+}
+export type Sheet={totals?:Record<string,Throws[]|null>;logs?:Record<string,Log>;results:Results;manual:Names;finished:boolean};
 export type EventData={name:string;start:string;plan:Plan;history:Record<number,Sheet>};
-type Player={name:string;played:number;wins:number;draws:number;lost:number;diff:number;points:number;rank:number};
+type Player={stats:Throws;recorded:number;name:string;played:number;wins:number;draws:number;lost:number;diff:number;points:number;rank:number};
 
 function placements(r:Round,list:Match[],results:Results){
   if(r.kind==='Round robin'){
@@ -40,14 +63,22 @@ export function clubResults(events:EventData[],names:Names){
       const list=matches(r,sheet.results,sheet.manual);
       const played=list.filter(m=>sheet.results[m.key]&&m.a&&m.b);
       if(!played.length)return [];
+      const details=new Map(played.map(m=>[m.key,sheet.totals?.[m.key]??gameStats(sheet.logs?.[m.key],r,m,sheet.results[m.key])]));
       if(r.stats){
         years.set(year,players);
         for(const m of played){
           const score=sheet.results[m.key];
           for(const id of [m.a,m.b]){
             if(!included(id))continue;
-            const p=players.get(id)||{name:display(id),played:0,wins:0,draws:0,lost:0,diff:0,points:0,rank:0};
+            const p=players.get(id)||{stats:empty(),recorded:0,name:display(id),played:0,wins:0,draws:0,lost:0,diff:0,points:0,rank:0};
             const diff=(score.a-score.b)*(id===m.a?1:-1);
+            const visit=details.get(m.key)?.[id===m.a?0:1];
+            if(visit){
+              p.recorded++;
+              p.stats.darts+=visit.darts;p.stats.total+=visit.total;
+              p.stats.tons+=visit.tons;p.stats.big+=visit.big;p.stats.max+=visit.max;
+              p.stats.high=Math.max(p.stats.high,visit.high);p.stats.best=Math.max(p.stats.best,visit.best);
+            }
             p.played++;p.diff+=diff;
             if(diff>0)p.wins++;else if(diff===0)p.draws++;else p.lost++;
             players.set(id,p);
@@ -63,7 +94,7 @@ export function clubResults(events:EventData[],names:Names){
       }
       return [{title:'Round '+(index+1),kind:r.kind,done:sheet.finished,games:played.map(m=>{
         const score=sheet.results[m.key];
-        return {label:r.kind==='Round robin'?m.label:r.stages[m.stage].name,left:display(m.a),right:display(m.b),a:score.a,b:score.b,
+        return {stats:details.get(m.key),label:r.kind==='Round robin'?m.label:r.stages[m.stage].name,left:display(m.a),right:display(m.b),a:score.a,b:score.b,
           avgA:r.averages?score.avgA:null,avgB:r.averages?score.avgB:null};
       })}];
     });

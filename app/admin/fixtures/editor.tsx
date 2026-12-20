@@ -3,7 +3,7 @@ import {useEffect,useState,useRef,type ReactNode} from 'react';
 import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
 import {preservePairs,kinds,makeRound,stageNames,groups,groupMatches,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
 import {MatchTools} from './match-tools';
-import {removeFixture,showPassword,loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
+import {editorNames,editorPulse,removeFixture,showPassword,loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
 import {openMatch} from '../../board/actions';
 import {tally} from '@/lib/scoring';
 import {Tables,Score,blank} from './table';
@@ -55,6 +55,17 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     selected?.focus({preventScroll:true});
     selected?.scrollIntoView({block:'center'});
   },[modal]);
+  const namesRead=useRef(Date.now());
+  useEffect(()=>{
+    if(!['Edit groups','Players and guests','Choose player','Replace player'].includes(modal)||Date.now()-namesRead.current<15000)return;
+    let valid=true;
+    editorNames().then(names=>{
+      if(!valid)return;
+      namesRead.current=Date.now();
+      setData(old=>({...old,names}));
+    }).catch(()=>{if(valid)say('Could not refresh player names. Showing the last saved list.')});
+    return ()=>{valid=false};
+  },[modal]);
   useEffect(()=>{if(modal!=='Edit groups')setMoveFocus(null)},[modal]);
   useEffect(()=>{
     if(!dirty||busy)return;
@@ -63,8 +74,22 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   },[dirty,busy]);
   useEffect(()=>{
     if(data.active<0||dirty||busy)return;
-    let valid=true;
-    const t=setInterval(async()=>{if(!document.hidden&&(!document.querySelector('dialog[open]')||modal==='Match')){const next=await loadEditor(id).catch(()=>null);if(valid&&next){setData(next);set(next.plan);roster(next.ids);tab(old=>Math.min(old,next.plan.rounds.length-1))}}},5000);
+    let valid=true,pending=false;
+    const t=setInterval(async()=>{
+      if(pending||document.hidden||(document.querySelector('dialog[open]')&&modal!=='Match'))return;
+      pending=true;
+      try{
+        const pulse=await editorPulse(id,data.revision,data.active);
+        if(!valid||!pulse)return;
+        if(pulse.reload){
+          const next=await loadEditor(id);
+          if(valid&&next){setData(next);set(next.plan);roster(next.ids);tab(old=>Math.min(old,next.plan.rounds.length-1))}
+        }else{
+          setData(old=>({...old,connected:pulse.connected,history:{...old.history,[old.active]:pulse.sheet}}));
+        }
+      }catch{/* Keep the last confirmed sheet during transient failures. */}
+      finally{pending=false}
+    },5000);
     return()=>{valid=false;clearInterval(t)};
   },[data.active,data.revision,id,modal,dirty,busy]);
   function update(change:Partial<Round>){

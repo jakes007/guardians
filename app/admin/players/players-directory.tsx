@@ -2,7 +2,7 @@
 
 
 import { useMemo, useState } from 'react';
-import { Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
+import { ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
 import { createPlayer, deletePlayer, readPlayers, unlinkPlayer, updatePlayer } from '../actions';
 
 import type { PlayerRecord } from '@/lib/players';
@@ -118,12 +118,14 @@ export default function PlayersDirectory({
           <button className="orange register-button" onClick={openCreate}><Plus />Register player</button>
         </div>
 
-        <div className="filters">{['All','Linked','Awaiting sign-up'].map((v,i)=><button key={v} aria-pressed={v===filter} onClick={()=>setFilter(v)}>{v} <b className="numeric-data">{loadError?'…':[players.length,linkedCount,players.length-linkedCount][i]}</b></button>)}</div>
-
-        <section className="player-register player-surface" aria-label="Registered player list">
-          <div className="line register-toolbar">
-            <div className="register-title"><h2>Player register</h2><span><span className="numeric-data">{players.length}</span> total</span></div>
-            <label className="player-search"><Search /><span className="sr-only">Search players</span><input placeholder="Search players" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        <section className="roster-hub" aria-label="Player register">
+          <div className="roster-toolbar">
+            <div className="roster-filters" aria-label="Account filters">
+              {['All','Linked','Not linked'].map((v,i)=><button key={v} aria-pressed={v===filter} onClick={()=>setFilter(v)}>{v}<b>{loadError?'…':[players.length,linkedCount,players.length-linkedCount][i]}</b></button>)}
+            </div>
+            <label className="roster-search"><Search/><input aria-label="Search players" placeholder="Search players" value={query} onChange={e=>setQuery(e.target.value)}/>
+              {query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X/></button>}
+            </label>
           </div>
           {actionError && <div className="player-alert" role="alert">{actionError}<button onClick={() => setActionError('')} aria-label="Dismiss message"><X /></button></div>}
           {loadError ? (
@@ -137,23 +139,29 @@ export default function PlayersDirectory({
           ) : filtered.length === 0 ? (
             <div className="player-empty compact-empty"><h3>No matching players</h3><button onClick={() => {setQuery('');setFilter('All')}}>Clear filters</button></div>
           ) : (
-            <div className="player-table-wrap">
-              <table className="player-table">
-                <thead><tr><th scope="col">Player</th><th scope="col">Cellphone</th><th scope="col">Email address</th><th scope="col">Account</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-                <tbody>{filtered.map((player) => (
-                  <tr key={player.id}>
-                    <td data-label="Player"><span className="player-avatar">{player.firstName.charAt(0)}{player.surname.charAt(0)}</span><strong>{player.firstName} {player.surname}</strong></td>
-                    <td data-label="Cellphone" className="numeric-data">{player.cellphone}</td>
-                    <td data-label="Email address">{player.email}</td>
-                    <td data-label="Account"><span className={`account-state ${player.linked ? 'is-linked' : ''}`}><i />{player.linked ? 'Linked' : 'Awaiting sign-up'}</span></td>
-                    <td data-label="Actions"><div className="player-action-menu">
-                      <button onClick={() => openEdit(player)}>Edit</button>
-                      {player.linked && <button onClick={() => setConfirm({ type: 'unlink', player })}><UserRoundX />Unlink</button>}
-                      <button className="danger-action" onClick={() => setConfirm({ type: 'delete', player })}><Trash2 />Delete</button>
-                    </div></td>
-                  </tr>
-                ))}</tbody>
-              </table>
+            <div className="member-grid">
+              {filtered.map(player=>{
+                const name=player.firstName+' '+player.surname;
+                return <article key={player.id} className="player-surface member-card" aria-label={name}>
+                  <div className="member-head">
+                    <div className="member-initials" aria-hidden="true">{player.firstName.charAt(0)}{player.surname.charAt(0)}</div>
+                    <div><h2>{name}</h2>
+                      <span className="member-status" data-linked={player.linked}>
+                        {player.linked?<ShieldCheck/>:<Unlink/>}{player.linked?'Account linked':'Not linked'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="member-contact">
+                    <a href={'tel:'+player.cellphone}><Phone/><span className="numeric-data">{player.cellphone}</span></a>
+                    <a href={'mailto:'+player.email}><Mail/><span>{player.email}</span></a>
+                  </div>
+                  <div className="member-controls">
+                    <button onClick={()=>openEdit(player)}><Pencil/>Edit</button>
+                    {player.linked&&<button onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>Unlink</button>}
+                    <button className="remove-member" onClick={()=>setConfirm({type:'delete',player})}><Trash2/>Delete</button>
+                  </div>
+                </article>
+              })}
             </div>
           )}
         </section>

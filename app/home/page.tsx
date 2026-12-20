@@ -89,7 +89,7 @@ export default function PublicLanding() {
 
   return (
     <main className={styles.page} ref={landing}>
-      <ExitPrompt/>
+      <ExitPrompt signedIn={!!dashboard} onExit={()=>setDashboard('')}/>
       <div className={styles.smoke} aria-hidden="true" />
       <div ref={art} data-visible={flanks} className={styles.art} aria-hidden="true">
         <picture className={styles.leftKnight}>

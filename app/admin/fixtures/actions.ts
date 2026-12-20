@@ -17,14 +17,22 @@ function state(d:FirebaseFirestore.DocumentSnapshot):State{
   return {results:d.get('results')||{},manual:d.get('manual')||{},claims:d.get('claims')||{}};
 }
 function hash(value:string,salt:string){return scryptSync(value,salt,32,{N:16384}).toString('hex')}
+async function readPlayerNames(){
+  const players=await services().db.collection('players').select('firstName','surname').get();
+  const names:Names={};
+  for(const p of players.docs)names[p.id]=p.get('firstName')+' '+p.get('surname');
+  return names;
+}
+export async function editorNames(){
+  await requireAdmin();
+  return readPlayerNames();
+}
 export async function loadEditor(id:string){
   await requireAdmin();
   const ref=event(id),doc=await ref.get();
   if(!doc.exists)return null;
   const ids:string[]=doc.get('ids')||[];
-  const players=await services().db.collection('players').select('firstName','surname').get();
-  const names:Names={};
-  for(const p of players.docs)names[p.id]=p.get('firstName')+' '+p.get('surname');
+  const names=await readPlayerNames();
   const format=doc.get('format')||'';
   const rounds=[makeRound(ids)];
   if(format==='Knockout'||format==='Single elimination')rounds.pop();
@@ -37,6 +45,23 @@ export async function loadEditor(id:string){
   return {plan,names,ids,connected,revision:Number(doc.get('revision')||0),active:Number(doc.get('active')??-1),locked:!!doc.get('secret'),recoverable:!!doc.get('secret')?.sealed,
     history:Object.fromEntries(history.docs.map(d=>[d.id,state(d)])) as Record<string,State>};
 }
+// Refresh just the live sheet. A plan revision or round change requires a full snapshot.
+export async function editorPulse(id:string,revision:number,index:number){
+  await requireAdmin();
+  const ref=event(id);
+  const doc=await ref.get();
+  if(!doc.exists)return null;
+  if(doc.get('revision')!==revision||doc.get('active')!==index||index<0)return {reload:true as const};
+  const [row,stations]=await Promise.all([
+    ref.collection('rounds').doc(String(index)).get(),
+    ref.collection('stations').select('seen','expires','salt').get()
+  ]);
+  if(!row.exists||row.get('finished'))return {reload:true as const};
+  const connected=stations.docs.filter(d=>d.get('seen')>Date.now()-45000&&d.get('expires')>Date.now()&&
+    d.get('salt')===doc.get('secret')?.salt).map(d=>Number(d.id));
+  return {reload:false as const,sheet:state(row),connected};
+}
+
 export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[],password:string,start:number){
   const admin=await requireAdmin();
   if(!await sameOrigin()||!await allowAttempt('plan:'+admin.uid,100)||typeof password!=='string'||password.length>128||

@@ -57,3 +57,4 @@
  & .book-options button{font-size:13px;padding-inline:7px}
  & .book-fields{grid-template-columns:1fr}
 }}
+.guardian-admin .ledger dialog .delete-entry{color:#ffada1;border-color:#bc6b6659;justify-content:center}
