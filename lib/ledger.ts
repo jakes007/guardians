@@ -1,0 +1,44 @@
+export const accounts=['Member subs','Wine bill','Other'] as const;
+export const operations=['Payment','Expense','Subscription','Wine split'] as const;
+export type Operation=typeof operations[number];
+export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean};
+export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];paidByClub:boolean};
+export function clubDay(time:number){
+  return new Date(time+7200000).toISOString().slice(0,10);
+}
+export function allocation(d:Draft){
+  if(!operations.includes(d.kind)||!accounts.some(x=>x===d.category)||!Array.isArray(d.players)||
+    d.players.length>200||new Set(d.players).size!==d.players.length||
+    d.players.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))||
+    typeof d.amount!=='string'||!/^\d{1,7}(\.\d{1,2})?$/.test(d.amount)||
+    typeof d.note!=='string'||d.note.length>100||!d.note.trim()||
+    !/^\d{4}-\d{2}-\d{2}$/.test(d.day)||!Number.isFinite(Date.parse(d.day))||
+    new Date(d.day).toISOString().slice(0,10)!==d.day)return null;
+  const n=d.players.length,total=Math.round(Number(d.amount)*100),shares:Record<string,number>={};
+  if(total<=0)return null;
+  if(d.kind==='Wine split'){
+    if(!n||total<n||d.category!=='Wine bill'||typeof d.paidByClub!=='boolean')return null;
+    d.players.forEach((id,i)=>shares[id]=Math.floor(total/n)+Number(i<total%n));
+    return {shares,cents:d.paidByClub?-total:0};
+  }
+  if(d.kind==='Subscription'){
+    if(!n||d.category!=='Member subs')return null;
+    d.players.forEach(id=>shares[id]=total);
+    return {shares,cents:0};
+  }
+  if(d.kind==='Payment'&&d.category!=='Other'){
+    if(n!==1)return null;
+    shares[d.players[0]]=-total;
+  }else if(n)return null;
+  return {shares,cents:d.kind==='Payment'?total:-total};
+}
+
+export function balances(rows:Entry[],names:Record<string,string>){
+  const people=new Map(Object.entries(names).map(([id,name])=>[id,{id,name,charged:0,paid:0}]));
+  for(const row of rows)if(!row.voided)for(const [id,n] of Object.entries(row.shares)){
+    const p=people.get(id)||{id,name:row.names[id]||'Former player',charged:0,paid:0};
+    if(n>0)p.charged+=n;else p.paid-=n;
+    people.set(id,p);
+  }
+  return [...people.values()].map(p=>({...p,due:p.charged-p.paid})).sort((a,b)=>b.due-a.due||a.name.localeCompare(b.name));
+}

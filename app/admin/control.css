@@ -143,3 +143,41 @@
 .guardian-admin.command dialog.dock-menu .more-links>:is(button,a):is(:hover,:focus-visible,.selected){background:#1b294d;border-color:#3857a2}
 .guardian-admin.command dialog.dock-menu .more-links>:is(button,a):active{transform:scale(.97)}
 @media(max-width:385px){.guardian-admin.command header.line img{width:76px}.guardian-admin.command header.line :is(button,.home-link){width:40px;height:40px;min-width:0;padding:8px}}
+
+@media(min-width:1000px){
+.guardian-admin.command .setup .sentinel{width:clamp(236px,46%,520px);height:auto;max-height:none;right:-2%;top:5px;mask-image:linear-gradient(black 17%,transparent 43%)}
+}
+
+.guardian-admin.command dialog.club-calendar{width:min(740px,95vw);border-radius:20px;overflow:auto;max-height:89dvh}
+.calendar-view{display:grid;grid-template-columns:1.25fr 1fr;gap:22px}
+.guardian-admin .calendar-view .line button,.guardian-admin .day-grid button{display:grid;place-content:center;padding:0;min-width:0;min-height:40px}
+.calendar-view .line button{width:40px}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:18px 0 12px}
+.day-grid small{color:#99addd;font-weight:700;padding-bottom:8px}
+.guardian-admin .day-grid button{background:transparent;border-color:transparent;font-variant-numeric:tabular-nums}
+.guardian-admin .day-grid button[aria-current=date]{border-color:var(--orange)}
+.guardian-admin .day-grid button[aria-pressed=true]{background:var(--blue)}
+.day-grid i{position:absolute;bottom:3px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--orange)}
+.agenda{display:grid;align-content:start;gap:12px;border-left:1px solid var(--line);padding-left:20px}
+.agenda a:not(.orange){display:grid;gap:6px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#131931;overflow-wrap:anywhere}
+.agenda small{color:#a4bdff}
+.agenda a:hover{border-color:var(--blue)}
+.agenda h3,.agenda p{margin:0}
+@media(max-width:660px){.calendar-view{grid-template-columns:1fr}.agenda{border:0;padding:0}.guardian-admin .club-calendar>div{padding:14px}.day-grid{gap:2px}}
+
+.guardian-admin.command dialog.dock-menu{
+ width:min(440px,calc(100vw - 36px));background:#101327ed;backdrop-filter:blur(28px) saturate(130%);border:1px solid #8aa1db63;border-radius:22px;box-shadow:0 24px 90px #02030bb0,inset 0 1px 0 #ffffff14;
+ &::backdrop{background:#03050f9e;backdrop-filter:blur(9px)}
+ &>div{padding:clamp(18px,4vw,26px);gap:16px}
+ & .line{padding:0 0 16px;align-items:center}
+ & .line h2{font-size:clamp(30px,5vw,36px);letter-spacing:.01em}
+ & .line button{border-radius:12px;justify-content:center;width:44px;background:#ffffff08}
+ & .more-links{gap:9px}
+ & .more-links>:is(button,a){display:grid;grid-template-columns:26px minmax(0,1fr) 20px;align-items:center;gap:14px;text-align:left;min-height:62px;border:1px solid #adbeec30;background:#1a2037a1;border-radius:13px;padding:12px 16px;font:600 16px/1.25 var(--font-body);text-transform:none;transition:background .24s,border-color .24s,transform .16s}
+ & .more-links>:is(button,a)>svg:first-child{color:#7aa3ff;justify-self:center;width:23px;height:23px}
+ & .more-links>:is(button,a)>svg:last-child{color:var(--orange);justify-self:end;margin:0}
+ & .more-links>:is(button,a):is(:hover,:focus-visible,.selected){background:#233764;border-color:#598bff}
+ & .more-links>:is(button,a):active{transform:scale(.965);box-shadow:inset 0 4px 9px #0006}
+}
+@media(prefers-reduced-motion:no-preference){.guardian-admin.command dialog.dock-menu[open]{animation:open-club-menu .32s cubic-bezier(.2,.8,.2,1)}}
+@keyframes open-club-menu{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}

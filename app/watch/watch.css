@@ -163,3 +163,10 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
  .score-display{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
  .score-display strong{top:50%;bottom:auto;translate:-50% -50%}
 }
+
+.watch-loading{display:grid;gap:16px;padding-top:25px}
+.watch-loading>span.skeleton{width:36%;height:26px}
+.watch-loading .watch-grid>div{display:grid;padding:20px;gap:14px;background:#101527bb;border:1px solid var(--line);border-radius:16px}
+.watch-loading .watch-grid span.skeleton{height:32px;width:100%;display:block}
+.watch-loading .watch-grid span:first-child{height:48px;width:66%}
+.following .throw-wait{display:block;width:1em;height:1em;min-width:18px;min-height:18px;margin:auto;border:3px solid #ff7a1a40;border-top-color:var(--orange);border-radius:50%;animation:club-spin .85s linear infinite}

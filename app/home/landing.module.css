@@ -305,3 +305,7 @@
   .page, .smoke { animation: none; }
   .nav, .page :is(button, a), .page :is(button, a) svg { transition: none; }
 }
+
+.art picture{opacity:0;transition:opacity 1.25s cubic-bezier(.22,.61,.36,1)}
+.art[data-visible=true] picture{opacity:1}
+@media(prefers-reduced-motion:reduce){.art picture{opacity:1;transition:none}}

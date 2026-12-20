@@ -1,0 +1,59 @@
+.guardian-admin .ledger{display:grid;gap:20px;min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums;
+ & :is(.book-title,.book-title>div,nav,nav a,.book-filter,.book-filter>div,.book-options){display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ & nav{border-bottom:1px solid var(--line);gap:22px}
+ & nav a{padding:10px 2px 16px;border-bottom:3px solid transparent;font-weight:650}
+ & nav a[aria-current]{border-color:var(--blue);color:#a6bdff}
+ & nav a:hover{color:var(--orange)}
+ & nav svg{width:20px}
+ & .book-filter>div{gap:4px;margin-right:auto}
+ & .book-filter button{padding:9px}
+ & .book-filter label{display:flex;align-items:center;background:#0b1021;border:1px solid var(--edge);border-radius:10px;padding:0 12px;color:var(--soft);gap:4px}
+ & .book-filter input{min-width:0;width:100%;color:white;background:none;border:0}
+ & .book-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0e1426d9;border:1px solid var(--edge);border-radius:16px;padding:20px 0}
+ & .book-summary>div{padding:0 clamp(10px,2vw,32px);display:grid;gap:8px;color:var(--soft)}
+ & .book-summary>div+div{border-left:1px solid var(--line)}
+ & .book-summary strong{font-size:clamp(18px,2.1vw,38px);color:white;overflow-wrap:anywhere}
+ & .book-summary>div:last-child strong,& .due{color:var(--orange)}
+ & .books{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);gap:18px;align-items:start}
+ & .bank{grid-template-columns:minmax(0,1fr)}
+ & article h2{margin-bottom:16px}
+ & .book-table{overflow:auto}
+ & table{border-collapse:collapse;white-space:nowrap}
+ & th,& td{padding:15px 8px;border-bottom:1px solid var(--line);text-align:right}
+ & th:first-child{padding-left:0;text-align:left}
+ & th button{padding:0;border:none;background:none;min-height:28px}
+ & .paid{color:#72dfbb}
+ & .book-row{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto auto;text-align:left;padding:16px 4px;border:0;border-radius:0;border-top:1px solid var(--line);background:none}
+ & .book-row span{overflow-wrap:anywhere}
+ & .book-row svg:first-child{color:#81a5ff}
+ & .book-row svg:last-child{color:var(--orange)}
+ & .book-row small{display:block;font-weight:450;margin-top:5px;color:var(--soft)}
+ & .book-row:hover{background:#2f6bff15}
+ & dialog{width:min(500px,94vw);margin:auto;overflow:auto}
+ & dialog label{gap:6px;min-width:0}
+ & dialog input{min-width:0}
+ & .book-fields{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
+ & .book-people{display:grid;max-height:26dvh;overflow:auto;gap:6px}
+ & .book-people b{margin-left:auto}
+ & [aria-pressed=true]{background:#20376b;border-color:#6895ff}
+ & dialog .orange{justify-content:center}
+ & .spin{animation:club-spin 1s linear infinite}
+}
+@media(max-width:1220px){.guardian-admin .ledger .books{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.guardian-admin .ledger{
+ gap:14px;font-size:14px;
+ & .book-title>div{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ & .book-title button{padding:9px 4px;gap:4px}
+ & nav{justify-content:space-between;gap:4px;font-size:clamp(11px,3.3vw,15px)}
+ & nav a{gap:6px;flex-direction:column;padding-bottom:10px}
+ & .book-filter>div{width:100%}
+ & .book-filter label{flex:1;min-width:0}
+ & .book-summary{font-size:12px;padding:14px 0}
+ & .book-summary strong{font-size:clamp(13px,3.4vw,18px)}
+ & .book-summary>div{padding:0 6px}
+ & .book-row{gap:5px;font-size:13px}
+ & .book-row svg{width:16px}
+ & dialog>div{padding:14px}
+ & .book-options button{font-size:13px;padding-inline:7px}
+ & .book-fields{grid-template-columns:1fr}
+}}

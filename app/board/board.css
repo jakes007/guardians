@@ -53,3 +53,13 @@
  font-weight:720;cursor:pointer;touch-action:manipulation;
 }
 .board-recovery :is(button,a):active{transform:scale(.96)}
+
+@media(min-width:1000px){
+.guardian-admin.fx.board-page .matrix table{table-layout:fixed;min-width:calc(40px + var(--player-column) + var(--stats-count)*82px);font-size:clamp(17px,1.2vw,24px)}
+.guardian-admin.fx.board-page .matrix tr>:first-child{width:40px;max-width:40px}
+.guardian-admin.fx.board-page .matrix tr>th:nth-child(2){left:40px}
+.guardian-admin.fx.board-page .matrix>div{--player-column:clamp(218px,16vw,340px)}
+.guardian-admin.fx.board-page .matrix :is(th,td).standing-record{width:auto;min-width:0;max-width:none}
+.guardian-admin.fx.board-page .matrix thead th{height:clamp(48px,6vh,75px)}
+.guardian-admin.fx.board-page .matrix tbody tr,.guardian-admin.fx.board-page .matrix .fixture button{height:clamp(68px,8.4vh,104px)}
+}

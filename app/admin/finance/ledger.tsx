@@ -1,0 +1,121 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import Link from 'next/link';
+import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Coins,Wine,Landmark,Plus,Search,X,Check,RotateCw} from 'lucide-react';
+import {accounts,allocation,balances,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
+import {accountsData,postEntry,voidEntry} from './actions';
+
+const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
+const money=(v:number)=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(v/100);
+const date=(v:string)=>new Date(v+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const amount=(r:Entry)=>r.cents||Object.values(r.shares).reduce((s,n)=>s+n,0);
+type Data=Awaited<ReturnType<typeof accountsData>>;
+export default function Ledger({section,action,initial}:{section:string;action?:string;initial:Data}){
+  const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState('');
+  const [draft,change]=useState<Draft>(),[detail,inspect]=useState<Entry>(),[confirm,ask]=useState(false);
+  const [busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState('');
+  const dialog=useRef<HTMLDialogElement>(null);
+  const index=tabs.indexOf(section),bank=index===2,wine=index===1;
+  const people=Object.keys(data.names).sort((a,b)=>data.names[a].localeCompare(data.names[b]));
+  function open(kind:Operation){
+    fail('');say('');
+    change({id:crypto.randomUUID(),kind,category:accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false});
+  }
+  useEffect(()=>{
+    if(location.search&&(action==='payment'||action==='expense')){
+      open(action==='payment'?'Payment':'Expense');
+      history.replaceState(history.state,'',location.pathname);
+    }
+  },[action]);
+  useEffect(()=>{
+    if(draft||detail){if(!dialog.current?.open)dialog.current?.showModal()}
+    else dialog.current?.close();
+  },[!!draft,!!detail]);
+  function close(){if(!busy){change(undefined);inspect(undefined);fail('');ask(false)}}
+  function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value})}}
+  const rows=data.rows.filter(r=>(bank?r.cents!==0:r.category===accounts[index])&&r.day.startsWith(period)).sort((a,b)=>b.day.localeCompare(a.day));
+  const active=rows.filter(r=>!r.voided);
+  const incoming=active.reduce((s,r)=>s+Math.max(0,r.cents),0),spent=active.reduce((s,r)=>s-Math.min(0,r.cents),0);
+  const members=balances(rows,data.names);
+  const debt=members.reduce((s,p)=>s+Math.max(0,p.due),0);
+  const matches=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
+  const list=rows.filter(r=>matches([r.note,r.category,r.kind,...Object.values(r.names)].join(' ')));
+  const filtered=members.filter(p=>matches(p.name));
+  const split=draft&&allocation({...draft,note:'preview'});
+  const needsPlayer=draft&&(draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment'&&draft.category!=='Other');
+  async function save(){
+    if(busy)return;
+    if(draft&&!allocation(draft)){fail('Check date, description, amount and player selection.');return}
+    wait(true);fail('');say('');
+    try{
+      const ok=draft?await postEntry(draft):detail&&await voidEntry(detail.id);
+      if(!ok){fail('Check the entry and selected members.');return}
+      close();say(draft?'Entry recorded':'Entry voided');
+      try{set(await accountsData())}catch{say('Saved. Reload to see the updated totals.')}
+    }catch{fail('Could not confirm the entry. Retry or refresh to check the ledger.')}
+    finally{wait(false)}
+  }
+  const shift=(step:number)=>{
+    const [y,m]=(period||clubDay(Date.now())).split('-').map(Number);
+    month(new Date(Date.UTC(y,m-1+step,1)).toISOString().slice(0,7));
+  };
+  const create=bank?'Expense':wine?'Wine split':'Subscription';
+  return <div className="ledger">
+    <div className="book-title"><h1>{titles[index]}</h1><div>
+      <button onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
+      <button className="orange" onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
+    </div></div>
+    <nav>{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
+    <div className="book-filter"><div>
+      <button aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft/></button>
+      <button onClick={()=>month(period?'':clubDay(Date.now()).slice(0,7))}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</button>
+      <button aria-label="Next month" onClick={()=>shift(1)}><ChevronRight/></button>
+      {period&&<button onClick={()=>month('')}>All dates</button>}
+    </div><label><Search/><input aria-label="Search records" placeholder="Search records" value={query} onChange={e=>search(e.target.value)}/></label>
+    <button aria-label="Refresh records" disabled={busy} onClick={async()=>{wait(true);try{set(await accountsData());say('')}catch{say('Could not refresh records.')}finally{wait(false)}}}><RotateCw className={busy?'spin':''}/></button></div>
+    {notice&&<p role="status">{notice}</p>}
+    <div className="book-summary">{(bank?['Money in','Money out',period?'Net change':'Ledger balance']:['Charged','Paid','Outstanding']).map((label,i)=>
+      <div key={label}><span>{label}</span><strong>{money((bank?[incoming,spent,incoming-spent]:[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i])}</strong></div>)}</div>
+    <div className={bank?'books bank':'books'}>
+      {!bank&&<article className="glass"><h2>Member balances</h2>
+        {!filtered.length?<p>No members found</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
+          <tbody>{filtered.map(p=><tr key={p.id}><th><button onClick={()=>search(query===p.name?'':p.name)}>{p.name}</button></th>
+            <td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
+      </article>}
+      <article className="glass"><h2>{bank?'Transactions':'Activity'}</h2>
+        {!list.length&&<p>No entries found</p>}
+        {list.map(r=><button key={r.id} className="book-row" onClick={()=>inspect(r)}>
+          {r.cents<0?<ArrowUpRight/>:r.cents>0?<ArrowDownLeft/>:wine?<Wine/>:<Coins/>}
+          <span>{r.note}<small>{date(r.day)} | {bank?r.category:r.kind}{Object.keys(r.names).length===1?' | '+Object.values(r.names)[0]:''}</small></span>
+          <b className={r.cents>0?'paid':''}>{r.voided?'Voided':money(amount(r))}</b><ChevronRight/></button>)}
+      </article>
+    </div>
+    <dialog ref={dialog} aria-label={draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
+      <div className="line"><h2>{draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
+      {draft&&<form onSubmit={e=>{e.preventDefault();void save()}}>
+        {bank&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[]})}>{a}</button>)}</div>}
+        <label>Description<input placeholder={draft.kind==='Subscription'?'Monthly subs':'Reference or description'} maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})}/></label>
+        <div className="book-fields"><label>Date<input type="date" value={draft.day} onChange={e=>patch({day:e.target.value})}/></label>
+        <label>{draft.kind==='Subscription'?'Per member':'Amount'} (R)<input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={e=>patch({amount:e.target.value.replace(',','.')})}/></label></div>
+        {needsPlayer&&<>
+          <div className="line"><strong>{draft.kind==='Payment'?'Paid by':draft.kind==='Wine split'?'Drinking members':'Members'}</strong>
+          {draft.kind!=='Payment'&&<button type="button" onClick={()=>patch({players:draft.players.length===people.length?[]:people})}>{draft.players.length===people.length?'Clear':'Select all'}</button>}</div>
+          <div className="book-people">{!people.length&&<Link href="/admin/players">Register players</Link>}{people.map(id=>{
+            const checked=draft.players.includes(id);
+            return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:draft.kind==='Payment'?[id]:checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
+              {checked&&<Check/>}{data.names[id]}{checked&&split&&<b>{money(Math.abs(split.shares[id]))}</b>}</button>;
+          })}</div></>}
+        {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
+        <button disabled={busy} className="orange">{busy?'Saving…':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
+      </form>}
+      {detail&&<>
+        <strong>{detail.note}</strong><span>{date(detail.day)} | {detail.category}</span>
+        <strong>{money(amount(detail))}</strong>
+        {Object.entries(detail.shares).map(([id,v])=><div key={id} className="line">{detail.names[id]}<b>{money(Math.abs(v))}</b></div>)}
+        {detail.voided?<p>Voided</p>:confirm?<><p>Remove this entry from all affected member and bank totals? The original entry will remain in the history.</p>
+          <button className="orange" disabled={busy} onClick={save}>{busy?'Voiding…':'Confirm void'}</button><button disabled={busy} onClick={()=>ask(false)}>Cancel</button></>:<button onClick={()=>ask(true)}>Void entry</button>}
+      </>}
+      {error&&<p role="alert">{error}</p>}
+    </div></dialog>
+  </div>;
+}

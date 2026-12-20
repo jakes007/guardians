@@ -67,7 +67,8 @@ export default function Watch(){
     <header><Link href="/home" aria-label="Home"><House/></Link>
       <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><Radio/></header>
     <h1>Watch <em>Live</em></h1>
-    {offline?<p role="status">Reconnecting…</p>:!events?<span className="skeleton" role="status" aria-label="Loading boards"/>:
+    {offline?<p role="status">Reconnecting…</p>:!events?<div className="watch-loading" role="status" aria-label="Loading boards">
+      <span className="skeleton"/><div className="watch-grid">{[1,2,3].map(n=><div key={n}><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/></div>)}</div></div>:
       !events.length?<div className="no-game"><img alt="" src="/guardians/guardian-folded.webp"/><p>No games live right now.</p></div>:null}
     {events?.map((event,index)=><div key={index}>
       <h2>{event.name}</h2>
@@ -129,7 +130,10 @@ function Follow({board:b,status,close,direction,switchBoard}:{
   },[display]);
   function visit(index:number,p:number){
     const row=d.rows[index]?.player===p?d.rows[index]:d.rows[index+1];
-    if(!row)return <><span/><span/></>;
+    if(!row){
+      const waiting=status==='Live'&&d.turn===p?<span role="status" aria-label={'Waiting for '+b.players[p]}><i className="throw-wait"/></span>:<span/>;
+      return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
+    }
     const scored=<span className={row.value===180?'max':row.value>=100?'ton':''}>{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
@@ -175,6 +179,7 @@ function Follow({board:b,status,close,direction,switchBoard}:{
       <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>
       {d.rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{visit(i,0)}
         <span>{Math.max(row.count,d.rows[i+1]?.count||0)}</span>{visit(i,1)}</div>)}
+      {status==='Live'&&d.rows.length%2===0&&<div className="row visit">{visit(d.rows.length,0)}<span/>{visit(d.rows.length,1)}</div>}
 
     </section>
   </main></div>;

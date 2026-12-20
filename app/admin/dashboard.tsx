@@ -7,20 +7,13 @@ import { changePassword, logout, readDashboard } from './actions';
 import './dashboard.css';
 import './control.css';
 import {liveBoards} from './fixtures/actions';
+import {ClubCalendar} from './calendar';
 import {Control} from './control';
 
 const pages = {Overview:House, Fixtures:CalendarDays, 'Live boards':Radio, Players:Users, Rankings:Trophy, Finance:Wallet, Settings};
 type Page = keyof typeof pages;
 type Panel = Page | 'More' | 'Search' | 'Notifications' | 'Account' | 'Calendar' | '';
-type Club = {
-  averages?: number[];
-  checkouts?: number[];
-  round?: {completed:number;total:number};
-  boards?: {players:string[];scores:number[]}[];
-  rankings?: {name:string;matches:number;average:number;points:number}[];
-  players?: string[];
-  fixtures?: {time:string;players:string}[];
-};
+
 const navigation = Object.keys(pages) as Page[];
 
 function numericText(text:string){return text.split(/(\d+(?:[.,]\d+)?)/g).map((part,index)=>/^\d/.test(part)?<span className="numeric-data" key={index}>{part}</span>:part)}
@@ -29,7 +22,7 @@ function SignOutForm(){
   const [pending,setPending]=useState(false);
   return <form action={logout} onSubmit={()=>setPending(true)}><button aria-label="Sign out" disabled={pending}><LogOut/><span>{pending?'Signing out…':'Sign out'}</span></button></form>
 }
-export default function Dashboard({name,children,eventName,fixtures=false}:{fixtures?:boolean;name:string;eventName?:string;children?:React.ReactNode}) {
+export default function Dashboard({name,children,eventName,fixtures=false,finance=false}:{finance?:boolean;fixtures?:boolean;name:string;eventName?:string;children?:React.ReactNode}) {
   const [fold,setFold]=useState(false);
   useEffect(()=>{try{setFold(sessionStorage.getItem('clubRail')==='closed')}catch{}},[]);
   const [panel,setPanel]=useState<Panel>('');
@@ -40,7 +33,6 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
   const [saving,setSaving]=useState(false);
   const modal=useRef<HTMLDialogElement>(null);
   const latest=useRef(0);
-  const club:Club=data?.summary || {};
   const empty=data?'No data available':<span className="skeleton" role="status" aria-label="Loading"/>;
   async function refresh(){
     const request=++latest.current;
@@ -92,10 +84,11 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
   const inFixtures=fixtures||!!eventName;
   const nav=(page:Page)=>{
     const Icon=pages[page];
+    if(page==='Finance'||page==='Rankings')return <Link key={page} href={page==='Finance'?'/admin/finance/bank':'/rankings'} className={finance&&page==='Finance'?'nav-page-link selected':'nav-page-link'} aria-label={page} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
     if(page==='Fixtures')return <Link key={page} href="/admin/fixtures" aria-current={fixtures?'page':undefined} aria-label={page} className={inFixtures?'nav-page-link selected':'nav-page-link'} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
-    if(page==='Players') return <Link key={page} href="/admin/players" aria-label={page} className={children&&!inFixtures?"nav-page-link selected":"nav-page-link"}><Icon/><span>{page}</span><ChevronRight/></Link>;
+    if(page==='Players') return <Link onClick={()=>setPanel('')} key={page} href="/admin/players" aria-label={page} className={children&&!inFixtures&&!finance?"nav-page-link selected":"nav-page-link"}><Icon/><span>{page}</span><ChevronRight/></Link>;
     if(page==='Overview'&&children)return <Link key={page} href="/admin" aria-label="Overview" className="nav-page-link"><House/><span>Overview</span></Link>;
-    return <button key={page} aria-label={page} className={!children&&page==='Overview'?'selected':''} onClick={()=>{if(page==='Finance'){if(children)window.location.assign('/admin#finance');else{setPanel('');document.getElementById('finance')?.scrollIntoView({block:'center'});document.querySelector<HTMLButtonElement>('#finance button')?.focus()} }else setPanel(page==='Overview'?'':page)}}>
+    return <button key={page} aria-label={page} className={!children&&page==='Overview'?'selected':''} onClick={()=>{setPanel(page==='Overview'?'':page)}}>
       <Icon/><span>{page}</span>{page!=='Overview'&&<ChevronRight/>}
     </button>;
   };
@@ -130,9 +123,6 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
         {players.map((name,i)=><div key={i} className="line"><span>{name}</span><strong>{legs[i]} | {left[i]} left</strong></div>)}
       </article>)}
     </section>);
-  const standings=club.rankings?.length?<table><thead><tr><th>#</th><th>Player</th><th>Played</th><th>Avg</th><th>Pts</th></tr></thead>
-    <tbody>{club.rankings.map((r,i)=><tr key={i}><td className="numeric-data">{i+1}</td><td>{r.name}</td><td className="numeric-data">{r.matches}</td><td className="numeric-data">{r.average}</td><td className="numeric-data">{r.points}</td></tr>)}</tbody></table>:<p className="empty">{empty}</p>;
-  const next=club.fixtures?.length?club.fixtures.map((item,i)=><p className="line" key={i}><CalendarDays/>{numericText(item.time)}<strong>{item.players}</strong></p>):<p className="empty">{data?'No upcoming fixtures':empty}</p>;
   const newEvent=<Link className="orange new-link" href="/admin" onClick={()=>setPanel('')}><Plus/>Create fixtures</Link>;
   const signOut=<SignOutForm/>;
   return <div className={'guardian-admin command'+(fold?' folded':'')} onPointerLeave={clearLight} onPointerCancel={clearLight} onPointerMove={e=>{
@@ -154,7 +144,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
     </aside>
     <main>
       <header className="line">
-        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<><Link href="/admin/fixtures">Fixtures</Link>{eventName&&' | '+eventName}</>:children?'Players':'Overview'}</strong></div>
+        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<><Link href="/admin/fixtures">Fixtures</Link>{eventName&&' | '+eventName}</>:finance?'Finance':children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         <button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>
         <Link className="home-link" href="/home" aria-label="Home"><House/></Link>
@@ -164,21 +154,19 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
       {children||<>
         <div className="line greeting"><h1>Club control</h1><button className="calendar" onClick={()=>setPanel('Calendar')}><CalendarDays/>Calendar</button></div>
         {error&&<button role="alert" onClick={refresh}>{error} Retry</button>}
-        <Control refresh={refresh}/>
+        <Control/>
       </>}
     </main>
     <nav className="dock">{navigation.slice(0,3).map(nav)}<button onClick={()=>setPanel('More')}><Menu/>More</button></nav>
-    <dialog className={panel==='More'?'dock-menu':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
+    <dialog aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
       {panel==='More'&&<div className="more-links">{navigation.slice(3).map(page=>nav(page))}</div>}
       {panel==='Search'&&<><input aria-label="Search" placeholder="Search pages and events" autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
         {navigation.filter(p=>p.toLowerCase().includes(search.toLowerCase())).map(nav)}
         {data?.events.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())).map(e=><Link className="nav-page-link" key={e.id} href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>{e.name}<ChevronRight/></Link>)}{newEvent}</>}
-      {panel==='Rankings'&&standings}
       {panel==='Live boards'&&boards}
       {panel==='Notifications'&&<p>No notifications</p>}
 
-      {panel==='Finance'&&<p>{empty}</p>}
       {(panel==='Account'||panel==='Settings')&&<><p>{name} | Administrator</p>{panel==='Settings'&&<><form noValidate onSubmit={async e=>{
         e.preventDefault();
         setSaving(true);
@@ -195,7 +183,7 @@ export default function Dashboard({name,children,eventName,fixtures=false}:{fixt
         {passwordError&&<p role="alert">{passwordError}</p>}
         <button disabled={saving}>{saving?'Changing password…':'Change password'}</button>
       </form></>}{signOut}</>}
-      {panel==='Calendar'&&<>{newEvent}{data?.events.length?data.events.map(e=><div key={e.id}><strong>{e.name}</strong><p>{numericText(e.start.replace('T',' '))} | {e.status}</p><small>{e.format}</small><Link className="nav-page-link" href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>Open fixtures <ChevronRight/></Link></div>):<p>{data?'No events scheduled':empty}</p>}{panel==='Calendar'&&next}</>}
+      {panel==='Calendar'&&(data?<ClubCalendar events={data.events} close={()=>setPanel('')}/>:empty)}
 
       </div>
     </dialog>

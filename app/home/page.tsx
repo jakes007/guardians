@@ -34,6 +34,18 @@ export default function PublicLanding() {
     window.addEventListener('pageshow',check);
     return ()=>{document.removeEventListener('visibilitychange',check);window.removeEventListener('pageshow',check)};
   },[]);
+  const art=useRef<HTMLDivElement>(null);
+  const [flanks,reveal]=useState(false);
+  useEffect(()=>{
+    const pictures=art.current!.querySelectorAll('img');
+    let active=true,timer:number;
+    const ready=(img:HTMLImageElement)=>img.decode().catch(()=>{});
+    const delay=ready(pictures[2]).then(()=>new Promise<void>(resolve=>{
+      if(active)timer=window.setTimeout(resolve,2400);
+    }));
+    Promise.all([delay,ready(pictures[0]),ready(pictures[1])]).then(()=>{if(active)reveal(true)});
+    return ()=>{active=false;window.clearTimeout(timer)};
+  },[]);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const landing = useRef<HTMLElement>(null);
@@ -79,14 +91,14 @@ export default function PublicLanding() {
     <main className={styles.page} ref={landing}>
       <ExitPrompt/>
       <div className={styles.smoke} aria-hidden="true" />
-      <div className={styles.art} aria-hidden="true">
+      <div ref={art} data-visible={flanks} className={styles.art} aria-hidden="true">
         <picture className={styles.leftKnight}>
           <source media="(min-width: 721px) and (orientation: landscape)" srcSet="/guardians/guardian-slotted-full.webp" />
-          <Image src="/guardians/guardian-slotted.webp" alt="" width={1024} height={1536} loading="eager" fetchPriority="high" unoptimized />
+          <Image src="/guardians/guardian-slotted.webp" alt="" width={1024} height={1536} loading="eager" fetchPriority="low" unoptimized />
         </picture>
         <picture className={styles.rightKnight}>
           <source media="(min-width: 721px) and (orientation: landscape)" srcSet="/guardians/guardian-plumed-full.webp" />
-          <Image src="/guardians/guardian-plumed.webp" alt="" width={1024} height={1536} loading="eager" fetchPriority="high" unoptimized />
+          <Image src="/guardians/guardian-plumed.webp" alt="" width={1024} height={1536} loading="eager" fetchPriority="low" unoptimized />
         </picture>
         <Image className={styles.centreKnight} src="/guardians/guardian-folded.webp" alt="" width={1024} height={1536} preload unoptimized />
       </div>
@@ -118,10 +130,10 @@ export default function PublicLanding() {
       <section className={styles.hero}>
         <h1>Guardians <span>Dart Club</span></h1>
         <div className={styles.actions}>
-          <Link href={signUpPath} prefetch className={styles.create} onNavigate={(event) => {
+          <Link href={dashboard||signUpPath} prefetch className={styles.create} onNavigate={(event) => {
             event.preventDefault();
-            void openAuth(signUpPath);
-          }}>Create account<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>
+            void openAuth(dashboard||signUpPath);
+          }}>{dashboard?'Dashboard':'Create account'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>
           <Link href="/watch" className={styles.watch} onNavigate={(event)=>{
             event.preventDefault();
             void openAuth('/watch');
@@ -131,7 +143,7 @@ export default function PublicLanding() {
 
       <nav className={styles.shortcuts} aria-label="Club shortcuts">
         {shortcuts.map((label) => (
-          <button key={label} type="button" onClick={label==='Events'?()=>void openAuth('/board'):undefined}>
+          <button key={label} type="button" onClick={()=>void openAuth(label==='Events'?'/board':'/'+label.toLowerCase())}>
             <svg className={styles.shortcutIcon} viewBox="0 0 32 32" aria-hidden="true">
               {label === 'Events' && <rect x="3" y="6" width="26" height="23" rx="4" />}
               <path d={shortcutPaths[label]} />

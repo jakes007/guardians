@@ -3,47 +3,41 @@ import {useEffect,useState,useRef} from 'react';
 import Link from 'next/link';
 import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork} from 'lucide-react';
 import {readPlayers} from './actions';
-import {createFixtures,ledger,recordEntry} from './control-actions';
+import {createFixtures} from './control-actions';
 
-const categories=['Member subs','Wine bill','Other'];
 const formats=['Round robin','Knockout','Both'];
-const money=new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'});
 const pad=(n:number)=>String(n).padStart(2,'0');
-export function Control({refresh}:{refresh:()=>Promise<void>}){
+export function Control(){
   const [mode,open]=useState('');
   const dialog=useRef<HTMLDialogElement>(null);
   const [name,setName]=useState(''),[date,setDate]=useState(''),[time,setTime]=useState('');
   const [month,setMonth]=useState(new Date());
+  useEffect(()=>{
+    const value=new URLSearchParams(location.search).get('date');
+    if(value&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))){
+      setDate(value);setMonth(new Date(value+'T12:00'));
+    }
+  },[]);
   const [format,choose]=useState(formats[0]);
   const [boards,setBoards]=useState([1,2,3]);
   const [players,setPlayers]=useState<{id:string;firstName:string;surname:string}[]>([]);
   const [ids,select]=useState<string[]>([]);
-  const [entries,setEntries]=useState<Awaited<ReturnType<typeof ledger>>>([]);
-  const [category,setCategory]=useState('Other');
   const [busy,setBusy]=useState(false),[message,say]=useState(''),[error,fail]=useState('');
-  const key=useRef('');
   const y=month.getFullYear(),m=month.getMonth();
-  const entry=mode==='Record payment'||mode==='Add expense';
   useEffect(()=>{
     if(!mode){dialog.current?.close();return;}
     dialog.current?.showModal();
     fail('');
     let current=true;
-    key.current=crypto.randomUUID();
-    if(mode==='Select players'||['Member subs','Wine bill','Bank transactions'].includes(mode)){
+    if(mode==='Select players'){
       setBusy(true);
       const load=async()=>{
-        if(mode==='Select players'){
           const res=await readPlayers();
           if(!res.ok)throw Error();
           if(current){
             setPlayers(res.players);
             select(prev=>prev.filter(id=>res.players.some(p=>p.id===id)));
           }
-        }else{
-          const rows=await ledger();
-          if(current)setEntries(rows);
-        }
       };
       load().catch(()=>{if(current)fail('Could not load records. Reopen to retry.')}).finally(()=>{if(current)setBusy(false)});
     }
@@ -58,7 +52,6 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
       window.location.assign('/admin/fixtures/'+id);
     }catch{setBusy(false);say('Unable to save. Check Fixtures before retrying.')}
   }
-  const rows=entries.filter(e=>mode==='Bank transactions'||e.category===mode);
   return <div className="control-grid">
     <article className="glass setup">
       <img className="sentinel" alt="" src="/guardians/guardian-folded.webp"/>
@@ -80,11 +73,11 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
       <Link href="/admin/players?action=links"><Link2/>Manage account links<ChevronRight/></Link>
     </article>
     <article className="glass tools" id="finance"><h2>Finance<Wallet/></h2>
-      <div className="pair"><button onClick={()=>open('Record payment')}><Plus/>Record payment</button><button onClick={()=>open('Add expense')}><Minus/>Add expense</button></div>
-      {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <button key={v} onClick={()=>open(v)}><Icon/>{v}<ChevronRight/></button>})}
+      <div className="pair"><button onClick={()=>location.assign('/admin/finance/bank?action=payment')}><Plus/>Record payment</button><button onClick={()=>location.assign('/admin/finance/bank?action=expense')}><Minus/>Add expense</button></div>
+      {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link key={v} href={'/admin/finance/'+['subs','wine','bank'][i]}><Icon/>{v}<ChevronRight/></Link>})}
     </article>
     <dialog ref={dialog} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
-      <div className="line"><h2>{mode}</h2><button disabled={busy&&entry} onClick={()=>open('')}>Close</button></div>
+      <div className="line"><h2>{mode}</h2><button onClick={()=>open('')}>Close</button></div>
       {error&&<p role="alert">{error}</p>}
       {mode==='Date'&&<>
         <div className="line"><button aria-label="Previous month" onClick={()=>setMonth(new Date(y,m-1,1))}><ChevronLeft/></button>{month.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}<button aria-label="Next month" onClick={()=>setMonth(new Date(y,m+1,1))}><ChevronRight/></button></div>
@@ -96,22 +89,10 @@ export function Control({refresh}:{refresh:()=>Promise<void>}){
         const digits=e.target.value.replace(/\D/g,'').slice(0,4);
         e.target.value=digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits;
       }} defaultValue={time} placeholder="19:30" maxLength={5}/></label><button className="orange">Set time</button></form>}
-      {busy&&!entry?<span role="status" aria-label="Loading" className="skeleton"/>:mode==='Select players'?<>
+      {busy?<span role="status" aria-label="Loading" className="skeleton"/>:mode==='Select players'?<>
         {!players.length&&!error&&<Link href="/admin/players?action=register">Register first player →</Link>}
         {players.map(p=><button key={p.id} aria-pressed={ids.includes(p.id)} onClick={()=>select(ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}>{ids.includes(p.id)&&<Check/>}{p.firstName} {p.surname}</button>)}
-        <button className="orange" onClick={()=>open('')}>Done | <span className="numeric-data">{ids.length}</span></button></>:entry?<form noValidate onSubmit={async e=>{
-          e.preventDefault();const data=new FormData(e.currentTarget);setBusy(true);
-          try{
-            if(await recordEntry(key.current,mode,category,String(data.get('note')),String(data.get('amount')).replace(',','.')))open('Bank transactions');
-            else fail('Enter a description and positive amount with up to two decimal places.');
-          }catch{fail('Check transactions before retrying.')}finally{setBusy(false)}
-        }}>
-          <div className="formats">{categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
-          <label>Player or description<input name="note" maxLength={100}/></label><label>Amount (R)<input name="amount" inputMode="decimal"/></label>
-          <button className="orange" disabled={busy}>{busy?'Saving…':mode}</button>
-        </form>:['Member subs','Wine bill','Bank transactions'].includes(mode)&&<>
-          {!rows.length&&!error&&<p>No entries recorded</p>}
-          {rows.map(r=><div className="line" key={r.id}><p>{r.note}<small className="numeric-data">{new Date(r.created).toLocaleDateString('en-GB')} | {r.category}</small></p><strong className="numeric-data">{money.format(r.cents/100)}</strong></div>)}</>}
+        <button className="orange" onClick={()=>open('')}>Done | <span className="numeric-data">{ids.length}</span></button></>:null}
     </div></dialog>
   </div>
 }

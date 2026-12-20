@@ -22,18 +22,3 @@ export async function createFixtures(name:string,start:string,format:string,ids:
     return ref.id;
   });
 }
-
-export async function ledger(){
-  await requireAdmin();
-  const rows=await services().db.collection('clubLedger').orderBy('created','desc').get();
-  return rows.docs.map(d=>({id:d.id,created:Number(d.get('created')),note:String(d.get('note')),cents:Number(d.get('cents')),category:String(d.get('category'))}));
-}
-
-export async function recordEntry(id:string,kind:string,category:string,note:string,amount:string){
-  const admin=await requireAdmin();
-  if(!await sameOrigin() || !/^[a-f0-9-]{36}$/.test(id) || !['Record payment','Add expense'].includes(kind) ||
-    !['Member subs','Wine bill','Other'].includes(category) || !note.trim() || note.length>100 ||
-    !/^\d{1,7}(\.\d{1,2})?$/.test(amount) || +amount<=0 || !await allowAttempt('ledger:'+admin.uid,80)) return false;
-  await services().db.collection('clubLedger').doc(id).create({created:Date.now(),by:admin.uid,category,note:note.trim(),cents:Math.round(+amount*100)*(kind==='Add expense'?-1:1)});
-  return true;
-}

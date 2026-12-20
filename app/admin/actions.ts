@@ -125,24 +125,13 @@ export async function createEvent(data: FormData) {
 export async function readDashboard() {
   await requireAdmin();
   const {db}=services();
-  const [events, summary] = await Promise.all([
-    db.collection('events').orderBy('start','desc').limit(100).get(),
-    db.doc('club/dashboard').get(),
-  ]);
+  const events=await db.collection('events').orderBy('start','desc').select('name','start','status','format').get();
   return {
     events: events.docs.map(doc=>({
       id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),
       status:String(doc.get('status')),format:String(doc.get('format'))
     })),
-    summary: {
-      averages: summary.get('averages') ?? [],
-      checkouts: summary.get('checkouts') ?? [],
-      boards: summary.get('boards') ?? [],
-      rankings: summary.get('rankings') ?? [],
-      players: summary.get('players') ?? [],
-      fixtures: summary.get('fixtures') ?? [],
-      round: summary.get('round') ?? undefined,
-    }
+
   };
 }
 

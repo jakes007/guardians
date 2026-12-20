@@ -23,7 +23,7 @@ export function Tables({r,names,s=blank,pick,choosePlayer,seats=r.order,duplicat
   }
   return <>{groups(r).map((ids,g)=>{
     const list=groupMatches(r,ids,g,s.results),rows=standings(r,ids,list,s.results);
-    return <div className="matrix" key={g}><h3>Group {String.fromCharCode(65+g)}</h3><div><table><thead><tr>
+    return <div className="matrix" key={g}><h3>Group {String.fromCharCode(65+g)}</h3><div><table style={{'--stats-count':ids.length+4+Number(r.draw)+Number(r.points)} as React.CSSProperties}><thead><tr>
       <th>#</th><th>Player</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
     </tr></thead><tbody>{ids.map((id,i)=>{
       const slot=r.order.indexOf(id),player=seats[slot];
