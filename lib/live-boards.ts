@@ -1,0 +1,64 @@
+import {createHash} from 'node:crypto';
+import {services} from '@/lib/guardians';
+import {matches,type Names,type Plan} from './fixtures';
+import {newGame,routes,tally,type Game} from './scoring';
+
+function displayName(name:string){
+  const [first,...rest]=name.trim().split(/\s+/);
+  return rest.length?first+' '+rest.at(-1)![0]+'.':first;
+}
+
+export async function boardFeed(){
+  const db=services().db;
+  const events=await db.collection('events').where('status','==','Live').get();
+  return Promise.all(events.docs.map(async doc=>{
+    const plan:Plan=doc.get('plan'),index=doc.get('active');
+    const r=plan.rounds[index];
+    const [round,stations]=await Promise.all([
+      doc.ref.collection('rounds').doc(String(index)).get(),
+      doc.ref.collection('stations').get()
+    ]);
+    const claims:Record<string,{board:number;game?:Game}>=round.get('claims')||{};
+    const manual=round.get('manual')||{},results=round.get('results')||{};
+    const last=round.get('lastResult')||{};
+    const prefix=createHash('sha256').update(doc.id+'-'+index+'-'+round.get('started')).digest('hex').slice(0,20)+'-';
+    const list=matches(r,results,manual);
+    const names:Names={...plan.guests};
+    const active=list.filter(m=>claims[m.key]);
+    const ids=[...new Set(active.flatMap(m=>[m.a,m.b]).filter(id=>!names[id]))];
+    if(ids.length){
+      const players=await db.getAll(...ids.map(id=>db.doc('players/'+id)),{fieldMask:['firstName','surname']});
+      for(const p of players)names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
+    }
+    const boards=plan.boards.map(board=>{
+      const station=stations.docs.find(d=>d.id===String(board));
+      const online=!!station&&station.get('seen')>Date.now()-45000&&station.get('expires')>Date.now()&&station.get('salt')===doc.get('secret')?.salt;
+      const match=active.find(m=>claims[m.key].board===board);
+      const game=match&&(claims[match.key].game||newGame());
+      const score=match&&game?tally(game,r,match):null;
+      const final=results[last[board]];
+      const lastGame=final?{id:prefix+last[board],legs:[final.a,final.b]}:null;
+      const detail=match&&game&&score?{
+        id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
+        turn:score.winner<0?(game.starter+score.rows.length)%2:-1,
+        averages:score.averages,rows:score.rows,checkout:game.checkout,
+        finish:score.left.map(left=>Object.values(routes(left,r.doubleIn&&left===r.game))[0]?.join('  ·  ')||''),
+        finished:score.finished
+      }:null;
+      return {board,online,detail,lastGame,players:match?[names[match.a],names[match.b]]:[],
+        left:score?.left||[r.game,r.game],legs:score?.legs||[0,0]};
+    });
+    return {id:doc.id,name:plan.name,boards};
+  }));
+}
+
+export async function spectatorFeed(){
+  return (await boardFeed()).map(event=>({
+    name:event.name,
+    boards:event.boards.map(({board,online,players,left,legs,detail,lastGame})=>({
+      board,online,players:players.map(displayName),left,legs,detail,lastGame
+    }))
+  }));
+}
+
+export type Feed=Awaited<ReturnType<typeof spectatorFeed>>;

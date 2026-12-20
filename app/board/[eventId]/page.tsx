@@ -63,6 +63,22 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     }catch{say('Connection interrupted. Retrying…');return false}
     finally{working.current=false;setBusy(false)}
   }
+  async function disconnect(){
+    if(working.current)return;
+    working.current=true;
+    latest.current++;
+    setBusy(true);
+    say('');
+    try{
+      if(await leave(id)){
+        window.location.replace('/home');
+        return;
+      }
+    }catch{}
+    working.current=false;
+    setBusy(false);
+    say('Could not disconnect this board. Tap Leave board to retry.');
+  }
   async function select(match:Match){
     if(!data||data.results[match.key])return;
     if(data.claims[match.key]?.mine){pause('');return}
@@ -100,7 +116,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   return <div className="guardian-admin fx board-page">
     <div className="board-heading">
       <div><h1>{data.name}</h1><span><Radio/> Board {data.board} | Round {data.index+1}</span></div>
-      <button disabled={busy} onClick={()=>run(async()=>{await leave(id);pause('');return true},'Unable to leave board.')}><LogOut/> Leave board</button>
+      <button disabled={busy} onClick={disconnect}><LogOut/> Leave board</button>
     </div>
     {message&&<p role="status">{message}</p>}
     {current&&match?<button className="orange resume-game" onClick={()=>pause('')}>Resume {data.names[match.a]} vs {data.names[match.b]}</button>:

@@ -1,0 +1,92 @@
+.board-lobby.watch{grid-template-columns:minmax(0,1fr)}
+.watch section{width:min(100%,1120px);background:transparent;border:0;padding:0;backdrop-filter:none}
+.watch h2{font-size:clamp(18px,2vw,24px);margin:24px 0 12px;overflow-wrap:anywhere}
+.watch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.watch-grid button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:18px;gap:6px}
+.watch-grid button:disabled{cursor:default;color:#abb2c9;border-color:#ffffff19}
+.watch-title{display:flex;align-items:center;gap:10px;font-size:19px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.watch-title small{margin-left:auto;color:#b2bdd6}
+.watch-grid button:enabled .watch-title small{color:var(--orange)}
+.watch-line{display:grid;grid-template-columns:minmax(0,1fr) 38px 72px;text-align:right;align-items:center;gap:4px}
+.watch-line span{overflow-wrap:anywhere;text-align:left}
+.watch-line strong{font:750 28px var(--font-number)}
+.watch-line small,.waiting{color:#b2bdd6}
+.watch-line.throwing strong{color:var(--orange)}
+.waiting{margin-block:auto;padding:10px 0}
+@media(max-width:1020px){.watch-grid{grid-template-columns:1fr}.watch section{max-width:620px}}
+@media(max-width:500px){.watch-grid button{padding:12px}.watch-line{grid-template-columns:minmax(0,1fr) 34px 60px}.watch-line strong{font-size:23px}.watch-title{font-size:16px}.watch h1{margin:16px 0}}
+.club-scorer.following{display:grid;width:min(100%,1250px);grid-template-columns:minmax(0,1fr);grid-template-rows:10% 38% 14% minmax(0,1fr)}
+.following header,.following .players,.following #history{grid-area:auto;height:auto}
+.following header{font-size:clamp(13px,2vw,19px);gap:8px}
+.following header strong{color:var(--orange);text-align:right}
+.following header button{display:flex;align-items:center;gap:6px;min-height:44px;font:inherit;white-space:nowrap}
+.following header button:hover{color:var(--orange)}
+.following header button:active{transform:scale(.96)}
+.following .player{height:auto}
+.following .legs{top:50%;translate:-50% -50%}
+.following #history .row{height:clamp(38px,7dvh,68px)}
+.following #history p{text-align:center;font-size:16px;color:#aeb3c6}
+@media(orientation:portrait){
+ .club-scorer.following{grid-template-rows:10% 25% 12% minmax(0,1fr)}
+ .following header{display:grid;grid-template-columns:auto 1fr;align-content:center;gap:0}
+ .following header strong{grid-area:1/2/3/3}
+ .following header button{min-height:34px}
+ .following .meta{font-size:13px}
+ .following .player .score{margin-top:1.5dvh}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .club-scorer.following{grid-template-rows:14% 44% 15% minmax(0,1fr)}
+ .following header{font-size:13px}
+}
+
+.watch h1{font-size:clamp(44px,7vw,84px);margin-bottom:0}
+.watch h1 em{font-style:normal;color:var(--orange)}
+.watch-grid button{overflow:hidden;border-radius:18px;background:#111322e8;padding:0 20px 16px;backdrop-filter:blur(15px)}
+.watch-grid button:enabled:hover{transform:translateY(-3px);border-color:#427aff;box-shadow:0 10px 35px #2f6bff24}
+.watch-grid button:enabled:active{transform:scale(.98)}
+.watch-title{position:relative;isolation:isolate;overflow:hidden;margin:0 -20px 6px;padding:0 20px;height:clamp(96px,16dvh,160px);background:#15142a url(/auth/auth-smoke-overlay.webp) center/cover}
+.watch-title>span{font:400 clamp(26px,2.4vw,37px)/1 var(--font-title);text-transform:uppercase;align-self:center;padding-bottom:24px}
+.watch-title img{position:absolute;width:54%;top:-3%;left:35%;z-index:-1;transition:transform .5s}
+.watch-grid button:enabled:hover img{transform:scale(1.06)}
+.watch-title small{position:absolute;left:20px;top:calc(50% + 12px);font-size:14px;display:flex;align-items:center;gap:6px}
+.watch-title small:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
+.watch-title svg{margin-left:auto}
+.watch-line.throwing span:before{content:'▶';font-size:11px;margin-right:6px;color:var(--orange)}
+.watch-line strong{font-size:clamp(24px,2.6vw,36px)}
+.no-game{display:flex;align-items:center;justify-content:center;gap:16px;overflow:hidden;border-block:1px solid var(--line);margin-top:24px}
+.no-game img{width:36%;height:clamp(150px,30dvh,320px);object-fit:cover;object-position:top}
+.broadcast{background:#090a10 url(/auth/auth-smoke-overlay.webp) center/cover}
+.club-scorer.following{background:transparent}
+.following header strong{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.following header svg{color:var(--orange);width:20px}
+.following .player::before{opacity:.33}
+.following .player.active::before{opacity:.44}
+.following .ticker{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-inline:2vw;gap:10px}
+.ticker>div{display:grid;gap:4px;min-width:0;font-size:clamp(14px,2vw,23px)}
+.ticker>div:last-child{text-align:right}
+.ticker small{color:#b6bbcf;font-size:clamp(12px,1.4vw,16px)}
+.ticker span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticker b{color:var(--orange);font-weight:780}
+.following .visit:last-child{background:#2f6bff20}
+.following #history .head{background:#0d0e19}
+@media(max-width:1020px){
+ .watch-title{height:clamp(76px,10dvh,124px)}
+ .watch-title img{width:min(44%,200px);left:46%;top:-8%}
+ .watch-grid button{padding-bottom:8px;gap:2px}
+ .watch-grid{gap:10px}
+ .watch h2{margin-top:12px}
+}
+@media(max-width:500px){
+ .watch-title{height:70px;margin-bottom:2px}
+ .watch header{padding-bottom:12px}
+ .watch-title small{top:52%;font-size:12px}
+ .watch-title>span{font-size:23px;padding-bottom:18px}
+ .watch-line{font-size:15px}
+ .watch-title img{width:132px;top:-5px}
+ .watch-line small{font-size:12px}
+}
+@media(max-height:500px) and (orientation:landscape){.ticker>div{display:flex;align-items:center;gap:8px}}
+@media(prefers-reduced-motion:no-preference){
+ .following .score,.watch-line strong,.ticker>div:first-child{animation:score-in .32s ease-out}
+ @keyframes score-in{from{opacity:.55;transform:translateY(4px)}}
+}

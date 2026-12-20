@@ -1,7 +1,8 @@
 'use server';
 import {isDeepStrictEqual} from 'node:util';
 import {randomBytes,scryptSync} from 'node:crypto';
-import {tally,type Game} from '@/lib/scoring';
+import type {Game} from '@/lib/scoring';
+import {boardFeed} from '@/lib/live-boards';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin} from '@/lib/admin-security';
 import {makeRound,matches,validPlan,validScore,correctedResults,type Round,type Plan,type Results,type Names,type Result} from '@/lib/fixtures';
@@ -144,33 +145,7 @@ export async function reviseCompleted(id:string,revision:number,index:number,cha
 
 export async function liveBoards(){
   await requireAdmin();
-  const db=services().db;
-  const events=await db.collection('events').where('status','==','Live').get();
-  return Promise.all(events.docs.map(async doc=>{
-    const plan:Plan=doc.get('plan'),index=doc.get('active');
-    const r=plan.rounds[index];
-    const [round,stations]=await Promise.all([
-      doc.ref.collection('rounds').doc(String(index)).get(),
-      doc.ref.collection('stations').get()
-    ]);
-    const {claims,manual,results}=state(round);
-    const list=matches(r,results,manual);
-    const names:Names={...plan.guests};
-    const active=list.filter(m=>claims[m.key]);
-    const ids=[...new Set(active.flatMap(m=>[m.a,m.b]).filter(id=>!names[id]))];
-    if(ids.length){
-      const players=await db.getAll(...ids.map(id=>db.doc('players/'+id)),{fieldMask:['firstName','surname']});
-      for(const p of players)names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
-    }
-    const boards=plan.boards.map(board=>{
-      const station=stations.docs.find(d=>d.id===String(board));
-      const online=!!station&&station.get('seen')>Date.now()-45000&&station.get('expires')>Date.now()&&station.get('salt')===doc.get('secret')?.salt;
-      const match=active.find(m=>claims[m.key].board===board);
-      const game=match&&claims[match.key].game;
-      const score=match&&game?tally(game,r,match):null;
-      return {board,online,players:match?[names[match.a],names[match.b]]:[],
-        left:score?.left||[r.game,r.game],legs:score?.legs||[0,0]};
-    });
-    return {id:doc.id,name:plan.name,boards};
-  }));
+  return (await boardFeed()).map(event=>({...event,boards:event.boards.map(
+    ({board,online,players,left,legs})=>({board,online,players,left,legs})
+  )}));
 }

@@ -59,14 +59,15 @@ export async function join(id:string,board:number,password:string){
 }
 
 export async function leave(id:string){
-  if(!await sameOrigin())return;
+  if(!await sameOrigin())return false;
   const session=await identity(id);
-  if(!session)return;
+  if(!session)return true;
   await services().db.runTransaction(async tx=>{
     const station=await tx.get(slot(id,session.board));
-    if(station.get('owner')===session.owner)tx.delete(station.ref);
+    if(station.get('owner')===session.owner)tx.update(station.ref,{owner:'',expires:0,seen:0});
   });
   (await cookies()).set(cookie(id),'',{...secureCookie,maxAge:0});
+  return true;
 }
 
 type Claim={board:number;token?:string;version?:number;game?:Game};
@@ -150,6 +151,7 @@ export async function record(id:string,index:number,key:string,token:string,vers
       const [a,b]=score.legs,[avgA,avgB]=score.averages;
       if(!validScore(r,match,{a,b,avgA,avgB}))return false;
       results[key]={a,b,avgA,avgB};
+      tx.update(row.ref,{lastResult:{...row.get('lastResult'),[session.board]:key}});
       delete claims[key];
     }else{
       try{claim.game=applyCommand(game,command,r,match)}catch{return false}
