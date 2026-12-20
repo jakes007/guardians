@@ -7,10 +7,10 @@ import './scorer.css';
 
 type Props={
   version:number;game:Game;match:Match;round:Round;names:Names;board:number;
-  send:(command:Command)=>Promise<boolean>;busy:boolean;message:string;
+  send:(command:Command)=>Promise<boolean>;busy:boolean;message:string;recovery:React.ReactNode;
 };
 
-export function Scorer({version,game,match,round,names,board,send,busy,message}:Props){
+export function Scorer({version,game,match,round,names,board,send,busy,message,recovery}:Props){
   const [digits,input]=useState(''),[editing,edit]=useState<number|null>(null);
   const [panel,show]=useState<'menu'|'stats'|'checkout'|''>('');
   const [error,warn]=useState('');
@@ -141,6 +141,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message}:
     </div>
     <dialog ref={dialog} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy)show('')}}>
       <h2 id="score-title">{title}</h2>
+      {(panel||result)&&recovery}
       {message&&<p role="alert">{message}</p>}
       {result?<>
         <p>{rows.at(-1)?.value} ×{game.checkout} | {score.darts[winner]} darts | Legs {legs.join(' : ')}</p>
@@ -164,6 +165,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message}:
         </div>
       </>}
     </dialog>
-    <div id="toast" role="status">{message||error}</div>
+    {!panel&&!result&&recovery}
+    <div id="toast" role="status">{!recovery&&(message||error)}</div>
   </main>;
 }

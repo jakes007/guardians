@@ -2,7 +2,7 @@
 import {use,useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {ArrowLeft,LogOut,Radio} from 'lucide-react';
-import {join,leave,liveRound,openMatch,record,availableEvents} from '../actions';
+import {join,leave,liveRound,openMatch,record,availableEvents} from '../connection';
 import {Tables} from '../../admin/fixtures/table';
 import {matches,type Match} from '@/lib/fixtures';
 import type {Command} from '@/lib/scoring';
@@ -19,54 +19,91 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   const [data,setData]=useState<Live|null>(),[info,setInfo]=useState<EventInfo>();
   const [board,choose]=useState(0),[message,say]=useState(''),[busy,setBusy]=useState(false);
   const [paused,pause]=useState('');
-  const latest=useRef(0),last=useRef<Live|null>(null),working=useRef(false),polling=useRef(false);
+  const [interrupted,setInterrupted]=useState(false);
+  const last=useRef<Live|null>(null),working=useRef(false);
+  const pending=useRef<AbortController|null>(null);
+  const uncertain=useRef<{token:string;version:number}|null>(null);
+  const failures=useRef(0);
   const refresh=useCallback(async()=>{
-    const request=++latest.current;
-    const next=await liveRound(id,last.current?.revision);
-    if(request!==latest.current)return;
-    if(next&&next.revision===last.current?.revision)next.names=last.current.names;
-    if(!next&&last.current)say('The round ended or your board session expired.');
-    last.current=next;
-    if(!next){
-      const events=await availableEvents();
-      if(request!==latest.current)return;
-      const event=events.find(row=>row.id===id);
-      setInfo(event);
-      choose(old=>event?.boards.includes(old)?old:event?.boards[0]||0);
+    pending.current?.abort();
+    const controller=new AbortController();
+    pending.current=controller;
+    const {signal}=controller;
+    try{
+      const next=await liveRound(id,last.current?.revision,signal);
+      if(signal.aborted)return;
+      if(next&&next.revision===last.current?.revision)next.names=last.current.names;
+      if(!next){
+        const events=await availableEvents(signal);
+        if(signal.aborted)return;
+        if(last.current)say('The round ended or your board session expired.');
+        const event=events.find(row=>row.id===id);
+        setInfo(event);
+        choose(old=>event?.boards.includes(old)?old:event?.boards[0]||0);
+      }
+      const check=uncertain.current;
+      if(check&&next?.current?.token===check.token&&next.current.version===check.version){
+        say('Change not confirmed. Check the score and try again.');
+      }
+      uncertain.current=null;
+      last.current=next;
+      setData(next);
+      failures.current=0;
+      setInterrupted(false);
+    }catch{
+      if(!signal.aborted&&(++failures.current>=2||!last.current||working.current||!navigator.onLine))setInterrupted(true);
+    }finally{
+      if(pending.current===controller)pending.current=null;
     }
-    setData(next);
   },[id]);
-  useEffect(()=>{
-    async function poll(){
-      if(document.hidden||working.current||polling.current)return;
-      polling.current=true;
-      try{
-        await refresh();
-        say(old=>old.startsWith('Connection interrupted')?'':old);
-      }catch{say('Connection interrupted. Retrying…')}
-      finally{polling.current=false}
-    }
-    void poll();
-    let ticks=0;
-    const timer=setInterval(()=>{if(last.current||++ticks%4===0)void poll()},2500);
-    document.addEventListener('visibilitychange',poll);
-    return ()=>{latest.current++;clearInterval(timer);document.removeEventListener('visibilitychange',poll)};
+  const retry=useCallback(()=>{
+    if(!working.current&&!document.hidden)void refresh();
   },[refresh]);
+  useEffect(()=>{
+    retry();
+    let ticks=0;
+    const timer=setInterval(()=>{
+      if(!pending.current&&(last.current||failures.current||++ticks%4===0))retry();
+    },2500);
+    function offline(){setInterrupted(true)}
+    document.addEventListener('visibilitychange',retry);
+    window.addEventListener('pageshow',retry);
+    window.addEventListener('online',retry);
+    window.addEventListener('offline',offline);
+    return ()=>{
+      pending.current?.abort();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',retry);
+      window.removeEventListener('pageshow',retry);
+      window.removeEventListener('online',retry);
+      window.removeEventListener('offline',offline);
+    };
+  },[retry]);
   async function run(action:()=>Promise<boolean>,failure:string){
     if(working.current)return false;
-    working.current=true;latest.current++;setBusy(true);say('');
+    working.current=true;
+    pending.current?.abort();
+    setBusy(true);
+    say('');
+    let ok=false;
     try{
-      const ok=await action();
+      try{
+        ok=await action();
+        if(!ok)say(failure);
+      }catch{
+        const current=last.current?.current;
+        if(current)uncertain.current={token:current.token,version:current.version};
+        else say('Check the board before trying again.');
+        setInterrupted(true);
+      }
       await refresh();
-      if(!ok)say(failure);
       return ok;
-    }catch{say('Connection interrupted. Retrying…');return false}
-    finally{working.current=false;setBusy(false)}
+    }finally{working.current=false;setBusy(false)}
   }
   async function disconnect(){
     if(working.current)return;
     working.current=true;
-    latest.current++;
+    pending.current?.abort();
     setBusy(true);
     say('');
     try{
@@ -74,11 +111,16 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         window.location.replace('/home');
         return;
       }
-    }catch{}
+    }catch{setInterrupted(true)}
     working.current=false;
     setBusy(false);
     say('Could not disconnect this board. Tap Leave board to retry.');
   }
+  const recovery=interrupted?<div className="board-recovery" role="status">
+    <span>Reconnecting to board…</span>
+    <button disabled={busy} onClick={retry}>Retry now</button>
+    <a href="/home">Home</a>
+  </div>:null;
   async function select(match:Match){
     if(!data||data.results[match.key])return;
     if(data.claims[match.key]?.mine){pause('');return}
@@ -88,6 +130,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   if(!data)return <main className="board-lobby"><section>
     <header><Link href="/board" aria-label="Live fixtures"><ArrowLeft/></Link><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></header>
     <h1>{info?.name||'Join board'}</h1>
+    {recovery}
     {message&&<p role="status">{message}</p>}
     {data===undefined?<p>Checking board…</p>:!info?<Link className="event-card" href="/board">View live fixtures</Link>:
       <form onSubmit={e=>{
@@ -111,16 +154,17 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
       return ok;
     }
     return <Scorer key={current.token} version={current.version} game={current.game} match={match} round={data.r} names={data.names}
-      board={data.board} send={send} busy={busy} message={message}/>;
+      board={data.board} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
   }
   return <div className="guardian-admin fx board-page">
     <div className="board-heading">
       <div><h1>{data.name}</h1><span><Radio/> Board {data.board} | Round {data.index+1}</span></div>
       <button disabled={busy} onClick={disconnect}><LogOut/> Leave board</button>
     </div>
+    {recovery}
     {message&&<p role="status">{message}</p>}
     {current&&match?<button className="orange resume-game" onClick={()=>pause('')}>Resume {data.names[match.a]} vs {data.names[match.b]}</button>:
       <p>Select a match or wait for an admin assignment.</p>}
-    <Tables r={data.r} s={data} names={data.names} pick={busy?undefined:select}/>
+    <Tables r={data.r} s={data} names={data.names} pick={busy||interrupted?undefined:select}/>
   </div>
 }

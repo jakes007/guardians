@@ -1,21 +1,32 @@
 'use client';
 import Link from 'next/link';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,House,RefreshCw} from 'lucide-react';
-import {availableEvents} from './actions';
+import {availableEvents} from './connection';
 import './board.css';
 
 export default function Events(){
   const [events,setEvents]=useState<Awaited<ReturnType<typeof availableEvents>>>();
   const [error,setError]=useState(false);
+  const pending=useRef<AbortController|null>(null);
   async function refresh(){
-    try{setEvents(await availableEvents());setError(false)}
-    catch{setError(true)}
+    pending.current?.abort();
+    const controller=new AbortController();
+    pending.current=controller;
+    try{setEvents(await availableEvents(controller.signal));setError(false)}
+    catch{if(!controller.signal.aborted)setError(true)}
   }
   useEffect(()=>{
     void refresh();
     const timer=setInterval(()=>{if(!document.hidden)void refresh()},12000);
-    return ()=>clearInterval(timer);
+    function wake(){if(!document.hidden)void refresh()}
+    window.addEventListener('online',wake);
+    document.addEventListener('visibilitychange',wake);
+    return ()=>{
+      clearInterval(timer);pending.current?.abort();
+      window.removeEventListener('online',wake);
+      document.removeEventListener('visibilitychange',wake);
+    };
   },[]);
   return <main className="board-lobby">
     <section>

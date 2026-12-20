@@ -41,3 +41,15 @@
 .guardian-admin.fx.board-page .matrix+.matrix{margin-top:18px}
 .guardian-admin.fx.board-page>p{margin:14px 0 20px}
 .guardian-admin.fx.board-page .matrix{background:#0b101dcc}
+
+.board-recovery{
+ display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+ background:#131729;color:#f4f5f8;border:1px solid #405074;border-radius:14px;
+ padding:8px 12px;font:600 15px var(--font-body);margin:12px 0;
+}
+.club-scorer>.board-recovery{position:fixed;z-index:6;top:45%;left:50%;translate:-50% -50%;width:min(92vw,450px)}
+.board-recovery :is(button,a),.club-scorer .board-recovery button{
+ color:var(--orange);display:inline-flex;align-items:center;min-height:44px;padding:0 8px;
+ font-weight:720;cursor:pointer;touch-action:manipulation;
+}
+.board-recovery :is(button,a):active{transform:scale(.96)}
