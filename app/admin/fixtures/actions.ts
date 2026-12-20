@@ -1,4 +1,5 @@
 'use server';
+import {deleteFixtureData} from '@/lib/delete-fixture';
 import {isDeepStrictEqual} from 'node:util';
 import {randomBytes,scryptSync} from 'node:crypto';
 import {newGame,tally,applyCommand,fromVisits,replayVisits,type Leg,type Game} from '@/lib/scoring';
@@ -202,17 +203,13 @@ export async function removeFixture(id:string,revision:number){
   const admin=await requireAdmin();
   if(!await sameOrigin()||!await allowAttempt('remove:'+admin.uid,30))return false;
   const ref=event(id),db=services().db;
-  const ok=await db.runTransaction(async tx=>{
-    const doc=await tx.get(ref);
-    if(!doc.exists||(doc.get('revision')||0)!==revision)return false;
-    tx.update(ref,{revision:revision+1,deleting:true,active:-1,status:'Deleting',secret:null});
-    return true;
-  });
-  if(!ok)return false;
-  // Keep the parent until every child has gone so interrupted deletions can be retried.
-  for(const child of await ref.listCollections())await db.recursiveDelete(child);
-  await ref.delete();
-  return true;
+  try{
+    return await deleteFixtureData(db,ref,revision);
+  }catch(error){
+    const code=(error as {code?:number})?.code;
+    console.error('Fixture deletion failed',code);
+    return code===7?'denied':'unavailable';
+  }
 }
 
 type MatchChange=

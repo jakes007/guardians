@@ -221,9 +221,15 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   async function erase(){
     wait(true);setTask('Deleting…');
     try{
-      if(await removeFixture(id,data.revision)){window.location.replace('/admin/fixtures');return}
-    }catch{}
-    wait(false);setDispatchError('Could not finish deletion. Refresh and retry.');
+      const result=await removeFixture(id,data.revision);
+      if(result===true){window.location.replace('/admin/fixtures');return}
+      setDispatchError(result==='denied'?'Firestore blocked deletion. Check the Guardians server permissions.':
+        result==='unavailable'?'Firestore could not complete the deletion. Try again.':
+        'The fixture changed or your session expired. Reopen the fixture before deleting.');
+    }catch{
+      setDispatchError('Connection lost. Check the fixtures list before trying again.');
+    }
+    wait(false);
   }
   const claim=match?s.claims[match.key]:undefined;
   const occupied=new Set(Object.values(s.claims).map(c=>c.board));
