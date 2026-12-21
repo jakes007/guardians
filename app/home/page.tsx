@@ -130,7 +130,7 @@ export default function PublicLanding() {
       <section className={styles.hero}>
         <h1>Guardians <span>Dart Club</span></h1>
         <div className={styles.actions}>
-          <Link href={dashboard||signUpPath} prefetch className={styles.create} onNavigate={(event) => {
+          <Link href={dashboard||signUpPath} prefetch={!dashboard} className={styles.create} onNavigate={(event) => {
             event.preventDefault();
             void openAuth(dashboard||signUpPath);
           }}>{dashboard?'Dashboard':'Create account'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>
