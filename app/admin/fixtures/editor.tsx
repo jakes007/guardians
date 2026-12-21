@@ -264,7 +264,6 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const boardPath='/board/'+id;
   return <div ref={area} className={full?"fx expanded":"fx"}>
     <div className="fx-head"><h1>{p.name}</h1><button aria-label="Edit event" disabled={!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button>
-      {busy&&<span className="task-status" role="status">{task}</span>}
       {corrections?<><button disabled={busy} onClick={()=>{set(data.plan);correct(undefined);say('')}}>Cancel</button><button className="orange" disabled={busy} onClick={()=>revise()}>{busy?'Saving…':'Save changes'}</button></>:
       data.active<0&&locked&&!dirty?<><button disabled={busy} onClick={()=>{correct(s.results);say('Select a result to correct it, then save changes.')}}>Edit round</button><button className="delete-round" disabled={busy} onClick={()=>show('Delete round')}>{busy&&task==='Deleting…'?task:'Delete round'}</button></>:
       data.active<0?<><button disabled={busy||!!seats} onClick={()=>save()}>{busy&&task==='Saving…'?task:locked?'Save changes':'Save draft'}</button><button className="orange" disabled={busy||locked||!!seats} onClick={()=>save(i)}>{locked?'Completed':busy&&task==='Starting…'?task:'Start round'}<ArrowRight/></button></>:<>{dirty&&<button disabled={busy||!!seats} onClick={()=>save()}>{busy?'Saving…':'Save changes'}</button>}<button className="orange" disabled={busy||dirty} onClick={async()=>{
@@ -342,7 +341,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         const group=groups(r).findIndex(g=>g.includes(r.order[position]));
         return <button key={v} className="replacement-option" aria-pressed={(seats||r.order)[slot]===v} onClick={()=>assignSeat(v)}><span>{names[v]}</span>{group>=0&&<small>Group {String.fromCharCode(65+group)}</small>}<ArrowRight/></button>
       })}</div>:
-      modal==='Delete round'?<><p>Permanently delete round {i+1} of {p.name} and all its results, averages and settings from Firestore? This cannot be undone.</p><p>{p.rounds.length===1?'The event and roster will remain with a fresh draft round.':'Other rounds will keep their players and results.'}</p><button className="orange" onClick={()=>revise(true)}>Delete permanently</button><button autoFocus onClick={()=>show('')}>Cancel</button></>:
+      modal==='Delete round'?<><p>Permanently delete round {i+1} of {p.name} and all its results, averages and settings from Firestore? This cannot be undone.</p><p>{p.rounds.length===1?'The event and roster will remain with a fresh draft round.':'Other rounds will keep their players and results.'}</p><button className="orange" onClick={()=>revise(true)}>Delete permanently</button><button className="remove-round-cancel" autoFocus onClick={()=>show('')}>Cancel</button></>:
       modal==='Add round'?kinds.map(kind=><button key={kind} onClick={()=>{set({...p,rounds:[...p.rounds,makeRound(r.order,kind)]});tab(p.rounds.length);show('')}}>{kind}</button>):
       modal==='Remove round'?<><p>Remove this round and its settings from the draft? This cannot be undone after saving.</p><button className="orange" onClick={()=>{set({...p,rounds:p.rounds.filter((_,j)=>j!==i)});tab(0);show('')}}>Confirm removal</button><button className="remove-round-cancel" onClick={()=>show('')}>Cancel</button></>:
       modal==='Edit event'?<>

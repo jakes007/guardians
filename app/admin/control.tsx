@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState,useRef} from 'react';
+import {clubDay} from '@/lib/ledger';
 import Link from 'next/link';
 import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork} from 'lucide-react';
 import {fixtureRoster,createFixtures} from './control-actions';
@@ -22,6 +23,8 @@ export function Control(){
   const [players,setPlayers]=useState<{id:string;firstName:string;surname:string}[]>([]);
   const [ids,select]=useState<string[]>([]);
   const [busy,setBusy]=useState(false),[message,say]=useState(''),[error,fail]=useState('');
+  const today=clubDay(Date.now());
+  const allSelected=players.length>0&&ids.length===players.length;
   const y=month.getFullYear(),m=month.getMonth();
   useEffect(()=>{
     if(!mode){dialog.current?.close();return;}
@@ -55,7 +58,10 @@ export function Control(){
       <img className="sentinel" alt="" src="/guardians/guardian-folded.webp"/>
       <h2>Create fixtures</h2>
       <label>Event name<input placeholder="e.g. Practice night" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>
-      <div className="pair">{['Date','Start time'].map((v,i)=><div key={v}>{v}<button onClick={()=>open(v)}>{i?<Clock3/>:<CalendarDays/>}{i?time||'Start time':date?date.split('-').reverse().join('/'):'Select date'}</button></div>)}</div>
+      <div className="pair">{['Date','Start time'].map((v,i)=><div key={v}>{v}<button onClick={()=>{
+        if(!i)setMonth(new Date((date||today)+'T12:00'));
+        open(v);
+      }}>{i?<Clock3/>:<CalendarDays/>}{i?time||'Start time':date?date.split('-').reverse().join('/'):'Select date'}</button></div>)}</div>
       <div>Format<div className="formats">{formats.map((f,i)=>{
         const Icon=[Network,GitFork,Trophy][i];
         return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon/>{f}{format===f&&<Check/>}</button>
@@ -81,7 +87,7 @@ export function Control(){
         <div className="line"><button aria-label="Previous month" onClick={()=>setMonth(new Date(y,m-1,1))}><ChevronLeft/></button>{month.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}<button aria-label="Next month" onClick={()=>setMonth(new Date(y,m+1,1))}><ChevronRight/></button></div>
         <div className="days">{'MTWTFSS'.split('').map((v,i)=><b key={i}>{v}</b>)}{Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{
           const value=y+'-'+pad(m+1)+'-'+pad(i+1);
-          return <button key={i} style={{gridColumn:i?undefined:(new Date(y,m,1).getDay()+6)%7+1}} aria-pressed={date===value} onClick={()=>{setDate(value);open('')}}><span className="numeric-data">{i+1}</span></button>
+          return <button key={i} style={{gridColumn:i?undefined:(new Date(y,m,1).getDay()+6)%7+1}} aria-current={today===value?'date':undefined} aria-pressed={date===value} onClick={()=>{setDate(value);open('')}}><span className="numeric-data">{i+1}</span></button>
         })}</div></>}
       {mode==='Start time'&&<form noValidate onSubmit={e=>{e.preventDefault();const t=String(new FormData(e.currentTarget).get('time'));if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))return fail('Enter a time such as 19:30.');setTime(t);open('')}}><label>Time | 24 hours<input name="time" inputMode="numeric" onChange={e=>{
         const digits=e.target.value.replace(/\D/g,'').slice(0,4);
@@ -89,8 +95,12 @@ export function Control(){
       }} defaultValue={time} placeholder="19:30" maxLength={5}/></label><button className="orange">Set time</button></form>}
       {busy?<span role="status" aria-label="Loading" className="skeleton"/>:mode==='Select players'?<>
         {!players.length&&!error&&<Link href="/admin/players?action=register">Register first player →</Link>}
+        {!!players.length&&!error&&<button className="select-roster" onClick={()=>select(allSelected?[]:players.map(p=>p.id))}>
+          {allSelected?'Clear all':'Select all'}<Users/>
+        </button>}
+        {ids.length>64&&<p role="alert">Choose up to 64 players for this fixture.</p>}
         {players.map(p=><button key={p.id} aria-pressed={ids.includes(p.id)} onClick={()=>select(ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}>{ids.includes(p.id)&&<Check/>}{p.firstName} {p.surname}</button>)}
-        <button className="orange" onClick={()=>open('')}>Done | <span className="numeric-data">{ids.length}</span></button></>:null}
+        <button className="orange" disabled={ids.length>64} onClick={()=>open('')}>Done | <span className="numeric-data">{ids.length}</span></button></>:null}
     </div></dialog>
   </div>
 }

@@ -100,7 +100,7 @@
   & .seat-warning{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:10px}
   & button.delete-round{color:#ffaaaa;border-color:#ff626280;background:#ff626214;justify-content:center}
   & button.delete-round:hover{background:#ff626230}
-  & dialog .remove-round-cancel{justify-self:center;text-align:center;min-width:120px}
+  & dialog .remove-round-cancel{width:100%;justify-content:center;text-align:center}
   & .group-entry .group-move.is-focused:disabled{opacity:1}
   & .matrix .fixture button:disabled{opacity:1}
 
@@ -212,7 +212,6 @@
 .guardian-admin .fx .visit-edit input{font:700 22px var(--font-number);text-align:center}
 .guardian-admin .fx .visit-edit+div button[aria-pressed=true],.guardian-admin .fx .checks button[aria-pressed=true]{background:#2f6bff}
 .guardian-admin .fx .match-tools .orange,.guardian-admin .fx .match-tools button:last-child{justify-content:center}
-.guardian-admin .fx .task-status{font-size:14px;color:var(--orange)}
 .guardian-admin .fx .discard{justify-self:start}
 .guardian-admin .fx .matrix th small{color:var(--orange);display:block}
 .guardian-admin .fx .fx-head{flex-wrap:wrap}
