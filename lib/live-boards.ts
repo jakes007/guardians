@@ -19,14 +19,15 @@ async function readFeed(){
       doc.ref.collection('rounds').doc(String(index)).get(),
       doc.ref.collection('stations').get()
     ]);
-    const claims:Record<string,{board:number;game?:Game}>=round.get('claims')||{};
+    const claims:Record<string,{board:number;paused?:boolean;game?:Game}>=round.get('claims')||{};
     const manual=round.get('manual')||{},results=round.get('results')||{};
     const last=round.get('lastResult')||{};
     const prefix=createHash('sha256').update(doc.id+'-'+index+'-'+round.get('started')).digest('hex').slice(0,20)+'-';
     const list=matches(r,results,manual);
     const names:Names={...plan.guests};
-    const active=list.filter(m=>claims[m.key]);
-    const ids=[...new Set(active.flatMap(m=>[m.a,m.b]).filter(id=>!names[id]))];
+    const active=list.filter(m=>claims[m.key]?.board);
+    const queued=list.filter(m=>m.a&&m.b&&!results[m.key]&&!claims[m.key]?.board).sort((a,b)=>a.number-b.number);
+    const ids=[...new Set(list.filter(m=>m.a&&m.b&&(!results[m.key]||Object.values(last).includes(m.key))).flatMap(m=>[m.a,m.b]).filter(id=>!names[id]))];
     const missing=ids.filter(id=>{
       const cached=playerLabels.get(id);
       if(!cached||cached.until<=Date.now())return true;
@@ -41,6 +42,7 @@ async function readFeed(){
         playerLabels.set(p.id,{name:names[p.id],until:Date.now()+15000});
       }
     }
+    const upcoming=queued.map(m=>({label:m.label,number:m.number,players:[names[m.a],names[m.b]]}));
     const boards=plan.boards.map(board=>{
       const station=stations.docs.find(d=>d.id===String(board));
       const online=!!station&&station.get('seen')>Date.now()-45000&&station.get('expires')>Date.now()&&station.get('salt')===doc.get('secret')?.salt;
@@ -48,9 +50,10 @@ async function readFeed(){
       const game=match&&(claims[match.key].game||newGame());
       const score=match&&game?tally(game,r,match):null;
       const final=results[last[board]];
-      const lastGame=final?{id:prefix+last[board],legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
+      const previous=list.find(m=>m.key===last[board]);
+      const lastGame=final&&previous?{players:[names[previous.a],names[previous.b]],id:prefix+last[board],legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
       const detail=match&&game&&score?{
-        roundId:prefix,id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
+        paused:!!claims[match.key].paused,roundId:prefix,id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
         turn:score.winner<0?(game.starter+score.rows.length)%2:-1,
         averages:score.averages,rows:score.rows,checkout:game.checkout,
         finish:score.left.map(left=>Object.values(routes(left,r.doubleIn&&left===r.game))[0]?.join('  ·  ')||''),
@@ -59,13 +62,13 @@ async function readFeed(){
       return {board,online,detail,lastGame,players:match?[names[match.a],names[match.b]]:[],
         left:score?.left||[r.game,r.game],legs:score?.legs||[0,0]};
     });
-    return {id:doc.id,name:plan.name,boards};
+    return {id:doc.id,name:plan.name,roundId:prefix,start:String(doc.get('start')),upcoming,boards};
   }));
 }
 
 export async function spectatorFeed(){
   return (await boardFeed()).map(event=>({
-    name:event.name,
+    name:event.name,roundId:event.roundId,start:event.start,upcoming:event.upcoming,
     boards:event.boards.map(({board,online,players,left,legs,detail,lastGame})=>({
       board,online,players,left,legs,detail,lastGame
     }))

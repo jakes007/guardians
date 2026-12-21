@@ -345,3 +345,12 @@
   .skeletonIcon,.skeletonText { animation: accountPulse 1s ease-in-out alternate infinite; }
 }
 @keyframes accountPulse { to { opacity: .53; } }
+
+.leftKnight img{filter:drop-shadow(-8px 2px 16px #b351e44d)}
+.rightKnight img{filter:drop-shadow(8px 2px 16px #b351e44d)}
+.page .watch[data-live=true]{color:#ff994f;font-weight:750}
+.watch[data-live=true] svg{background:#ff7a1a19;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ .watch[data-live=true] svg{animation:onAir 2.4s ease-in-out infinite}
+ @keyframes onAir{50%{box-shadow:0 0 0 5px #ff7a1a16,0 0 17px #ff7a1a65}}
+}

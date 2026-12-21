@@ -77,7 +77,7 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
   const items=rows.filter(r=>!r.opening&&r.day.startsWith(period));
   const charge=items.reduce((n,r)=>n+Math.max(0,r.cents),0);
   const paid=items.reduce((n,r)=>n-Math.min(0,r.cents),0),end=opening+charge-paid;
-  let balance=opening;
+  let balance=end;
   return <article className="statement">
     <div className="pair"><h2>{club?'Club cash flow':'My statement'}</h2><div className="steps">
       <button disabled={pos===periods.length-1} aria-label="Earlier month" onClick={()=>setMonth(periods[pos+1])}><ChevronLeft/></button>
@@ -87,11 +87,12 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
     {!club&&<div className="options">{['',...accounts].map(a=><button key={a} aria-pressed={a===account} onClick={()=>select(a)}>{a||'All'}</button>)}</div>}
     <div className="metrics">{['Opening',club?'Money in':'Charges',club?'Money out':'Payments',club?'Closing':end<0?'Credit':'Balance'].map((label,i)=><div key={label}><span>{label}</span><b>{money([opening,charge,paid,club?end:Math.abs(end)][i])}</b></div>)}</div>
     {!items.length&&<p>No transactions for this selection.</p>}
-    {items.map((r,i)=>{
-      balance+=r.cents;
+    {items.slice().reverse().map((r,i)=>{
+      const after=balance;
+      balance-=r.cents;
       return <div className="row" key={i}><div><small>{date(r.day)}</small><strong>{r.category}{!club&&(r.cents<0?' | Payment':' | Charge')}</strong></div>
         <div><strong data-result={(club?r.cents>0:r.cents<0)?'Win':'Charge'}>{r.cents<0?'−':'+'}{money(Math.abs(r.cents))}</strong>
-          <small>{!club&&balance<0?'Credit':'Balance'} {money(club?balance:Math.abs(balance))}</small></div></div>;
+          <small>{!club&&after<0?'Credit':'Balance'} {money(club?after:Math.abs(after))}</small></div></div>;
     })}
   </article>;
 }

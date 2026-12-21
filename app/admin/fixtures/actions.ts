@@ -326,3 +326,15 @@ export async function manageMatch(id:string,index:number,key:string,revision:num
     return '';
   });
 }
+
+export async function publishFixture(id:string,published:boolean){
+  const admin=await requireAdmin();
+  if(typeof published!=='boolean'||!await sameOrigin()||!await allowAttempt('publish:'+admin.uid,60))return false;
+  const ref=event(id);
+  return services().db.runTransaction(async tx=>{
+    const doc=await tx.get(ref);
+    if(doc.get('status')!=='Draft'||doc.get('deleting'))return false;
+    tx.update(ref,{published,updatedBy:admin.uid});
+    return true;
+  });
+}

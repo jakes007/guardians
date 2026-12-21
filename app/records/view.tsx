@@ -44,7 +44,7 @@ export function Records({results,rankings}:{results?:Data['results'];rankings?:D
     document.addEventListener('visibilitychange',refresh);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
   },[router]);
-  return <main className="club-records"><div>
+  return <main className="club-records" data-view={rankings?"rankings":"results"}><div>
     <header><Link href="/home" aria-label="Home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
       <nav><Link aria-current={results?'page':undefined} href="/results">Results</Link><Link aria-current={rankings?'page':undefined} href="/rankings">Rankings</Link></nav>
       <Link href="/home" aria-label="Return home"><House/></Link>

@@ -5,7 +5,7 @@ import {ArrowLeft,LogOut,Radio} from 'lucide-react';
 import {join,leave,liveRound,openMatch,record,availableEvents} from '../connection';
 import {Tables} from '../../admin/fixtures/table';
 import {matches,type Match} from '@/lib/fixtures';
-import type {Command} from '@/lib/scoring';
+import {applyCommand,type Command} from '@/lib/scoring';
 import {Scorer} from '../scorer';
 import '../../admin/dashboard.css';
 import '../../admin/fixtures/fixtures.css';
@@ -19,7 +19,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   const [data,setData]=useState<Live|null>(),[info,setInfo]=useState<EventInfo>();
   const [board,choose]=useState(0),[message,say]=useState(''),[busy,setBusy]=useState(false);
   const [leaving,setLeaving]=useState(false);
-  const [paused,pause]=useState('');
+
   const [interrupted,setInterrupted]=useState(false);
   const last=useRef<Live|null>(null),working=useRef(false);
   const pending=useRef<AbortController|null>(null);
@@ -80,7 +80,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
       window.removeEventListener('offline',offline);
     };
   },[retry]);
-  async function run(action:()=>Promise<boolean>,failure:string){
+  async function run(action:()=>Promise<boolean>,failure:string,accepted?:Live){
     if(working.current)return false;
     working.current=true;
     pending.current?.abort();
@@ -97,7 +97,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         else say('Check the board before trying again.');
         setInterrupted(true);
       }
-      await refresh();
+      if(ok&&accepted){last.current=accepted;setData(accepted)}else await refresh();
       return ok;
     }finally{working.current=false;setBusy(false)}
   }
@@ -125,7 +125,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   </div>:null;
   async function select(match:Match){
     if(!data||data.results[match.key])return;
-    if(data.claims[match.key]?.mine){pause('');return}
+    if(data.claims[match.key]?.mine){void resume();return}
     await run(()=>openMatch(id,data.index,match.key,data.revision),'Board, match or player already in use.');
   }
   const current=data?.current;
@@ -147,13 +147,21 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   </section></main>;
 
   const match=current&&matches(data.r,data.results,data.manual).find(m=>m.key===current.key);
-  if(current&&match&&paused!==current.token){
+  function resume(){
+    if(data&&current?.paused)return run(()=>record(id,data.index,current.key,current.token,current.version,{type:'resume'}),'Unable to resume. Check the board.')
+  }
+  if(current&&match&&!current.paused){
     async function send(command:Command){
       const live=data!,assigned=current!;
-      const ok=await run(()=>record(id,live.index,assigned.key,assigned.token,assigned.version,command),
-        'Score changed or board unavailable. Check the latest visit.');
-      if(ok&&command.type==='exit')pause(assigned.token);
-      return ok;
+      // The server applies the same command against the exact token and version.
+      let preview:Live|undefined;
+      if(command.type==='visit'){
+        const game=applyCommand(assigned.game,command,live.r,match!);
+        preview={...live,current:{...assigned,game,version:assigned.version+1}};
+        setData(preview);
+      }
+      return run(()=>record(id,live.index,assigned.key,assigned.token,assigned.version,command),
+        'Score changed or board unavailable. Check the latest visit.',preview);
     }
     return <Scorer key={current.token} version={current.version} game={current.game} match={match} round={data.r} names={data.names}
       board={data.board} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
@@ -165,7 +173,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     </div>
     {recovery}
     {message&&<p role="status">{message}</p>}
-    {current&&match?<button className="orange resume-game" onClick={()=>pause('')}>Resume {data.names[match.a]} vs {data.names[match.b]}</button>:
+    {current&&match?<button className="orange resume-game" disabled={busy} onClick={resume}>Resume {data.names[match.a]} vs {data.names[match.b]}</button>:
       <p>Select a match or wait for an admin assignment.</p>}
     <Tables r={data.r} s={data} names={data.names} pick={busy||interrupted?undefined:select}/>
   </div>

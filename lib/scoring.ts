@@ -10,7 +10,7 @@ export type Game = {
 };
 export type Command =
   | {type:'visit'; index:number; value:number; darts:number}
-  | {type:'undo'|'swap'|'switch'|'next'|'finish'|'exit'};
+  | {type:'undo'|'swap'|'switch'|'next'|'finish'|'exit'|'resume'};
 
 export function newGame():Game {
   return {starter:0,visits:[],checkout:0,legs:[0,0],points:[0,0],darts:[0,0]};

@@ -63,3 +63,29 @@
 .guardian-admin.fx.board-page .matrix thead th{height:clamp(48px,6vh,75px)}
 .guardian-admin.fx.board-page .matrix tbody tr,.guardian-admin.fx.board-page .matrix .fixture button{height:clamp(68px,8.4vh,104px)}
 }
+
+.board-lobby.schedule{background-image:url(/grounds/schedule.svg);align-items:start;grid-template-columns:minmax(0,1fr)}
+.board-lobby.contact{background-image:url(/grounds/contact.svg);grid-template-columns:minmax(0,1fr)}
+.schedule>section{width:min(100%,920px);margin:0 auto;background:#090d1bee}
+.contact .event-card div{margin-right:auto;gap:5px}
+.contact .event-card{transition:background .25s,border-color .25s}
+.contact .event-card:hover{background:#162443}
+.board-lobby h1 em{font-style:normal;color:var(--orange)}
+.air-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.air-tabs button{min-height:42px;font-size:14px;overflow-wrap:anywhere}
+.air-tabs button[aria-pressed=true]{background:#203c83;border-color:#5985ff}
+.date-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;border-top:1px solid var(--line);padding:22px 0}
+.date-row time{display:grid;text-align:center;background:#182959;padding:14px;border-radius:12px;gap:4px;font-size:13px}
+.date-row b{font:750 32px var(--font-number)}
+.date-row h2{margin:4px 0;font-size:clamp(19px,3vw,28px);overflow-wrap:anywhere}
+.date-row small{color:#a6c6ff;font-weight:700}
+.date-row strong,.date-row span{color:#b6c1d9;font-size:14px}
+.date-row a{background:var(--orange);color:#090a10;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;font-weight:750;transition:transform .22s,background .22s}
+.date-row a svg{color:inherit}
+.date-row a:hover{background:#ff9648}
+.date-row a:active{transform:scale(.96)}
+@media(max-width:570px){
+ .date-row{grid-template-columns:auto minmax(0,1fr);gap:14px}
+ .date-row a,.date-row strong{grid-column:2;justify-content:center}
+ .contact .event-card{padding:14px}
+}

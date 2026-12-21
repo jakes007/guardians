@@ -1,9 +1,10 @@
 'use client';
+import {publishFixture} from './actions';
 import Link from 'next/link';
 import {useState} from 'react';
 import {ArrowRight,ChevronLeft,ChevronRight,Plus,Search,X} from 'lucide-react';
 
-type EventRow={id:string;name:string;start:string;status:string;format:string};
+type EventRow={published:boolean;id:string;name:string;start:string;status:string;format:string};
 const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
 const pageSize=12;
 function dateLabel(start:string){
@@ -27,13 +28,23 @@ export default function FixtureList({events}:{events:EventRow[]}){
       </div>
       {matches.length?<><div className="fixture-row captions"><span>Fixture</span><span>Start</span><span>Status</span></div>
         {matches.slice(page*pageSize,(page+1)*pageSize).map(e=>
-          <Link key={e.id} className="fixture-row" href={'/admin/fixtures/'+e.id} prefetch={false}>
+          <div key={e.id}><Link className="fixture-row" href={'/admin/fixtures/'+e.id} prefetch={false}>
             <div><strong>{e.name}</strong><small>{e.format}</small></div>
             <time dateTime={e.start}>{dateLabel(e.start)}<small>{e.start.slice(11,16)}</small></time>
             <span data-status={e.status}>{e.status}</span><ArrowRight/>
-          </Link>)}</>:<p className="empty">{events.length?'No matching fixtures':'No fixtures yet'}</p>}
+          </Link>{e.status==='Draft'&&<Publication event={e}/>}</div>)}</>:<p className="empty">{events.length?'No matching fixtures':'No fixtures yet'}</p>}
       {pages>1&&<nav aria-label="Fixture pages"><button disabled={!page} aria-label="Previous page" onClick={()=>{go(page-1);top()}}><ChevronLeft/></button>
         <span>{page+1} of {pages}</span><button disabled={page+1>=pages} aria-label="Next page" onClick={()=>{go(page+1);top()}}><ChevronRight/></button></nav>}
     </div>
   </section>
+}
+
+function Publication({event}:{event:EventRow}){
+  const [published,set]=useState(event.published),[busy,wait]=useState(false),[error,fail]=useState(false);
+  return <div className="publication"><button disabled={busy} onClick={async()=>{
+    wait(true);fail(false);
+    try{if(await publishFixture(event.id,!published))set(!published);else fail(true)}
+    catch{fail(true)}finally{wait(false)}
+  }}>{busy?'Updating…':published?'Remove from public schedule':'Publish to public schedule'}</button>
+  {error&&<span role="alert">Refresh to check publication.</span>}</div>
 }

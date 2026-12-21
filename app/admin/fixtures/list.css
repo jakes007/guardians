@@ -40,3 +40,8 @@
     & time small{display:inline;margin-left:8px;font-size:inherit}
   }
 }
+
+.fixture-list .publication{padding:0 20px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fixture-list .publication button{color:#aec6ff;background:#162346;border:1px solid #37518a;padding:10px 14px;border-radius:10px;transition:color .25s,transform .2s}
+.fixture-list .publication button:hover{color:white}
+.fixture-list .publication button:active{transform:scale(.97)}

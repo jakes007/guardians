@@ -70,7 +70,7 @@ export async function leave(id:string){
   return true;
 }
 
-type Claim={board:number;token?:string;version?:number;game?:Game};
+type Claim={paused?:boolean;board:number;token?:string;version?:number;game?:Game};
 type Claims=Record<string,Claim>;
 
 export async function liveRound(id:string,knownRevision?:number){
@@ -90,7 +90,7 @@ export async function liveRound(id:string,knownRevision?:number){
     return {name:plan.name,index,revision:Number(doc.get('revision')),plan,board:session.board,
       results:row.get('results') as Results,manual:row.get('manual') as Names,
       claims:Object.fromEntries(Object.entries(claims).map(([key,c])=>[key,{board:c.board,mine:c.board===session.board}])),
-      current:mine?{key:mine[0],token:mine[1].token||'legacy',version:mine[1].version||0,game:mine[1].game||newGame()}:null};
+      current:mine?{key:mine[0],paused:!!mine[1].paused,token:mine[1].token||'legacy',version:mine[1].version||0,game:mine[1].game||newGame()}:null};
   });
   if(!live)return null;
   const {plan,...state}=live;
@@ -148,8 +148,13 @@ export async function record(id:string,index:number,key:string,token:string,vers
       if(!game.visits.length&&!game.legs.some(Boolean)){
         delete claims[key];
         tx.delete(ref.collection('games').doc(row.get('started')+'_'+key));
-      }
-    }else if(command.type==='finish'){
+      }else{claim.paused=true;claim.version=version+1}
+    }else if(command.type==='resume'){
+      if(!claim.paused)return false;
+      claim.paused=false;
+      claim.version=version+1;
+    }else if(claim.paused)return false;
+    else if(command.type==='finish'){
       const score=tally(game,r,match);
       if(!score.finished)return false;
       const [a,b]=score.legs,[avgA,avgB]=score.averages;
@@ -164,12 +169,12 @@ export async function record(id:string,index:number,key:string,token:string,vers
       try{claim.game=applyCommand(game,command,r,match)}catch{return false}
       claim.version=version+1;
     }
-    if(command.type!=='exit'){
+    if(command.type!=='exit'&&command.type!=='resume'){
       const log=ref.collection('games').doc(row.get('started')+'_'+key);
       const entry={...command,board:session.board,at:Date.now(),version:version+1};
       tx.set(log,{started:row.get('started'),actions:{[token+'_'+version]:entry}},{merge:true});
     }
-    if(command.type!=='exit'||!claims[key])tx.update(row.ref,updates);
+    tx.update(row.ref,updates);
     if(station.get('seen')<Date.now()-15000)tx.update(station.ref,{seen:Date.now()});
     return true;
   });

@@ -20,6 +20,21 @@ const shortcutPaths = {
 
 export default function PublicLanding() {
   const router = useRouter();
+  const [onAir,setOnAir]=useState(false);
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function poll(){
+      if(document.hidden)return;
+      try{
+        const res=await fetch('/api/events?live=1',{signal:controller.signal});
+        if(res.ok)setOnAir(await res.json());
+      }catch{}
+    }
+    void poll();
+    const timer=setInterval(poll,30000);
+    document.addEventListener('visibilitychange',poll);
+    return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',poll)};
+  },[]);
   const [dashboard,setDashboard]=useState<string|null>(null);
   useEffect(()=>{
     let pending=false,active=true;
@@ -118,7 +133,7 @@ export default function PublicLanding() {
         </button>
         <nav id="public-navigation" aria-label="Main navigation" className={styles.nav} data-open={menuOpen}>
           {destinations.map((label) => (
-            <button key={label} type="button" onClick={label==='Practice'?()=>{setMenuOpen(false);void openAuth('/practice')}:undefined} aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
+            <button key={label} type="button" onClick={label==='Practice'||label==='Contact'?()=>{setMenuOpen(false);void openAuth('/'+label.toLowerCase())}:undefined} aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
           ))}
         </nav>
         {dashboard===null?<button disabled aria-busy="true" aria-label="Checking account" className={styles.login}>
@@ -140,7 +155,7 @@ export default function PublicLanding() {
             event.preventDefault();
             void openAuth(dashboard||signUpPath);
           }}>{dashboard?'Dashboard':'Create account'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>}
-          <Link href="/watch" className={styles.watch} onNavigate={(event)=>{
+          <Link href="/watch" data-live={onAir} className={styles.watch} onNavigate={(event)=>{
             event.preventDefault();
             void openAuth('/watch');
           }}><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" /><path className={styles.play} d="M13 10.4 22 16 13 21.6Z" /></svg>Watch Live</Link>
