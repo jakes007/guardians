@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './landing.module.css';
 
-const destinations = ['Home', 'The Club', 'Contact'] as const;
+const destinations = ['Home', 'Practice', 'The Club', 'Contact'] as const;
 const shortcuts = ['Events', 'Results', 'Rankings'] as const;
 const signInPath = '/auth?mode=signin';
 const signUpPath = '/auth?mode=signup';
@@ -116,7 +116,7 @@ export default function PublicLanding() {
         </button>
         <nav id="public-navigation" aria-label="Main navigation" className={styles.nav} data-open={menuOpen}>
           {destinations.map((label) => (
-            <button key={label} type="button" aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
+            <button key={label} type="button" onClick={label==='Practice'?()=>{setMenuOpen(false);void openAuth('/practice')}:undefined} aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
           ))}
         </nav>
         <Link href={dashboard||signInPath} prefetch={false} className={styles.login} onNavigate={(event) => {

@@ -313,3 +313,9 @@
  .art[data-visible=false]::before,.art[data-visible=false]::after{opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.art picture{opacity:1;transition:none}}
+
+@media(min-width:641px) and (max-width:900px){
+  .nav{gap:3px}
+  .nav button{padding-inline:9px}
+  .page .login{padding-inline:10px}
+}

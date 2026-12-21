@@ -52,7 +52,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const split=draft&&allocation({...draft,note:'preview'});
   const opening=draft?.kind==='Opening balance';
   const single=opening||draft?.kind==='Payment';
-  const needsPlayer=draft&&(opening||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment'&&draft.category!=='Other');
+  const needsPlayer=draft&&(opening||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment');
   async function save(){
     if(busy)return;
     if(opening&&data.rows.some(r=>r.category===draft.category&&r.kind==='Opening balance'&&Object.hasOwn(r.shares,draft.players[0]))){
@@ -121,12 +121,12 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         <label>{draft.kind==='Subscription'?'Per member':'Amount'} (R)<input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={e=>patch({amount:e.target.value.replace(',','.')})}/></label></div>
         {opening&&<div className="book-options">{['Amount owed','Credit'].map((label,i)=><button key={label} type="button" aria-pressed={draft.credit===!!i} onClick={()=>patch({credit:!!i})}>{label}</button>)}</div>}
         {needsPlayer&&<>
-          <div className="line"><strong>{opening?'Player':draft.kind==='Payment'?'Paid by':draft.kind==='Wine split'?'Drinking members':'Members'}</strong>
+          <div className="line"><strong>{opening?'Player':draft.kind==='Payment'?(draft.category==='Other'?'Paid by (optional)':'Paid by'):draft.kind==='Wine split'?'Drinking members':'Members'}</strong>
           {!single&&<button type="button" onClick={()=>patch({players:draft.players.length===people.length?[]:people})}>{draft.players.length===people.length?'Clear':'Select all'}</button>}</div>
           <div className="book-people">{!people.length&&<Link href="/admin/players">Register players</Link>}{people.map(id=>{
             const checked=draft.players.includes(id);
-            return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:single?[id]:checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
-              <Check aria-hidden="true"/><span>{data.names[id]}</span>{checked&&split&&<b>{money(Math.abs(split.shares[id]))}</b>}</button>;
+            return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:single?(checked?[]:[id]):checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
+              <Check aria-hidden="true"/><span>{data.names[id]}</span>{checked&&split&&<b>{money(Math.abs(split.shares[id]??split.cents))}</b>}</button>;
           })}</div></>}
         {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
         <button disabled={busy} className="orange">{busy?'Saving…':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>

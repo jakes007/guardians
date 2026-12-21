@@ -36,6 +36,8 @@ function visitTotals(opening:boolean){
 }
 const regular=visitTotals(false),doubleIn=visitTotals(true);
 
+export const validVisit=(value:number)=>regular.has(value);
+
 export function routes(left:number,opening=false){
   const paths:Record<number,string[]>={};
   if(left>170||left<2)return paths;

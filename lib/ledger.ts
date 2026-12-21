@@ -34,7 +34,7 @@ export function allocation(d:Draft){
   if(d.kind==='Payment'&&d.category!=='Other'){
     if(n!==1)return null;
     shares[d.players[0]]=-total;
-  }else if(n)return null;
+  }else if(n&&!(d.kind==='Payment'&&d.category==='Other'&&n===1))return null;
   return {shares,cents:d.kind==='Payment'?total:-total};
 }
 

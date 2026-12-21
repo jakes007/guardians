@@ -56,3 +56,9 @@ test('opening debt and credit carry forward once without moving bank funds',()=>
   assert.equal(statement(rows,id,'','2026-11').opening,0);
   assert.equal(statement(rows,id,'','2027-01').opening,7000);
 });
+
+test('a named Other payment is attributed without reducing member debt',()=>{
+ const other={...draft,category:'Other',kind:'Payment',players:[players[0]],note:'Club shirts'};
+ assert.deepEqual(allocation(other),{shares:{},cents:10000});
+ assert.equal(allocation({...other,players}),null);
+});

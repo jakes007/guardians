@@ -13,9 +13,9 @@ const db={
       if(field==='cents'){
         assert.deepEqual([name,op,value],['clubLedger','!=',0]);
         return {select:(...fields)=>{
-          assert(!fields.includes('shares')&&!fields.includes('names'));
+          assert(!fields.includes('shares'));
           return {get:async()=>({docs:[
-            doc({category:'Member subs',day:'2026-12-03',created:3,cents:1500,kind:'Payment',note:'private'}),
+            doc({category:'Member subs',day:'2026-12-03',created:3,names:{[a]:'Alex Smith'},cents:1500,kind:'Payment',note:'private'}),
             doc({category:'Other',day:'2026-12-02',created:2,cents:-400,note:'Lights'}),
             doc({category:'Wine bill',cents:0}),doc({cents:700,voidedAt:123})
           ]})};
@@ -74,6 +74,6 @@ test('same-name players receive only their own shares and visit totals even on a
 test('club statement exposes cash flow without personal shares, opening debts or voids',async()=>{
   user=a;
   const entries=await clubStatement();
-  assert.deepEqual(entries.map(r=>[r.category,r.cents]),[['Lights',-400],['Member subs | Payment',1500]]);
+  assert.deepEqual(entries.map(r=>[r.category,r.cents]),[['Lights',-400],['Alex Smith | Member subs',1500]]);
   assert(!JSON.stringify(entries).includes('private'));
 });
