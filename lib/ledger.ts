@@ -7,7 +7,7 @@ export function clubDay(time:number){
   return new Date(time+7200000).toISOString().slice(0,10);
 }
 export function allocation(d:Draft){
-  if(!operations.includes(d.kind)||!accounts.some(x=>x===d.category)||!Array.isArray(d.players)||
+  if(!operations.includes(d.kind)||!(accounts.some(x=>x===d.category)||(d.kind==='Opening balance'&&d.category==='Bank'))||!Array.isArray(d.players)||
     d.players.length>200||new Set(d.players).size!==d.players.length||
     d.players.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))||
     typeof d.amount!=='string'||!/^\d{1,7}(\.\d{1,2})?$/.test(d.amount)||
@@ -17,6 +17,7 @@ export function allocation(d:Draft){
   const n=d.players.length,total=Math.round(Number(d.amount)*100),shares:Record<string,number>={};
   if(total<=0)return null;
   if(d.kind==='Opening balance'){
+    if(d.category==='Bank')return n===0&&typeof d.credit==='boolean'?{shares,cents:d.credit?-total:total}:null;
     if(n!==1||d.category==='Other'||typeof d.credit!=='boolean')return null;
     shares[d.players[0]]=d.credit?-total:total;
     return {shares,cents:0};
@@ -65,4 +66,17 @@ export function statement(rows:Entry[],id:string,category:string,period:string){
       return [{entry,value,balance:opening+charges-payments}];
     });
   return {opening,charges,payments,closing:opening+charges-payments,items};
+}
+
+export function bankTotals(rows:Entry[],period:string){
+  let opening=0,incoming=0,spent=0;
+  for(const row of rows){
+    if(row.voided||!row.cents)continue;
+    const month=row.day.slice(0,7);
+    if(period&&month>period)continue;
+    if(row.kind==='Opening balance'||(period&&month<period))opening+=row.cents;
+    else if(row.cents>0)incoming+=row.cents;
+    else spent-=row.cents;
+  }
+  return [opening,incoming,spent,opening+incoming-spent];
 }

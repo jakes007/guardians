@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocation,balances,statement} from '../lib/ledger.ts';
+import {allocation,bankTotals,balances,statement} from '../lib/ledger.ts';
 const players=['a','b','c'].map(x=>x.repeat(36));
 const draft={players,amount:'100.00',day:'2026-12-01',category:'Wine bill',kind:'Wine split',note:'Practice',paidByClub:false};
 test('wine split totals exactly to cents and only club spending affects the bank',()=>{
@@ -61,4 +61,17 @@ test('a named Other payment is attributed without reducing member debt',()=>{
  const other={...draft,category:'Other',kind:'Payment',players:[players[0]],note:'Club shirts'};
  assert.deepEqual(allocation(other),{shares:{},cents:10000});
  assert.equal(allocation({...other,players}),null);
+});
+
+test('club opening balance is separate from members and cash flow',()=>{
+  const bank={...draft,players:[],category:'Bank',kind:'Opening balance',credit:false,note:''};
+  assert.deepEqual(allocation(bank),{shares:{},cents:10000});
+  assert.deepEqual(allocation({...bank,credit:true}),{shares:{},cents:-10000});
+  assert.equal(allocation({...bank,players}),null);
+  assert.equal(allocation({...bank,kind:'Payment'}),null);
+  const rows=[{...bank,...allocation(bank)},{day:'2026-12-02',cents:1500},{day:'2027-01-01',cents:-300},{day:'2027-01-02',cents:800,voided:true}];
+  assert.deepEqual(bankTotals(rows,''),[10000,1500,300,11200]);
+  assert.deepEqual(bankTotals(rows,'2026-11'),[0,0,0,0]);
+  assert.deepEqual(bankTotals(rows,'2026-12'),[10000,1500,0,11500]);
+  assert.deepEqual(bankTotals(rows,'2027-01'),[11500,0,300,11200]);
 });

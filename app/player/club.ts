@@ -13,6 +13,6 @@ export async function clubStatement(){
     const purpose=category==='Other'?String(doc.get('note')||'Other'):category;
     const payer=cents>0?Object.values(doc.get('names')||{}).find(name=>typeof name==='string'&&name.trim()):null;
     const label=payer?payer+' | '+purpose:category==='Other'?purpose:purpose+' | '+String(doc.get('kind')||(cents>0?'Payment':'Expense'));
-    return [{day:String(doc.get('day')||clubDay(created)),created,category:label,cents,opening:false}];
+    return [{day:String(doc.get('day')||clubDay(created)),created,category:label,cents,opening:doc.get('kind')==='Opening balance'}];
   }).sort((a,b)=>a.day.localeCompare(b.day)||a.created-b.created);
 }

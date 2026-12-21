@@ -116,3 +116,9 @@
 @media(max-width:375px){.guardian-admin .ledger .book-fields{grid-template-columns:1fr}}
 
 @media(max-width:680px){.guardian-admin .ledger .book-title .opening{grid-column:1/-1;justify-content:center}}
+
+.guardian-admin .ledger .bank-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){
+  .guardian-admin .ledger .bank-summary{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+  .guardian-admin .ledger .bank-summary>div:nth-child(3){border-left:0}
+}

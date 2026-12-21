@@ -24,8 +24,8 @@ export async function postEntry(d:Draft){
   if(!await sameOrigin()||!d||!valid(d.id)||!await allowAttempt('ledger:'+admin.uid,80))return false;
   const values=allocation(d);
   if(!values)return false;
-  // A single document per member and account also prevents concurrent duplicate imports.
-  const key=d.kind==='Opening balance'?digest('opening:'+d.category+':'+d.players[0]).slice(0,36):d.id;
+  // A single document per opening balance also prevents concurrent duplicate imports.
+  const key=d.kind==='Opening balance'?digest('opening:'+d.category+':'+(d.players[0]??'club')).slice(0,36):d.id;
   const {db}=services(),ref=db.collection('clubLedger').doc(key);
   const signature=digest(JSON.stringify([d.day,d.kind,d.category,d.note.trim(),values]));
   return db.runTransaction(async tx=>{

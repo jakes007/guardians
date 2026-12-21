@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
-import {accounts,statement,allocation,balances,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
+import {accounts,bankTotals,statement,allocation,balances,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,deleteEntry} from './actions';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
@@ -27,7 +27,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   function open(kind:Operation){
     fail('');say('');
     setDateText(clubDay(Date.now()).split('-').reverse().join('/'));
-    change({id:crypto.randomUUID(),credit:false,kind,category:bank&&kind==='Payment'?'Member subs':accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false});
+    change({id:crypto.randomUUID(),credit:false,kind,category:bank&&kind==='Opening balance'?'Bank':bank&&kind==='Payment'?'Member subs':accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false});
   }
   useEffect(()=>{
     if(location.search&&(action==='payment'||action==='expense')){
@@ -42,8 +42,8 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   function close(){if(!busy){view('');change(undefined);inspect(undefined);fail('');ask(false)}}
   function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value})}}
   const rows=data.rows.filter(r=>(bank?r.cents!==0:r.category===accounts[index])&&r.day.startsWith(period)).sort((a,b)=>b.day.localeCompare(a.day));
-  const active=rows.filter(r=>!r.voided);
-  const incoming=active.reduce((s,r)=>s+Math.max(0,r.cents),0),spent=active.reduce((s,r)=>s-Math.min(0,r.cents),0);
+  const bankOpening=bank?data.rows.find(r=>r.category==='Bank'&&r.kind==='Opening balance'):undefined;
+  const totals=bank?bankTotals(data.rows,period):null;
   const members=balances(rows,data.names);
   const debt=members.reduce((s,p)=>s+Math.max(0,p.due),0);
   const matches=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
@@ -52,17 +52,17 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const split=draft&&allocation({...draft,note:'preview'});
   const opening=draft?.kind==='Opening balance';
   const single=opening||draft?.kind==='Payment';
-  const needsPlayer=draft&&(opening||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment');
+  const needsPlayer=draft&&((opening&&!bank)||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment');
   async function save(){
     if(busy)return;
-    if(opening&&data.rows.some(r=>r.category===draft.category&&r.kind==='Opening balance'&&Object.hasOwn(r.shares,draft.players[0]))){
+    if(opening&&!bank&&data.rows.some(r=>r.category===draft.category&&r.kind==='Opening balance'&&Object.hasOwn(r.shares,draft.players[0]))){
       fail('This player already has an opening balance. Delete the existing entry before replacing it.');return;
     }
-    if(draft&&!allocation(draft)){fail(draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
+    if(draft&&!allocation(draft)){fail(draft.category==='Bank'?'Enter a valid date and positive amount.':draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
     wait(true);fail('');say('');
     try{
       const ok=draft?await postEntry(draft):detail&&await deleteEntry(detail.id,detail.created);
-      if(!ok){fail('Check the entry and selected members.');return}
+      if(!ok){fail(bank&&opening?'Refresh the ledger to check for an existing bank opening balance.':'Check the entry and selected members.');return}
       close();say(draft?'Entry recorded':'Entry deleted');
       try{set(await accountsData())}catch{say('Saved. Reload to see the updated totals.')}
     }catch{fail('Could not confirm the entry. Retry or refresh to check the ledger.')}
@@ -75,7 +75,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const create=bank?'Expense':wine?'Wine split':'Subscription';
   return <div className="ledger">
     <div className="book-title"><h1>{titles[index]}</h1><div>
-      {!bank&&<button className="opening" onClick={()=>open('Opening balance')}><Wallet/>Opening balance</button>}
+      <button className="opening" onClick={()=>bankOpening?inspect(bankOpening):open('Opening balance')}><Wallet/>Opening balance</button>
       <button onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
       <button className="orange" onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
     </div></div>
@@ -88,8 +88,8 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     </div><label><Search/><input aria-label="Search records" placeholder="Search records" value={query} onChange={e=>search(e.target.value)}/></label>
     <button aria-label="Refresh records" disabled={busy} onClick={async()=>{wait(true);try{set(await accountsData());say('')}catch{say('Could not refresh records.')}finally{wait(false)}}}><RotateCw className={busy?'spin':''}/></button></div>
     {notice&&<p role="status">{notice}</p>}
-    <div className="book-summary">{(bank?['Money in','Money out',period?'Net change':'Ledger balance']:['Charged','Paid','Outstanding']).map((label,i)=>
-      <div key={label}><span>{label}</span><strong>{money((bank?[incoming,spent,incoming-spent]:[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i])}</strong></div>)}</div>
+    <div className={bank?'book-summary bank-summary':'book-summary'}>{(bank?['Opening balance','Money in','Money out',period?'Closing balance':'Ledger balance']:['Charged','Paid','Outstanding']).map((label,i)=>
+      <div key={label}><span>{label}</span><strong>{money((totals??[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i])}</strong></div>)}</div>
     <div className={bank?'books bank':'books'}>
       {!bank&&<article className="glass"><h2>Member balances</h2>
         {!filtered.length?<p>No members found</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
@@ -99,15 +99,15 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       <article className="glass"><h2>{bank?'Transactions':'Activity'}</h2>
         {!list.length&&<p>No entries found</p>}
         {list.map(r=><button key={r.id} className="book-row" onClick={()=>inspect(r)}>
-          {r.cents<0?<ArrowUpRight/>:r.cents>0?<ArrowDownLeft/>:wine?<Wine/>:<Coins/>}
+          {bank&&r.kind==='Opening balance'?<Wallet/>:r.cents<0?<ArrowUpRight/>:r.cents>0?<ArrowDownLeft/>:wine?<Wine/>:<Coins/>}
           <span>{r.note}<small>{date(r.day)} | {bank?r.category:r.kind}{Object.keys(r.names).length===1?' | '+Object.values(r.names)[0]:''}</small></span>
-          <b className={r.cents>0?'paid':''}>{r.voided?'Voided':amount(r)<0?'Credit '+money(-amount(r)):money(amount(r))}</b><ChevronRight/></button>)}
+          <b className={r.cents>0?'paid':''}>{r.voided?'Voided':!bank&&amount(r)<0?'Credit '+money(-amount(r)):money(amount(r))}</b><ChevronRight/></button>)}
       </article>
     </div>
     <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
       <div className="line"><h2>{member?'Player statement':draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
       {draft&&<form onSubmit={e=>{e.preventDefault();void save()}}>
-        {bank&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
+        {bank&&!opening&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
         {draft.category==='Other'&&<label>Description (visible to members)<input placeholder="Reference or description" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})}/></label>}
         <div className="book-fields"><div className="day-field"><label>Date<input inputMode="numeric" placeholder="DD/MM/YYYY" value={dateText} onChange={e=>{
           const digits=e.target.value.replace(/\D/g,'').slice(0,8);
@@ -119,7 +119,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
           setDateText(e.target.value.split('-').reverse().join('/'));patch({day:e.target.value});
         }}/></label></div>
         <label>{draft.kind==='Subscription'?'Per member':'Amount'} (R)<input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={e=>patch({amount:e.target.value.replace(',','.')})}/></label></div>
-        {opening&&<div className="book-options">{['Amount owed','Credit'].map((label,i)=><button key={label} type="button" aria-pressed={draft.credit===!!i} onClick={()=>patch({credit:!!i})}>{label}</button>)}</div>}
+        {opening&&<div className="book-options">{(bank?['In funds','Overdraft']:['Amount owed','Credit']).map((label,i)=><button key={label} type="button" aria-pressed={draft.credit===!!i} onClick={()=>patch({credit:!!i})}>{label}</button>)}</div>}
         {needsPlayer&&<>
           <div className="line"><strong>{opening?'Player':draft.kind==='Payment'?(draft.category==='Other'?'Paid by (optional)':'Paid by'):draft.kind==='Wine split'?'Drinking members':'Members'}</strong>
           {!single&&<button type="button" onClick={()=>patch({players:draft.players.length===people.length?[]:people})}>{draft.players.length===people.length?'Clear':'Select all'}</button>}</div>
