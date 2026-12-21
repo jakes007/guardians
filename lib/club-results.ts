@@ -31,7 +31,7 @@ export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[strin
     return entries;
   }catch{return null}
 }
-export type Sheet={totals?:Record<string,Throws[]|null>;logs?:Record<string,Log>;results:Results;manual:Names;finished:boolean};
+export type Sheet={reports?:Record<string,string>;totals?:Record<string,Throws[]|null>;logs?:Record<string,Log>;results:Results;manual:Names;finished:boolean};
 export type EventData={name:string;start:string;plan:Plan;history:Record<number,Sheet>};
 type Player={stats:Throws;recorded:number;name:string;played:number;wins:number;draws:number;lost:number;diff:number;points:number;rank:number};
 
@@ -106,7 +106,7 @@ export function clubResults(events:EventData[],names:Names){
       }
       return [{title:'Round '+(index+1),kind:r.kind,done:sheet.finished,games:played.map(m=>{
         const score=sheet.results[m.key];
-        return {stats:details.get(m.key),label:r.kind==='Round robin'?m.label:r.stages[m.stage].name,left:display(m.a),right:display(m.b),a:score.a,b:score.b,
+        return {report:sheet.reports?.[m.key],stats:details.get(m.key),label:r.kind==='Round robin'?m.label:r.stages[m.stage].name,left:display(m.a),right:display(m.b),a:score.a,b:score.b,
           avgA:r.averages?score.avgA:null,avgB:r.averages?score.avgB:null};
       })}];
     });

@@ -24,7 +24,7 @@ export default function Events(){
   }
   useEffect(()=>{
     void refresh();
-    const timer=setInterval(()=>{if(!document.hidden)void refresh()},30000);
+    const timer=setInterval(()=>{if(!document.hidden)void refresh()},60000);
     function wake(){if(!document.hidden)void refresh()}
     window.addEventListener('online',wake);
     document.addEventListener('visibilitychange',wake);

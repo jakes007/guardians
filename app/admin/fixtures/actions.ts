@@ -97,7 +97,7 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
       if(!secret&&!doc.get('secret'))return 'Set an event password to open board access.';
       tx.create(ref.collection('rounds').doc(String(start)),{started:Date.now(),results:{},claims:{},manual:{}});
     }
-    tx.update(ref,{name:plan.name,ids,plan,boards:plan.boards,format:plan.rounds.map(r=>r.kind).join(' | '),
+    tx.update(ref,{...(start>=0?{published:false}:{}),name:plan.name,ids,plan,boards:plan.boards,format:plan.rounds.map(r=>r.kind).join(' | '),
       status:active>=0||start>=0?'Live':history.empty?'Draft':'Round complete',active:active>=0?active:start,revision:revision+1,updatedBy:admin.uid,...(secret?{secret}:{})});
     return '';
   });

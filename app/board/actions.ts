@@ -33,7 +33,7 @@ function slot(id:string,board:number){
   return event(id).collection('stations').doc(String(board));
 }
 function authorized(session:Session,station:FirebaseFirestore.DocumentSnapshot,doc:FirebaseFirestore.DocumentSnapshot){
-  return station.get('owner')===session.owner&&station.get('expires')>Date.now()&&
+  return doc.get('status')==='Live'&&!doc.get('deleting')&&!!doc.get('secret')?.salt&&station.get('owner')===session.owner&&station.get('expires')>Date.now()&&
     station.get('salt')===doc.get('secret')?.salt&&doc.get('boards')?.includes(session.board);
 }
 
@@ -43,12 +43,12 @@ export async function join(id:string,board:number,password:string){
   const ip=(await headers()).get('x-vercel-forwarded-for')||'local';
   if(!await allowAttempt('board:'+id+':'+ip,25))return false;
   const secret=(await ref.get()).get('secret');
-  if(!secret||!timingSafeEqual(Buffer.from(secret.hash,'hex'),scryptSync(password,secret.salt,32,{N:16384})))return false;
+  if(!secret?.salt||!secret.hash||!timingSafeEqual(Buffer.from(secret.hash,'hex'),scryptSync(password,secret.salt,32,{N:16384})))return false;
   const token=board+'.'+randomBytes(32).toString('hex');
   const old=await identity(id);
   const joined=await services().db.runTransaction(async tx=>{
-    const doc=await tx.get(ref),station=await tx.get(slot(id,board));
-    if(doc.get('secret')?.salt!==secret.salt||!(doc.get('active')>=0)||!doc.get('boards').includes(board))return false;
+    const [doc,station]=await tx.getAll(ref,slot(id,board));
+    if(doc.get('status')!=='Live'||doc.get('deleting')||doc.get('secret')?.salt!==secret.salt||!(doc.get('active')>=0)||!doc.get('boards').includes(board))return false;
     if(station.get('salt')===secret.salt&&station.get('seen')>Date.now()-lease&&
        station.get('expires')>Date.now()&&station.get('owner')!==old?.owner)return false;
     tx.set(station.ref,{owner:digest(token),salt:secret.salt,expires:Date.now()+43200000,seen:Date.now()});

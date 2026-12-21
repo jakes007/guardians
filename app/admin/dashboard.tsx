@@ -46,9 +46,8 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
       void refresh();
     }
     update();
-    const timer=setInterval(update,60000);
     document.addEventListener('visibilitychange',update);
-    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',update)};
+    return ()=>{document.removeEventListener('visibilitychange',update)};
   },[panel]);
   useEffect(()=>{
     function shortcut(event:KeyboardEvent){
@@ -94,12 +93,13 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   const [boardError,setBoardError]=useState(false);
   useEffect(()=>{
     if(panel!=='Live boards')return;
-    let active=true,loading=false;
+    let active=true,loading=false,nextRead=0;
     async function update(){
-      if(loading||document.hidden)return;
+      if(loading||document.hidden||Date.now()<nextRead)return;
       loading=true;
       try{
         const events=await liveBoards();
+        nextRead=Date.now()+(events.length?0:12000);
         if(active){setLiveEvents(events);setBoardError(false)}
       }catch{if(active)setBoardError(true)}
       finally{loading=false}

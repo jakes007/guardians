@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Radio,ChartNoAxesColumn,Trophy} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Radio,ChartNoAxesColumn} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
 import '../board/board.css';
 import '../board/scorer.css';
@@ -18,14 +18,15 @@ export default function Watch(){
   const [offline,setOffline]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
-    let pending=false;
+    let pending=false,nextRead=0;
     async function refresh(){
-      if(document.hidden||pending)return;
+      if(document.hidden||pending||Date.now()<nextRead)return;
       pending=true;
       try{
         const response=await fetch('/api/watch',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
         const next:Feed=await response.json();
+        nextRead=Date.now()+(next.some(e=>e.boards.some(b=>b.detail))?0:next.length?3500:11000);
         setEvents(next);
         setOffline(false);
         setSelectedIfPlaying(next);
@@ -37,11 +38,12 @@ export default function Watch(){
     }
     void refresh();
     const timer=setInterval(refresh,2000);
-    document.addEventListener('visibilitychange',refresh);
+    function wake(){nextRead=0;void refresh()}
+    document.addEventListener('visibilitychange',wake);
     return ()=>{
       controller.abort();
       clearInterval(timer);
-      document.removeEventListener('visibilitychange',refresh);
+      document.removeEventListener('visibilitychange',wake);
     };
   },[]);
   const priority=(e:Feed[number])=>Math.max(0,...e.boards.map(b=>b.online&&b.detail?3:b.online?2:b.detail?1:0));
@@ -88,7 +90,7 @@ export default function Watch(){
           {b.detail?<><span className="watch-line"><span/> <small>Legs</small><small>Left</small></span>
             {b.players.map((name,i)=><span key={i} className={'watch-line'+(b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
               <span>{name}</span><b>{b.legs[i]}</b><strong key={b.left[i]}>{b.left[i]}</strong>
-            </span>)}</>:last?last.players.map((name,i)=><span key={i} className="final-row"><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<Trophy aria-label="Winner"/>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
+            </span>)}</>:last?last.players.map((name,i)=><span key={i} className="final-row"><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
         </button>
       })}</div>
       {event&&<><h2>Up next</h2>
@@ -267,7 +269,7 @@ function ScoreDisplay({board,status,close}:{board:Board;status:string;close:()=>
   return <main className="score-display" onClick={()=>setControls(true)}>
     {board.players.map((name,i)=><section key={i}
       className={status==='Live'&&board.detail?.turn===i?'throwing':''}>
-      <h1>{status.startsWith('Final')&&board.legs[i]>board.legs[1-i]&&<Trophy aria-label="Winner"/>}{name}</h1>
+      <h1>{status.startsWith('Final')&&board.legs[i]>board.legs[1-i]&&<small>Winner | </small>}{name}</h1>
       <div aria-live="polite" aria-label={name+' remaining'} className={wide?'four-digits':''}>{board.left[i]}</div>
     </section>)}
     {status!=='Live'&&<strong role="status">{status}</strong>}

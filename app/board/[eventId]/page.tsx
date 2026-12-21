@@ -64,7 +64,8 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     retry();
     let ticks=0;
     const timer=setInterval(()=>{
-      if(!pending.current&&(last.current||failures.current||++ticks%4===0))retry();
+      const interval=last.current?.current&&!last.current.current.paused?3:last.current?1:4;
+      if(!pending.current&&(failures.current||++ticks%interval===0))retry();
     },2500);
     function offline(){setInterrupted(true)}
     document.addEventListener('visibilitychange',retry);

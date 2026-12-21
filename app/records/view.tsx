@@ -1,52 +1,70 @@
 'use client';
+import {matchStats} from './actions';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState,useTransition} from 'react';
-import {ChevronDown,ChevronLeft,ChevronRight,House,RefreshCw,Search,Trophy,ClipboardList,X,ChartNoAxesColumn} from 'lucide-react';
+import {ChevronDown,ChevronLeft,ChevronRight,House,RefreshCw,Search,ClipboardList,X,ChartNoAxesColumn} from 'lucide-react';
 import type {clubResults} from '@/lib/club-results';
 import './records.css';
 
 type Data=ReturnType<typeof clubResults>;
 type Game=NonNullable<Data['results']>[number]['rounds'][number]['games'][number];
-function MatchStats({game,close}:{game:Game;close:()=>void}){
+function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
   const modal=useRef<HTMLDialogElement>(null);
   useEffect(()=>{modal.current?.showModal()},[]);
+  const [stats,setStats]=useState(game.stats);
+  const [loading,wait]=useState(!!game.report&&!game.stats);
+  const [failed,fail]=useState(false);
+  useEffect(()=>{
+    if(!game.report||game.stats)return;
+    let active=true;
+    matchStats(year,game.report).then(s=>{if(active)setStats(s)}).catch(()=>{if(active)fail(true)}).finally(()=>{if(active)wait(false)});
+    return ()=>{active=false};
+  },[year,game]);
   const values=[0,1].map(i=>{
-    const p=game.stats?.[i];
+    const p=stats?.[i];
     const average=p?.darts?p.total*3/p.darts:i?game.avgB:game.avgA;
     return [i?game.b:game.a,p?.darts,average?.toFixed(2),p?.best,p?.tons,p?.big,p?.max,p?.high];
   });
   return <dialog ref={modal} className="match-report" aria-label="Match stats" onCancel={close} onClick={e=>{if(e.target===modal.current)close()}}>
     <div><div className="report-head"><h2>Match stats</h2><button onClick={close} aria-label="Close"><X/></button></div>
       <div className="report-names"><strong>{game.left}</strong><ChartNoAxesColumn/><strong>{game.right}</strong></div>
-      {['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
+      {loading?<span className="skeleton" role="status" aria-label="Loading stats"/>:['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
         <div key={label} className="stat-row"><b>{values[0][i]??'—'}</b><span>{label}</span><b>{values[1][i]??'—'}</b></div>)}
-      {!game.stats&&<p>Visit details unavailable for this result.</p>}
+      {!loading&&!stats&&<p>{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}
     </div>
   </dialog>;
 }
 
-export function Records({results,rankings}:{results?:Data['results'];rankings?:Data['rankings']}){
+export function Records({results,rankings,year,years}:{year:string;years:string[];results?:Data['results'];rankings?:Data['rankings']}){
   const [game,selectGame]=useState<Game>();
+  useEffect(()=>{selectGame(undefined)},[results]);
   const router=useRouter(),[pending,start]=useTransition();
-  const [term,filter]=useState(''),[season,choose]=useState('');
-  const years=rankings?rankings.map(r=>r.year):Array.from(new Set(results?.map(e=>e.start.slice(0,4))));
-  const year=years.includes(season)?season:years[0],index=years.indexOf(year);
+  const [term,filter]=useState(''),[night,chooseNight]=useState(''),[stage,chooseStage]=useState(''),[group,chooseGroup]=useState('');
+  const [offset,go]=useState(0),size=12;
+  const index=years.indexOf(year);
+  const choose=(y:string)=>start(()=>router.push((rankings?'/rankings':'/results')+'?year='+y));
   const league=rankings?.find(s=>s.year===year);
   const match=(value:string)=>value.toLowerCase().includes(term.toLowerCase().trim());
   const players=league?.rows.filter(p=>match(p.name));
-  const events=results?.filter(e=>e.start.startsWith(year)).map(e=>({...e,rounds:e.rounds.map(r=>({...r,
-    games:r.games.filter(g=>match(e.name)||match(g.left)||match(g.right))
+  const selected=results?.filter(e=>!night||e.start+'|'+e.name===night);
+  const rounds=selected?.flatMap(e=>e.rounds)||[];
+  const stages=Array.from(new Set(rounds.map(r=>r.title)));
+  const groups=Array.from(new Set(rounds.filter(r=>!stage||r.title===stage).flatMap(r=>r.games.map(g=>g.label)))).sort();
+  const filtered=selected?.map(e=>({...e,rounds:e.rounds.filter(r=>!stage||r.title===stage).map(r=>({...r,
+    games:r.games.filter(g=>(!group||g.label===group)&&(match(e.name)||match(g.left)||match(g.right)))
   })).filter(r=>r.games.length)})).filter(e=>e.rounds.length);
-  useEffect(()=>{
-    const refresh=()=>{if(!document.hidden)router.refresh()};
-    const timer=setInterval(refresh,60000);
-    document.addEventListener('visibilitychange',refresh);
-    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
-  },[router]);
+  const total=filtered?.reduce((n,e)=>n+e.rounds.reduce((a,r)=>a+r.games.length,0),0)||0;
+  const page=Math.min(offset,Math.max(0,Math.ceil(total/size)-1));
+  let cursor=0;
+  const events=filtered?.map(e=>({...e,rounds:e.rounds.map(r=>{
+    const from=page*size-cursor;
+    cursor+=r.games.length;
+    return {...r,games:r.games.slice(Math.max(0,from),Math.max(0,from+size))};
+  }).filter(r=>r.games.length)})).filter(e=>e.rounds.length);
   return <main className="club-records" data-view={rankings?"rankings":"results"}><div>
     <header><Link href="/home" aria-label="Home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
-      <nav><Link aria-current={results?'page':undefined} href="/results">Results</Link><Link aria-current={rankings?'page':undefined} href="/rankings">Rankings</Link></nav>
+      <nav><Link prefetch={false} aria-current={results?'page':undefined} href="/results">Results</Link><Link prefetch={false} aria-current={rankings?'page':undefined} href="/rankings">Rankings</Link></nav>
       <Link href="/home" aria-label="Return home"><House/></Link>
     </header>
     <div className="record-banner"><section className="record-hero">
@@ -56,21 +74,38 @@ export function Records({results,rankings}:{results?:Data['results'];rankings?:D
     <div className="record-filters">
       {year&&<div><button disabled={index>=years.length-1} aria-label="Previous year" onClick={()=>choose(years[index+1])}><ChevronLeft/></button>
         <strong>{year}</strong><button disabled={index===0} aria-label="Next year" onClick={()=>choose(years[index-1])}><ChevronRight/></button></div>}
-      <label><Search/><input value={term} onChange={e=>filter(e.target.value)} placeholder={rankings?'Find a player':'Event or player'} aria-label="Search"/></label>
+      <label><Search/><input value={term} onChange={e=>{filter(e.target.value);go(0)}} placeholder={rankings?'Find a player':'Event or player'} aria-label="Search"/></label>
       <button disabled={pending} aria-label="Refresh" onClick={()=>start(()=>router.refresh())}><RefreshCw className={pending?'turning':''}/></button>
     </div>
     </div>
-    {!players?.length&&!events?.length&&<section className="records-empty">{rankings?<Trophy/>:<ClipboardList/>}
-      <p>{term?'No matches found':rankings?'No ranked matches yet':'No completed games yet'}</p></section>}
+    {!!results?.length&&<div className="game-filters">
+      <select aria-label="Event date" value={night} onChange={e=>{chooseNight(e.target.value);chooseStage('');chooseGroup('');go(0)}}>
+        <option value="">All events</option>
+        {results.map(e=><option key={e.start+e.name} value={e.start+'|'+e.name}>{e.start.slice(0,10).split('-').reverse().join('/')} | {e.name} | {e.start.slice(11,16)}</option>)}
+      </select>
+      <select aria-label="Round" value={stage} onChange={e=>{chooseStage(e.target.value);chooseGroup('');go(0)}}>
+        <option value="">All rounds</option>{stages.map(s=><option key={s}>{s}</option>)}
+      </select>
+      <select aria-label="Group or stage" value={group} onChange={e=>{chooseGroup(e.target.value);go(0)}}>
+        <option value="">All groups & stages</option>{groups.map(s=><option key={s}>{s}</option>)}
+      </select>
+      <div aria-live="polite">
+        <button disabled={!page} aria-label="Previous matches" onClick={()=>go(page-1)}><ChevronLeft/></button>
+        <span>{total?page*size+1:0}–{Math.min(total,(page+1)*size)} of {total}</span>
+        <button disabled={(page+1)*size>=total} aria-label="More matches" onClick={()=>go(page+1)}><ChevronRight/></button>
+      </div>
+    </div>}
+    {!players?.length&&!events?.length&&<section className="records-empty"><ClipboardList/>
+      <p>{term||night||stage||group?'No matches found':rankings?'No ranked matches yet':'No completed games yet'}</p></section>}
     {!!players?.length&&<div className="ranking-wrap"><table><thead><tr>
       <th>#</th><th>Player</th><th aria-label="Played"><span className="played-label">Played</span><span className="played-short">P</span></th><th>W</th><th>D</th><th>L</th><th>Leg ±</th><th>100+</th><th>140+</th><th>180s</th><th aria-label="Darts used">D/U</th><th aria-label="Highest close">H/C</th><th aria-label="Average">Ave</th>{league?.points&&<th>Pts</th>}
     </tr></thead><tbody>{players.map((p,i)=><tr key={i} data-first={p.rank===1}>
-      <td>{p.rank===1?<Trophy aria-label="First place"/>:p.rank}</td><th>{p.name}</th>
+      <td>{p.rank}</td><th>{p.name}</th>
       <td>{p.played}</td><td>{p.wins}</td><td>{p.draws}</td><td>{p.lost}</td><td>{p.diff>0?'+':''}{p.diff}</td>
       {[p.stats.tons,p.stats.big,p.stats.max,p.stats.darts,p.stats.high,p.stats.darts?(3*p.stats.total/p.stats.darts).toFixed(2):'—'].map((v,j)=><td key={j}>{p.recorded?v:'—'}</td>)}{league?.points&&<td>{p.points}</td>}
     </tr>)}</tbody></table></div>}
     {players?.some(p=>p.recorded<p.played)&&<p className="coverage">Throw statistics include only games with recorded visits.</p>}
-    {events?.map((e,i)=><details className="record-event" key={e.start+e.name} open={i===0||!!term}>
+    {events?.map(e=><details className="record-event" key={e.start+e.name} open>
       <summary><div><small>{new Date(e.start.slice(0,10)+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</small>
         <h2>{e.name}</h2></div><ChevronDown/></summary>
       {e.rounds.map(r=><section key={r.title}><h3>{r.title} | {r.kind} <span>{r.done?'Complete':'In progress'}</span></h3>
@@ -80,6 +115,6 @@ export function Records({results,rankings}:{results?:Data['results'];rankings?:D
           <ChartNoAxesColumn aria-hidden="true"/>
         </button>)}</section>)}
     </details>)}
-    {game&&<MatchStats game={game} close={()=>selectGame(undefined)}/>}
+    {game&&<MatchStats year={year} game={game} close={()=>selectGame(undefined)}/>}
   </div></main>;
 }

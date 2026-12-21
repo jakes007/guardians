@@ -22,3 +22,9 @@ export async function createFixtures(name:string,start:string,format:string,ids:
     return ref.id;
   });
 }
+
+export async function fixtureRoster(){
+  await requireAdmin();
+  const people=await services().db.collection('players').orderBy('surname').select('firstName','surname').limit(500).get();
+  return {players:people.docs.map(p=>({id:p.id,firstName:String(p.get('firstName')),surname:String(p.get('surname'))}))};
+}

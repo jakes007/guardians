@@ -64,9 +64,9 @@
 .guardian-admin.fx.board-page .matrix tbody tr,.guardian-admin.fx.board-page .matrix .fixture button{height:clamp(68px,8.4vh,104px)}
 }
 
-.board-lobby.schedule{align-items:start;grid-template-columns:minmax(0,1fr)}
+.board-lobby.schedule{align-items:safe center;grid-template-columns:minmax(0,1fr)}
 .board-lobby.contact{background-image:url(/grounds/contact.svg);grid-template-columns:minmax(0,1fr)}
-.schedule>section{width:min(100%,920px);margin:0 auto;background:#0e0a1bbd}
+.schedule>section{width:min(100%,920px);margin:0 auto;background:#0b0b15d6}
 .contact .event-card div{margin-right:auto;gap:5px}
 .contact .event-card{transition:background .25s,border-color .25s}
 .contact .event-card:hover{background:#162443}
@@ -86,6 +86,9 @@
 .date-row a:active{transform:scale(.96)}
 @media(max-width:570px){
  .date-row{grid-template-columns:auto minmax(0,1fr);gap:14px}
- .date-row a,.date-row strong{grid-column:2;justify-content:center}
+ .date-row a{grid-column:1/-1;width:100%;justify-content:center}
+ .date-row strong{grid-column:2}
  .contact .event-card{padding:14px}
 }
+
+main.board-lobby.schedule::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;backdrop-filter:blur(6px)}

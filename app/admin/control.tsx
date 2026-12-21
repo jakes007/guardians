@@ -2,8 +2,7 @@
 import {useEffect,useState,useRef} from 'react';
 import Link from 'next/link';
 import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork} from 'lucide-react';
-import {readPlayers} from './actions';
-import {createFixtures} from './control-actions';
+import {fixtureRoster,createFixtures} from './control-actions';
 
 const formats=['Round robin','Knockout','Both'];
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -32,8 +31,7 @@ export function Control(){
     if(mode==='Select players'){
       setBusy(true);
       const load=async()=>{
-          const res=await readPlayers();
-          if(!res.ok)throw Error();
+          const res=await fixtureRoster();
           if(current){
             setPlayers(res.players);
             select(prev=>prev.filter(id=>res.players.some(p=>p.id===id)));

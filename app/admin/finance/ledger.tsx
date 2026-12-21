@@ -64,7 +64,12 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       const ok=draft?await postEntry(draft):detail&&await deleteEntry(detail.id,detail.created);
       if(!ok){fail(bank&&opening?'Refresh the ledger to check for an existing bank opening balance.':'Check the entry and selected members.');return}
       close();say(draft?'Entry recorded':'Entry deleted');
-      try{set(await accountsData())}catch{say('Saved. Reload to see the updated totals.')}
+      set(previous=>{
+        const id=typeof ok==='object'?ok.id:detail!.id;
+        const rows=previous.rows.filter(row=>row.id!==id);
+        if(typeof ok==='object')rows.unshift(ok);
+        return {...previous,rows};
+      });
     }catch{fail('Could not confirm the entry. Retry or refresh to check the ledger.')}
     finally{wait(false)}
   }

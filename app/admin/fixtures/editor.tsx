@@ -24,8 +24,10 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const [task,setTask]=useState(''),[revealed,reveal]=useState(''),[group,chooseGroup]=useState(0);
   useEffect(()=>{
     if(!visible)return;
-    const timer=setTimeout(()=>{see(false);reveal('')},30000);
-    return ()=>clearTimeout(timer);
+    const hide=()=>{see(false);reveal('')};
+    const timer=setTimeout(hide,30000);
+    document.addEventListener('visibilitychange',hide);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',hide)};
   },[visible]);
   const [busy,wait]=useState(false),[notice,say]=useState(''),[guest,input]=useState(''),[match,pick]=useState<Match>();
   const [dispatchError,setDispatchError]=useState('');
@@ -238,6 +240,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       try{
         const value=await showPassword(id);
         if(!value)throw Error();
+        if(document.hidden)return;
         reveal(value);
       }catch{say('Could not reveal password. Try again.');return}finally{wait(false)}
     }

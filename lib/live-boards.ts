@@ -26,13 +26,13 @@ export function boardFeed(){
 const playerLabels=new Map<string,{name:string;until:number}>();
 async function readFeed(){
   const db=services().db;
-  const events=await db.collection('events').where('status','==','Live').get();
+  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt').get();
   return Promise.all(events.docs.map(async doc=>{
     const plan:Plan=doc.get('plan'),index=doc.get('active');
     const r=plan.rounds[index];
     const [round,stations]=await Promise.all([
       doc.ref.collection('rounds').doc(String(index)).get(),
-      doc.ref.collection('stations').get()
+      doc.ref.collection('stations').select('seen','expires','salt').get()
     ]);
     const claims:Record<string,{board:number;paused?:boolean;game?:Game}>=round.get('claims')||{};
     const manual=round.get('manual')||{},results=round.get('results')||{};
@@ -54,7 +54,7 @@ async function readFeed(){
       for(const p of players){
         names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
         if(playerLabels.size>=256)playerLabels.clear();
-        playerLabels.set(p.id,{name:names[p.id],until:Date.now()+15000});
+        playerLabels.set(p.id,{name:names[p.id],until:Date.now()+60000});
       }
     }
     const upcoming=queued.map(m=>({label:m.label,number:m.number,players:[names[m.a],names[m.b]]}));

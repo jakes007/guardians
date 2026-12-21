@@ -44,7 +44,7 @@
 .watch-grid button{overflow:hidden;border-radius:18px;background:#111322e8;padding:0 20px 16px;backdrop-filter:blur(15px)}
 .watch-grid button:enabled:hover{transform:translateY(-3px);border-color:#427aff;box-shadow:0 10px 35px #2f6bff24}
 .watch-grid button:enabled:active{transform:scale(.98)}
-.watch-title{position:relative;isolation:isolate;overflow:hidden;margin:0 -20px 6px;padding:0 20px;height:clamp(96px,16dvh,160px);background:#15142a url(/grounds/arena.svg) center/cover}
+.watch-title{position:relative;isolation:isolate;overflow:hidden;margin:0 -20px 6px;padding:0 20px;height:clamp(96px,16dvh,160px);background:#15142a }
 .watch-title>span{font:400 clamp(26px,2.4vw,37px)/1 var(--font-title);text-transform:uppercase;align-self:center;padding-bottom:24px}
 .watch-title img{position:absolute;width:54%;top:-3%;left:35%;z-index:-1;transition:transform .5s}
 .watch-grid button:enabled:hover img{transform:scale(1.06)}
@@ -55,7 +55,7 @@
 .watch-line strong{font-size:clamp(24px,2.6vw,36px)}
 .no-game{display:flex;align-items:center;justify-content:center;gap:16px;overflow:hidden;border-block:1px solid var(--line);margin-top:24px}
 .no-game img{width:36%;height:clamp(150px,30dvh,320px);object-fit:cover;object-position:top}
-.broadcast{background:#090a10 url(/grounds/arena.svg) center/cover}
+.broadcast{background:#090a10 }
 .club-scorer.following{background:transparent}
 .following header strong{display:flex;gap:8px;align-items:center;justify-content:flex-end}
 .following header svg{color:var(--orange);width:20px}
@@ -171,7 +171,7 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .watch-loading .watch-grid span:first-child{height:48px;width:66%}
 
 
-.board-lobby.watch{background-image:url(/grounds/arena.svg);align-items:start}
+.board-lobby.watch{background:#090a10;align-items:start}
 .board-lobby.watch>section{margin:0 auto}
 .watch .watch-grid button{justify-content:flex-start;align-items:stretch}
 .watch .watch-grid button:enabled{border-color:#4565a5}
@@ -181,7 +181,7 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .following .player.won{box-shadow:inset 0 0 0 3px #ff7a1a}
 .following .player.won .turn{display:flex;color:var(--orange)}
 .following .player.won svg{display:none}
-.score-display h1 svg{color:var(--orange);margin-right:8px}
+.score-display h1 small,.final-row small{color:var(--orange);font-weight:700}
 .following dialog{margin:max(12px,env(safe-area-inset-top),3dvh) auto auto;max-height:90dvh;overflow:auto}
 .watch-line>:nth-child(2){text-align:center}
 @media(prefers-reduced-motion:no-preference){
@@ -202,3 +202,5 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
  .air-actions{gap:4px}
  .following header{font-size:12px}
 }
+
+.watch .watch-grid button{box-shadow:0 0 32px #694de822,0 8px 22px #0004;transition:box-shadow .3s,border-color .25s,transform .2s}

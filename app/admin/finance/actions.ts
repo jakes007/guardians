@@ -30,7 +30,10 @@ export async function postEntry(d:Draft){
   const signature=digest(JSON.stringify([d.day,d.kind,d.category,d.note.trim(),values]));
   return db.runTransaction(async tx=>{
     const existing=await tx.get(ref);
-    if(existing.exists)return existing.get('by')===admin.uid&&existing.get('signature')===signature;
+    if(existing.exists){
+      if(existing.get('by')!==admin.uid||existing.get('signature')!==signature)return false;
+      return {id:key,created:Number(existing.get('created')),day:d.day,kind:d.kind,category:d.category,note:String(existing.get('note')),names:existing.get('names')||{},voided:!!existing.get('voidedAt'),...values} satisfies Entry;
+    }
     const names:Record<string,string>={};
     if(d.players.length){
       const people=await tx.getAll(...d.players.map(id=>db.doc('players/'+id)));
@@ -39,8 +42,9 @@ export async function postEntry(d:Draft){
         names[p.id]=p.get('firstName')+' '+p.get('surname');
       }
     }
-    tx.create(ref,{signature,created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.category==='Other'?d.note.trim():d.kind,by:admin.uid,names,...values});
-    return true;
+    const entry={created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.category==='Other'?d.note.trim():d.kind,names,...values};
+    tx.create(ref,{signature,by:admin.uid,...entry});
+    return {id:key,voided:false,...entry} satisfies Entry;
   });
 }
 export async function deleteEntry(id:string,created:number){
