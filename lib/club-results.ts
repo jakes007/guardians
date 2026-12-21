@@ -114,8 +114,11 @@ export function clubResults(events:EventData[],names:Names){
   });
   const rankings=Array.from(years,([year,players])=>{
     const points=scored.has(year);
-    const compare=(a:Player,b:Player)=>b.points-a.points||b.wins-a.wins||b.diff-a.diff;
-    const rows=[...players.values()].sort((a,b)=>compare(a,b)||a.name.localeCompare(b.name));
+    const average=(p:Player)=>p.stats.darts?Math.round(p.stats.total*300/p.stats.darts):0;
+    const compare=(a:Player,b:Player)=>b.points-a.points||b.wins-a.wins||b.diff-a.diff||
+      average(b)-average(a)||b.stats.high-a.stats.high||b.stats.max-a.stats.max||
+      b.stats.big-a.stats.big||b.stats.tons-a.stats.tons||a.lost-b.lost;
+    const rows=[...players.values()].sort(compare);
     rows.forEach((p,i)=>p.rank=i&&!compare(p,rows[i-1])?rows[i-1].rank:i+1);
     return {year,points,rows};
   }).filter(y=>y.rows.length);

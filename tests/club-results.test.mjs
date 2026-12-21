@@ -44,3 +44,15 @@ test('a maximum counts once, checkout darts and corrected scores carry into the 
   visits[1]=120;
   assert.equal(clubResults([e],names).rankings[0].rows[1].stats.big,0);
 });
+
+test('average breaks standings ties before name and identical stats share rank',()=>{
+  const r=makeRound(['a','b','c','d']);
+  const [one,two]=matches(r);
+  const e=event(r,{[one.key]:{a:1,b:0},[two.key]:{a:1,b:0}});
+  const stats={tons:1,big:1,max:0,darts:15,high:81,best:140,total:501,firstPoints:300,firstDarts:9,fastest:15,finishes:1,visits:5,sixties:0};
+  const labels={...names,[one.a]:'Aaron',[two.a]:'Zed'};
+  e.history[0].totals={[one.key]:[stats,stats],[two.key]:[{...stats,darts:12},stats]};
+  const table=clubResults([e],labels).rankings[0].rows;
+  assert.equal(table[0].name,'Zed');
+  assert.deepEqual(table.map(p=>p.rank),[1,2,3,3]);
+});

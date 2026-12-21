@@ -356,3 +356,7 @@
  .actions{gap:2vw}
  .page .watch[data-live]{padding:0 .65em}
 }
+
+.page .nav button:disabled{position:relative;cursor:default;background:transparent;border-color:transparent;color:#dedde6}
+.nav button small{position:absolute;top:calc(50% + 9px);left:50%;transform:translateX(-50%);color:#ff9b53;font-size:10px;line-height:1.2}
+@media(max-width:640px){.nav button small{position:static;transform:none;margin-left:auto}}

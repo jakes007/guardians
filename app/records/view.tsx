@@ -3,12 +3,44 @@ import {matchStats} from './actions';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState,useTransition} from 'react';
-import {ChevronDown,ChevronLeft,ChevronRight,House,RefreshCw,Search,ClipboardList,X,ChartNoAxesColumn} from 'lucide-react';
+import {ArrowDown,ArrowUp,ArrowUpDown,Check,ChevronDown,ChevronLeft,ChevronRight,House,RefreshCw,Search,ClipboardList,X,ChartNoAxesColumn} from 'lucide-react';
 import type {clubResults} from '@/lib/club-results';
 import './records.css';
 
 type Data=ReturnType<typeof clubResults>;
 type Game=NonNullable<Data['results']>[number]['rounds'][number]['games'][number];
+type Player=Data['rankings'][number]['rows'][number];
+const columns=['#','Player','Played','W','D','L','Leg ±','100+','140+','180s','D/U','H/C','Ave','Pts'];
+const labels=['Rank','Player','Played','Wins','Draws','Losses','Leg difference','100 plus','140 plus','180s','Darts used','Highest close','Average','Points'];
+function metric(p:Player,column:number){
+  if(column>=7&&column<=12&&!p.recorded)return null;
+  return [p.rank,p.name,p.played,p.wins,p.draws,p.lost,p.diff,p.stats.tons,p.stats.big,p.stats.max,p.stats.darts,p.stats.high,
+    p.stats.darts?Math.round(p.stats.total*300/p.stats.darts):null,p.points][column];
+}
+function Picker({title,value,options,change}:{title:string;value:string;options:[string,string][];change:(next:string)=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  return <div className="result-picker">
+    <button aria-label={title} aria-haspopup="dialog" onClick={()=>{
+      const el=dialog.current!;
+      el.showModal();
+      el.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus();
+    }}><span>{options.find(([key])=>value===key)?.[1]||options[0][1]}</span><ChevronDown/></button>
+    <dialog ref={dialog} aria-label={title} className="match-report" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+      <div><div className="report-head"><h2>{title}</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></div>
+        <div className="result-options" onKeyDown={e=>{
+          if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+          e.preventDefault();
+          const all=Array.from(e.currentTarget.querySelectorAll('button'));
+          const i=all.indexOf(e.target as HTMLButtonElement);
+          all[e.key==='Home'?0:e.key==='End'?all.length-1:(i+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus();
+        }}>
+          {options.map(([key,text])=><button key={key} aria-pressed={value===key} onClick={()=>{change(key);dialog.current?.close()}}>{text}{value===key&&<Check/>}</button>)}
+        </div>
+      </div>
+    </dialog>
+  </div>;
+}
+
 function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
   const modal=useRef<HTMLDialogElement>(null);
   useEffect(()=>{modal.current?.showModal()},[]);
@@ -46,7 +78,13 @@ export function Records({results,rankings,year,years}:{year:string;years:string[
   const choose=(y:string)=>start(()=>router.push((rankings?'/rankings':'/results')+'?year='+y));
   const league=rankings?.find(s=>s.year===year);
   const match=(value:string)=>value.toLowerCase().includes(term.toLowerCase().trim());
-  const players=league?.rows.filter(p=>match(p.name));
+  const [sort,orderBy]=useState({column:0,ascending:true});
+  const players=league?.rows.filter(p=>match(p.name)).sort((a,b)=>{
+    const x=metric(a,sort.column),y=metric(b,sort.column);
+    if(x===null||y===null)return Number(x===null)-Number(y===null);
+    const diff=typeof x==='string'?x.localeCompare(String(y)):x-Number(y);
+    return (sort.ascending?diff:-diff)||a.rank-b.rank;
+  });
   const selected=results?.filter(e=>!night||e.start+'|'+e.name===night);
   const rounds=selected?.flatMap(e=>e.rounds)||[];
   const stages=Array.from(new Set(rounds.map(r=>r.title)));
@@ -79,16 +117,12 @@ export function Records({results,rankings,year,years}:{year:string;years:string[
     </div>
     </div>
     {!!results?.length&&<div className="game-filters">
-      <select aria-label="Event date" value={night} onChange={e=>{chooseNight(e.target.value);chooseStage('');chooseGroup('');go(0)}}>
-        <option value="">All events</option>
-        {results.map(e=><option key={e.start+e.name} value={e.start+'|'+e.name}>{e.start.slice(0,10).split('-').reverse().join('/')} | {e.name} | {e.start.slice(11,16)}</option>)}
-      </select>
-      <select aria-label="Round" value={stage} onChange={e=>{chooseStage(e.target.value);chooseGroup('');go(0)}}>
-        <option value="">All rounds</option>{stages.map(s=><option key={s}>{s}</option>)}
-      </select>
-      <select aria-label="Group or stage" value={group} onChange={e=>{chooseGroup(e.target.value);go(0)}}>
-        <option value="">All groups & stages</option>{groups.map(s=><option key={s}>{s}</option>)}
-      </select>
+      <Picker title="Event date" value={night} change={v=>{chooseNight(v);chooseStage('');chooseGroup('');go(0)}}
+        options={[['','All events'],...results.map((e):[string,string]=>[e.start+'|'+e.name,e.start.slice(0,10).split('-').reverse().join('/')+' | '+e.name+' | '+e.start.slice(11,16)])]}/>
+      <Picker title="Round" value={stage} change={v=>{chooseStage(v);chooseGroup('');go(0)}}
+        options={[['','All rounds'],...stages.map((s):[string,string]=>[s,s])]}/>
+      <Picker title="Group or stage" value={group} change={v=>{chooseGroup(v);go(0)}}
+        options={[['','All groups & stages'],...groups.map((s):[string,string]=>[s,s])]}/>
       <div aria-live="polite">
         <button disabled={!page} aria-label="Previous matches" onClick={()=>go(page-1)}><ChevronLeft/></button>
         <span>{total?page*size+1:0}–{Math.min(total,(page+1)*size)} of {total}</span>
@@ -98,7 +132,15 @@ export function Records({results,rankings,year,years}:{year:string;years:string[
     {!players?.length&&!events?.length&&<section className="records-empty"><ClipboardList/>
       <p>{term||night||stage||group?'No matches found':rankings?'No ranked matches yet':'No completed games yet'}</p></section>}
     {!!players?.length&&<div className="ranking-wrap"><table><thead><tr>
-      <th>#</th><th>Player</th><th aria-label="Played"><span className="played-label">Played</span><span className="played-short">P</span></th><th>W</th><th>D</th><th>L</th><th>Leg ±</th><th>100+</th><th>140+</th><th>180s</th><th aria-label="Darts used">D/U</th><th aria-label="Highest close">H/C</th><th aria-label="Average">Ave</th>{league?.points&&<th>Pts</th>}
+      {columns.slice(0,league?.points?14:13).map((title,i)=>{
+        const active=sort.column===i;
+        const Icon=active?(sort.ascending?ArrowUp:ArrowDown):ArrowUpDown;
+        return <th key={title} aria-sort={active?(sort.ascending?'ascending':'descending'):undefined}>
+          <button aria-label={'Sort by '+labels[i]} onClick={()=>orderBy({column:i,ascending:active?!sort.ascending:i<2})}>
+            {i===2?<><span className="played-label">Played</span><span className="played-short">P</span></>:title}<Icon/>
+          </button>
+        </th>;
+      })}
     </tr></thead><tbody>{players.map((p,i)=><tr key={i} data-first={p.rank===1}>
       <td>{p.rank}</td><th>{p.name}</th>
       <td>{p.played}</td><td>{p.wins}</td><td>{p.draws}</td><td>{p.lost}</td><td>{p.diff>0?'+':''}{p.diff}</td>

@@ -41,8 +41,12 @@ async function readFeed(){
     const list=matches(r,results,manual);
     const names:Names={...plan.guests};
     const active=list.filter(m=>claims[m.key]?.board);
-    const queued=list.filter(m=>m.a&&m.b&&!results[m.key]&&!claims[m.key]?.board).sort((a,b)=>a.number-b.number);
-    const ids=[...new Set(list.filter(m=>m.a&&m.b&&(!results[m.key]||Object.values(last).includes(m.key))).flatMap(m=>[m.a,m.b]).filter(id=>!names[id]))];
+    const occupied=new Set(active.flatMap(m=>[m.a,m.b]));
+    const waiting=list.filter(m=>m.a&&m.b&&!results[m.key]&&!claims[m.key]?.board);
+    const queued=waiting.filter(m=>!occupied.has(m.a)&&!occupied.has(m.b))
+      .sort((a,b)=>a.number-b.number).slice(0,3);
+    const recent=list.filter(m=>Object.values(last).includes(m.key)&&results[m.key]);
+    const ids=[...new Set([...active,...recent,...queued].flatMap(m=>[m.a,m.b]).filter(id=>id&&!names[id]))];
     const missing=ids.filter(id=>{
       const cached=playerLabels.get(id);
       if(!cached||cached.until<=Date.now())return true;
@@ -77,13 +81,13 @@ async function readFeed(){
       return {board,online,detail,lastGame,players:match?[names[match.a],names[match.b]]:[],
         left:score?.left||[r.game,r.game],legs:score?.legs||[0,0]};
     });
-    return {id:doc.id,name:plan.name,roundId:prefix,start:String(doc.get('start')),upcoming,boards};
+    return {id:doc.id,name:plan.name,roundId:prefix,start:String(doc.get('start')),remaining:waiting.length,upcoming,boards};
   }));
 }
 
 export async function spectatorFeed(){
   return (await boardFeed()).map(event=>({
-    name:event.name,roundId:event.roundId,start:event.start,upcoming:event.upcoming,
+    name:event.name,roundId:event.roundId,start:event.start,upcoming:event.upcoming,remaining:event.remaining,
     boards:event.boards.map(({board,online,players,left,legs,detail,lastGame})=>({
       board,online,players,left,legs,detail,lastGame
     }))

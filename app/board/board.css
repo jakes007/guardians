@@ -65,7 +65,7 @@
 }
 
 .board-lobby.schedule{align-items:safe center;grid-template-columns:minmax(0,1fr)}
-.board-lobby.contact{background-image:url(/grounds/contact.svg);grid-template-columns:minmax(0,1fr)}
+.board-lobby.contact{background:linear-gradient(145deg,#1a1130,#090a10 65%,#0e1629);grid-template-columns:minmax(0,1fr)}
 .schedule>section{width:min(100%,920px);margin:0 auto;background:#0b0b15d6}
 .contact .event-card div{margin-right:auto;gap:5px}
 .contact .event-card{transition:background .25s,border-color .25s}
@@ -92,3 +92,12 @@
 }
 
 main.board-lobby.schedule::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;backdrop-filter:blur(6px)}
+
+@media(max-width:440px){
+ .contact>section{padding:14px}
+ .contact .event-card{display:grid;grid-template-columns:22px minmax(0,1fr) 18px;gap:9px;padding:14px 10px}
+ .contact .event-card div{display:contents}
+ .contact .event-card svg{width:100%}
+ .contact .event-card svg:last-child{grid-column:3;grid-row:1}
+ .contact .event-card span{grid-column:1/-1;font-size:clamp(14px,4vw,16px)}
+}

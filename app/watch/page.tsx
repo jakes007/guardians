@@ -93,10 +93,10 @@ export default function Watch(){
             </span>)}</>:last?last.players.map((name,i)=><span key={i} className="final-row"><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
         </button>
       })}</div>
-      {event&&<><h2>Up next</h2>
+      {event&&<><h2 className="queue-title">Up next{event.remaining>event.upcoming.length&&<small>{event.remaining} matches remaining</small>}</h2>
         {event.upcoming.length?<ol className="queue">{event.upcoming.map((m,i)=><li key={i}>
           <small>{m.label} | {m.number}</small><span>{m.players[0]}</span><em>vs</em><span>{m.players[1]}</span>
-        </li>)}</ol>:<p>No remaining fixtures scheduled for this round.</p>}</>}
+        </li>)}</ol>:<p>{event.remaining?'Waiting for players to finish their current games.':'No remaining fixtures scheduled for this round.'}</p>}</>}
     </div>}
   </section></main>;
 }

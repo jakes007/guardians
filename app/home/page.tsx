@@ -136,7 +136,7 @@ export default function PublicLanding() {
         </button>
         <nav id="public-navigation" aria-label="Main navigation" className={styles.nav} data-open={menuOpen}>
           {destinations.map((label) => (
-            <button key={label} type="button" onClick={label==='Practice'||label==='Contact'?()=>{setMenuOpen(false);void openAuth('/'+label.toLowerCase())}:undefined} aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
+            <button key={label} type="button" disabled={label==='The Club'} onClick={label==='Practice'||label==='Contact'?()=>{setMenuOpen(false);void openAuth('/'+label.toLowerCase())}:undefined} aria-current={label === 'Home' ? 'page' : undefined}>{label}{label==='The Club'&&<small>Coming soon</small>}</button>
           ))}
         </nav>
         {dashboard===null?<button disabled aria-busy="true" aria-label="Checking account" className={styles.login}>
