@@ -2,7 +2,7 @@
 
 
 import { useMemo, useState } from 'react';
-import { ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
+import { LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
 import { createPlayer, deletePlayer, readPlayers, unlinkPlayer, updatePlayer } from '../actions';
 
 import type { PlayerRecord } from '@/lib/players';
@@ -155,6 +155,7 @@ export default function PlayersDirectory({
                     <a href={'tel:'+player.cellphone}><Phone/><span className="numeric-data">{player.cellphone}</span></a>
                     <a href={'mailto:'+player.email}><Mail/><span>{player.email}</span></a>
                   </div>
+                  <a className="preview-player" href={'/admin/players/'+player.id}><LayoutDashboard/>View dashboard</a>
                   <div className="member-controls">
                     <button onClick={()=>openEdit(player)}><Pencil/>Edit</button>
                     {player.linked&&<button onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>Unlink</button>}

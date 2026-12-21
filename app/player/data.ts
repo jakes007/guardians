@@ -1,6 +1,6 @@
 import 'server-only';
 import {FieldPath,type Firestore} from 'firebase-admin/firestore';
-import {requirePlayer,services} from '@/lib/guardians';
+import {requireAdmin,requirePlayer,services} from '@/lib/guardians';
 import {matches,type Plan} from '@/lib/fixtures';
 import type {Sheet} from '@/lib/club-results';
 import {readTotals,type Requests} from '@/lib/match-totals';
@@ -9,11 +9,11 @@ import {clubDay} from '@/lib/ledger';
 async function ledger(db:Firestore,id:string){
   const share=new FieldPath('shares',id);
   const docs=await db.collection('clubLedger').where(share,'!=',null)
-    .select(share,'day','category','created','voidedAt').get();
+    .select(share,'kind','day','category','created','voidedAt').get();
   return docs.docs.flatMap(doc=>{
     const cents=doc.get(share),category=doc.get('category');
     if(doc.get('voidedAt')||!Number.isSafeInteger(cents)||!['Member subs','Wine bill'].includes(category))return [];
-    return [{category:String(category),day:String(doc.get('day')||clubDay(doc.get('created'))),created:Number(doc.get('created')),cents:Number(cents)}];
+    return [{opening:doc.get('kind')==='Opening balance',category:String(category),day:String(doc.get('day')||clubDay(doc.get('created'))),created:Number(doc.get('created')),cents:Number(cents)}];
   }).sort((a,b)=>a.day.localeCompare(b.day)||a.created-b.created);
 }
 
@@ -53,7 +53,19 @@ async function nights(db:Firestore,id:string){
 }
 
 export async function playerData(){
-  const member=await requirePlayer();
+  return personal(await requirePlayer());
+}
+
+export async function previewData(playerId:string){
+  await requireAdmin();
+  if(!/^[a-f0-9-]{36}$/.test(playerId))return null;
+  const db=services().db;
+  const [doc]=await db.getAll(db.collection('players').doc(playerId),{fieldMask:['firstName','surname']});
+  if(!doc.exists)return null;
+  return personal({playerId,name:[doc.get('firstName'),doc.get('surname')].join(' ')});
+}
+
+async function personal(member:{name:string;playerId:string}){
   const db=services().db;
   const [events,entries]=await Promise.all([nights(db,member.playerId),ledger(db,member.playerId)]);
   return {name:member.name,events,entries};

@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     }
     stage = 'member_session_creation';
     const session = await createMemberSession(firebaseIdentity.idToken);
-    const result = NextResponse.redirect(origin + '/home?google=success');
+    const result = NextResponse.redirect(origin + '/player');
     result.cookies.set(memberCookieName, session, {...secureCookie, maxAge: 7200});
     return result;
   } catch (error) {

@@ -39,7 +39,7 @@ test('a maximum counts once, checkout darts and corrected scores carry into the 
   e.history[0].logs={'0-0':{legs:[{starter:0,visits,checkout:2}]}};
   const data=clubResults([e],names);
   const p=data.rankings[0].rows[0];
-  assert.deepEqual(p.stats,{tons:1,big:1,max:1,high:81,darts:11,best:180,total:501});
+  assert.deepEqual(p.stats,{tons:1,big:1,max:1,high:81,darts:11,best:180,total:501,firstPoints:420,firstDarts:9,fastest:11,finishes:1,visits:4,sixties:1});
   assert.equal(data.results[0].rounds[0].games[0].stats[1].darts,9);
   visits[1]=120;
   assert.equal(clubResults([e],names).rankings[0].rows[1].stats.big,0);

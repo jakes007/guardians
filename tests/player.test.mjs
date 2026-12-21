@@ -10,6 +10,17 @@ const db={
   collection(name){
     reads++;
     return {...ref.collection(name),where(field,op,value){
+      if(field==='cents'){
+        assert.deepEqual([name,op,value],['clubLedger','!=',0]);
+        return {select:(...fields)=>{
+          assert(!fields.includes('shares')&&!fields.includes('names'));
+          return {get:async()=>({docs:[
+            doc({category:'Member subs',day:'2026-12-03',created:3,cents:1500,kind:'Payment',note:'private'}),
+            doc({category:'Other',day:'2026-12-02',created:2,cents:-400,note:'Lights'}),
+            doc({category:'Wine bill',cents:0}),doc({cents:700,voidedAt:123})
+          ]})};
+        }};
+      }
       if(name==='clubLedger'){
         assert.equal(field.id,user);assert.equal(op,'!=');assert.equal(value,null);
         return {select:first=>{
@@ -30,18 +41,21 @@ const db={
     return [doc({firstName:'Same',surname:'Name',email:'private'},first.id)];
   }
 };
-globalThis.guardiansTest={db,member:()=>{if(!user)throw Error('denied');return {playerId:user,name:'Same Name',email:'private'}}};
+globalThis.guardiansTest={db,signedIn:()=>!!user,member:()=>{if(!user)throw Error('denied');return {playerId:user,name:'Same Name',email:'private'}}};
 const hooks=registerHooks({resolve(path,ctx,next){
   if(path==='server-only')return next('data:text/javascript,export{}',ctx);
   if(path==='firebase-admin/firestore')return next('data:text/javascript,export class FieldPath{constructor(field,id){this.id=id}}',ctx);
-  if(path==='@/lib/guardians')return next('data:text/javascript,export const services=()=>globalThis.guardiansTest,requirePlayer=globalThis.guardiansTest.member',ctx);
+  if(path==='@/lib/guardians')return next('data:text/javascript,export const currentPlayer=()=>globalThis.guardiansTest.signedIn(),requireAdmin=()=>{throw Error("admin required")},services=()=>globalThis.guardiansTest,requirePlayer=globalThis.guardiansTest.member',ctx);
   if(path.startsWith('@/lib/'))return next(new URL('../'+path.slice(2)+'.ts',import.meta.url).href,ctx);
   return next(['./club-results','./fixtures','./scoring'].includes(path)?path+'.ts':path,ctx);
 }});
-const {playerData}=await import('../app/player/data.ts');
+const {playerData,previewData}=await import('../app/player/data.ts');
+const {clubStatement}=await import('../app/player/club.ts');
 hooks.deregister();
 test('no membership means no finance or event query',async()=>{
   await assert.rejects(playerData(),/denied/);
+  await assert.rejects(previewData(a),/admin required/);
+  await assert.rejects(clubStatement(),/admin required/);
   assert.equal(reads,0);
 });
 test('same-name players receive only their own shares and visit totals even on a cache hit',async()=>{
@@ -55,4 +69,11 @@ test('same-name players receive only their own shares and visit totals even on a
     assert(!JSON.stringify(data).includes(user));
   }
   assert.equal(logs,1);
+});
+
+test('club statement exposes cash flow without personal shares, opening debts or voids',async()=>{
+  user=a;
+  const entries=await clubStatement();
+  assert.deepEqual(entries.map(r=>[r.category,r.cents]),[['Lights',-400],['Member subs | Payment',1500]]);
+  assert(!JSON.stringify(entries).includes('private'));
 });

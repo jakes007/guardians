@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useState,useTransition,useRef} from 'react';
 import {House,Radio,CalendarDays,ChevronRight,ChevronLeft,RefreshCw,Wine,Wallet,ChartNoAxesColumn,Coins,X,Trophy,LayoutDashboard} from 'lucide-react';
+import {clubStatement} from './club';
 import {MemberSignOut} from './sign-out';
 import type {Personal} from './data';
 
@@ -27,6 +28,28 @@ function Metrics({games}:{games:Game[]}){
     <div key={label}><span>{label}</span><b>{i===7?(games.length?Math.round(s.wins*100/games.length)+'%':'—'):
       s.recorded?[s.average?.toFixed(2),s.darts,s.best,s.high||'—',s.tons,s.big,s.max][i]:'—'}</b></div>)}</div>;
 }
+function Analysis({games}:{games:Game[]}){
+  const s=stats(games),visits=games.flatMap(g=>g.stats?[g.stats]:[]);
+  const total=(key:keyof typeof visits[number])=>visits.reduce((n,v)=>n+v[key],0);
+  const count=total('visits'),first=total('firstDarts');
+  const legs=games.reduce((n,g)=>n+g.won,0),lost=games.reduce((n,g)=>n+g.lost,0);
+  const best=visits.reduce((n,v)=>Math.max(n,v.darts?3*v.total/v.darts:0),0);
+  const groups=[...new Set(games.map(g=>g.format))];
+  const bands=[s.max,s.big,s.tons,total('sixties'),count-total('sixties')-s.max-s.big-s.tons];
+  return <div className="columns">
+    <article><h2>Leg breakdown</h2>
+      <div className="metrics">{['Won','Lost','Leg win rate','First 9 avg','Best match avg','Checkouts'].map((label,i)=>
+        <div key={label}><span>{label}</span><b>{[legs,lost,legs+lost?Math.round(100*legs/(legs+lost))+'%':'—',first?(3*total('firstPoints')/first).toFixed(2):'—',s.recorded?best.toFixed(2):'—',s.recorded?total('finishes'):'—'][i]}</b></div>)}</div>
+      {groups.map(format=>{
+        const times=games.filter(g=>g.format===format).map(g=>g.stats?.fastest||0).filter(Boolean);
+        return <div className="row" key={format}>{format} | Fastest winning leg<b>{times.length?Math.min(...times)+' darts':'—'}</b></div>
+      })}
+    </article>
+    <article><h2>Scoring spread</h2>
+      {!count?<p>No recorded visits yet.</p>:bands.map((v,i)=><div className="band" key={i}><span>{['180','140–179','100–139','60–99','0–59'][i]}</span><div><i style={{width:100*v/count+'%'}}/></div><b>{v}</b><small>{(100*v/count).toFixed(1)}%</small></div>)}
+    </article>
+  </div>;
+}
 function Breakdown({game,close}:{game:Game;close:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{ref.current?.showModal()},[]);
@@ -45,45 +68,54 @@ function Form({nights,open}:{nights:Night[];open:(v:number)=>void}){
       </button>).reverse()}</div>:<p>No completed matches yet.</p>}
   </article>;
 }
-function Statement({entries,account,select}:{entries:Personal['entries'];account:string;select:(v:string)=>void}){
+function Statement({entries,account,select,club}:{club:boolean;entries:Personal['entries'];account:string;select:(v:string)=>void}){
   const [month,setMonth]=useState('');
   const periods=['',...new Set(entries.map(r=>r.day.slice(0,7)).reverse())];
   const pos=Math.max(0,periods.indexOf(month)),period=periods[pos];
   const rows=entries.filter(r=>!account||r.category===account);
-  const opening=rows.reduce((n,r)=>n+(period&&r.day.slice(0,7)<period?r.cents:0),0);
-  const items=rows.filter(r=>r.day.startsWith(period));
+  const opening=rows.reduce((n,r)=>n+((r.opening?(!period||r.day.slice(0,7)<=period):period&&r.day.slice(0,7)<period)?r.cents:0),0);
+  const items=rows.filter(r=>!r.opening&&r.day.startsWith(period));
   const charge=items.reduce((n,r)=>n+Math.max(0,r.cents),0);
   const paid=items.reduce((n,r)=>n-Math.min(0,r.cents),0),end=opening+charge-paid;
   let balance=opening;
   return <article className="statement">
-    <div className="pair"><h2>My statement</h2><div className="steps">
+    <div className="pair"><h2>{club?'Club cash flow':'My statement'}</h2><div className="steps">
       <button disabled={pos===periods.length-1} aria-label="Earlier month" onClick={()=>setMonth(periods[pos+1])}><ChevronLeft/></button>
       <button onClick={()=>setMonth(pos?'':periods[1])} disabled={periods.length===1}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):'All dates'}</button>
       <button disabled={!pos} aria-label="Later month" onClick={()=>setMonth(periods[pos-1])}><ChevronRight/></button>
     </div></div>
-    <div className="options">{['',...accounts].map(a=><button key={a} aria-pressed={a===account} onClick={()=>select(a)}>{a||'All'}</button>)}</div>
-    <div className="metrics">{['Opening','Charges','Payments',end<0?'Credit':'Balance'].map((label,i)=><div key={label}><span>{label}</span><b>{money([opening,charge,paid,Math.abs(end)][i])}</b></div>)}</div>
+    {!club&&<div className="options">{['',...accounts].map(a=><button key={a} aria-pressed={a===account} onClick={()=>select(a)}>{a||'All'}</button>)}</div>}
+    <div className="metrics">{['Opening',club?'Money in':'Charges',club?'Money out':'Payments',club?'Closing':end<0?'Credit':'Balance'].map((label,i)=><div key={label}><span>{label}</span><b>{money([opening,charge,paid,club?end:Math.abs(end)][i])}</b></div>)}</div>
     {!items.length&&<p>No transactions for this selection.</p>}
     {items.map((r,i)=>{
       balance+=r.cents;
-      return <div className="row" key={i}><div><small>{date(r.day)}</small><strong>{r.category} | {r.cents<0?'Payment':'Charge'}</strong></div>
-        <div><strong data-result={r.cents<0?'Win':'Charge'}>{r.cents<0?'−':'+'}{money(Math.abs(r.cents))}</strong>
-          <small>{balance<0?'Credit':'Balance'} {money(Math.abs(balance))}</small></div></div>;
+      return <div className="row" key={i}><div><small>{date(r.day)}</small><strong>{r.category}{!club&&(r.cents<0?' | Payment':' | Charge')}</strong></div>
+        <div><strong data-result={(club?r.cents>0:r.cents<0)?'Win':'Charge'}>{r.cents<0?'−':'+'}{money(Math.abs(r.cents))}</strong>
+          <small>{!club&&balance<0?'Credit':'Balance'} {money(club?balance:Math.abs(balance))}</small></div></div>;
     })}
   </article>;
 }
 
-export function Dashboard({data}:{data:Personal}){
+export function Dashboard({data,preview=false}:{data:Personal;preview?:boolean}){
   const {events,entries,name}=data;
   const router=useRouter(),[pending,start]=useTransition();
   const [tab,choose]=useState(0),[night,setNight]=useState(-1),[account,select]=useState(''),[game,inspect]=useState<Game>();
+  const [club,showClub]=useState(false),[cash,setCash]=useState<Personal['entries']>(),[failed,fail]=useState(false);
+  const [loading,load]=useTransition();
+  function openClub(force=false){
+    showClub(true);
+    if((force||!cash)&&!loading)load(async()=>{
+      fail(false);
+      try{setCash(await clubStatement())}catch{fail(true)}
+    });
+  }
   const scroll=useRef<HTMLElement>(null);
   const nights=events.filter(n=>n.games.length),current=nights[night];
   const visible=current?[current]:nights,games=visible.flatMap(n=>n.games),s=stats(games);
   const balances=accounts.map(a=>entries.reduce((n,r)=>n+(r.category===a?r.cents:0),0));
   const next=events.find(e=>e.live);
   function go(to:number,index=-1,category=''){
-    setNight(index);select(category);choose(to);scroll.current?.scrollTo(0,0);
+    showClub(false);setNight(index);select(category);choose(to);scroll.current?.scrollTo(0,0);
   }
   useEffect(()=>{inspect(undefined)},[data]);
   useEffect(()=>{
@@ -92,10 +124,11 @@ export function Dashboard({data}:{data:Personal}){
     return ()=>window.removeEventListener('pageshow',restore);
   },[]);
   return <main className="member" ref={scroll}><div className="shell">
+    {preview&&<div className="preview"><span>Admin preview | {name}</span><Link href="/admin/players"><ChevronLeft/>Players</Link></div>}
     <header><Link href="/home" aria-label="Guardians home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
       <nav>{[LayoutDashboard,ChartNoAxesColumn,Wallet].map((Icon,i)=><button key={i} aria-pressed={tab===i} onClick={()=>go(i)}><Icon/>{['Overview','My game','Statement'][i]}</button>)}</nav>
-      <button aria-label="Refresh dashboard" disabled={pending} onClick={()=>start(()=>router.refresh())}><RefreshCw className={pending?'spin':''}/></button>
-      <Link href="/home" aria-label="Home"><House/></Link><MemberSignOut/>
+      <button aria-label="Refresh dashboard" disabled={pending||loading} onClick={()=>{if(club){setCash(undefined);openClub(true)}else start(()=>router.refresh())}}><RefreshCw className={pending||loading?'spin':''}/></button>
+      <Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut/>}
     </header>
     {tab===0&&<>
       <section className="portrait"><img src="/guardians/guardian-folded.webp" alt=""/>
@@ -109,14 +142,21 @@ export function Dashboard({data}:{data:Personal}){
           {accounts.map((a,i)=><button className="row" key={a} onClick={()=>go(2,-1,a)}>{i?<Wine/>:<Coins/>}{a}<b>{balances[i]<0?'Credit ':''}{money(Math.abs(balances[i]))}</b><ChevronRight/></button>)}
         </article></div>
     </>}
-    {tab===2?<Statement entries={entries} account={account} select={select}/>:<>
+    {tab===2?<><div className="account-tabs">
+      <button aria-pressed={!club} onClick={()=>showClub(false)}>My statement</button>
+      <button aria-pressed={club} onClick={()=>openClub()}>Club statement</button>
+    </div>
+    {club&&!cash?<article>{failed?<button onClick={()=>openClub()}>Couldn’t load club statement | Retry</button>:<p role="status">Loading club statement…</p>}</article>:
+      <Statement key={String(club)} club={club} entries={club?cash!:entries} account={club?'':account} select={select}/>}</>:<>
       <article className="performance"><div className="pair"><h2>{tab?'My game':'Personal stats'}</h2>
       {tab?<div className="steps"><button aria-label="Earlier practice" disabled={night>=nights.length-1} onClick={()=>setNight(night+1)}><ChevronLeft/></button>
         <button disabled={!nights.length} onClick={()=>setNight(current?-1:0)}>{current?date(current.start):'All nights'}</button>
         <button aria-label="Later practice" disabled={!current} onClick={()=>setNight(night-1)}><ChevronRight/></button></div>:
         <button onClick={()=>go(1)}>My game <ChevronRight/></button>}</div>
-      <Metrics games={games}/>
+      {!tab?<Metrics games={games}/>:<div className="game-summary"><b>{s.average?.toFixed(2)??'—'} <small>3 dart avg</small></b><b>{games.length} <small>Matches</small></b><b>{s.darts||'—'} <small>Darts used</small></b></div>}
       {s.recorded<games.length&&<small>Throw stats cover {s.recorded} of {games.length} matches.</small>}</article>
+      {tab===1&&games.length>0&&<Analysis games={games}/>}
+      {tab===1&&games.length>0&&<article><h2>Personal bests</h2><div className="game-summary"><b>{s.best||'—'} <small>Best visit</small></b><b>{s.high||'—'} <small>High close</small></b><b>{Math.round(s.wins*100/games.length)}% <small>Match wins</small></b></div></article>}
       <div className="pair history"><h2>{tab?'Practice nights':'Last practice'}</h2><Link prefetch={false} href="/rankings"><Trophy/>Rankings</Link></div>
       {!visible.length&&<p>No completed matches yet.</p>}
       {visible.slice(0,tab?visible.length:1).map((n,i)=><article key={i}>

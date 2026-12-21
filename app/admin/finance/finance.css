@@ -109,3 +109,5 @@
  & .calendar-pick:focus-within{outline:1px solid var(--orange);border-radius:8px}
 }
 @media(max-width:375px){.guardian-admin .ledger .book-fields{grid-template-columns:1fr}}
+
+@media(max-width:680px){.guardian-admin .ledger .book-title .opening{grid-column:1/-1;justify-content:center}}

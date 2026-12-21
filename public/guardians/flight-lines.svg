@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" fill="none">
+<defs>
+  <filter id="mist" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="95"/></filter>
+  <path id="wire" d="M0 -48V-1000"/>
+</defs>
+<path fill="#090d1c" d="M0 0h1600v1100H0z"/>
+<g filter="url(#mist)">
+<ellipse cx="1150" cy="320" rx="360" ry="250" fill="#274da2" opacity=".46"/>
+<ellipse cx="390" cy="790" rx="370" ry="245" fill="#532c86" opacity=".42"/>
+<ellipse cx="1250" cy="970" rx="220" ry="180" fill="#a44c20" opacity=".18"/>
+</g>
+<g transform="translate(1160 312)" stroke="#799fff" stroke-opacity=".14">
+<circle r="48"/><circle r="108"/><circle r="276"/><circle r="298"/><circle r="441"/><circle r="463"/><circle r="516"/><circle r="712"/><circle r="724"/><use href="#wire" transform="rotate(9)"/><use href="#wire" transform="rotate(27)"/><use href="#wire" transform="rotate(45)"/><use href="#wire" transform="rotate(63)"/><use href="#wire" transform="rotate(81)"/><use href="#wire" transform="rotate(99)"/><use href="#wire" transform="rotate(117)"/><use href="#wire" transform="rotate(135)"/><use href="#wire" transform="rotate(153)"/><use href="#wire" transform="rotate(171)"/><use href="#wire" transform="rotate(189)"/><use href="#wire" transform="rotate(207)"/><use href="#wire" transform="rotate(225)"/><use href="#wire" transform="rotate(243)"/><use href="#wire" transform="rotate(261)"/><use href="#wire" transform="rotate(279)"/><use href="#wire" transform="rotate(297)"/><use href="#wire" transform="rotate(315)"/><use href="#wire" transform="rotate(333)"/><use href="#wire" transform="rotate(351)"/>
+<circle r="505" stroke-dasharray="2 14" stroke-width="10"/>
+</g></svg>

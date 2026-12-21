@@ -125,3 +125,7 @@
 @media(max-width:375px){
  .guardian-admin .directory .roster-filters button,.guardian-admin .directory .member-controls button{font-size:12px;padding:6px;gap:4px}
 }
+
+.guardian-admin .directory .preview-player{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;color:#cbdcff;background:#192c54;border:1px solid #4365ad;border-radius:10px;font-weight:650;transition:background .2s,transform .18s}
+.guardian-admin .directory .preview-player:hover{background:#244483}
+.guardian-admin .directory .preview-player:active{transform:scale(.97)}

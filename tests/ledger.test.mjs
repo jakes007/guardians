@@ -39,3 +39,20 @@ test('statement carries opening amounts and separates payments, credits and cate
  assert.deepEqual(r.items.map(i=>i.balance),[500,-100]);
  assert.equal(statement(rows,'a','','2026-12').closing,300);
 });
+
+test('opening debt and credit carry forward once without moving bank funds',()=>{
+  const [id]=players;
+  const start={...draft,players:[id],kind:'Opening balance',credit:false};
+  assert.equal(allocation({...start,players}),null);
+  assert.equal(allocation({...start,category:'Other'}),null);
+  const row={...start,...allocation(start)};
+  assert.equal(row.cents,0);
+  assert.equal(allocation({...start,credit:true}).shares[id],-10000);
+  const payment={...start,kind:'Payment',amount:'30.00',day:'2026-12-10'};
+  const rows=[{...payment,...allocation(payment)},row];
+  assert.equal(balances(rows,{[id]:'Member'})[0].due,7000);
+  const report=statement(rows,id,'','');
+  assert.deepEqual([report.opening,report.charges,report.payments,report.closing],[10000,0,3000,7000]);
+  assert.equal(statement(rows,id,'','2026-11').opening,0);
+  assert.equal(statement(rows,id,'','2027-01').opening,7000);
+});

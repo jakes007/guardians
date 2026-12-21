@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
+import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
 import {accounts,statement,allocation,balances,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,deleteEntry} from './actions';
 
@@ -27,7 +27,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   function open(kind:Operation){
     fail('');say('');
     setDateText(clubDay(Date.now()).split('-').reverse().join('/'));
-    change({id:crypto.randomUUID(),kind,category:bank&&kind==='Payment'?'Member subs':accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false});
+    change({id:crypto.randomUUID(),credit:false,kind,category:bank&&kind==='Payment'?'Member subs':accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false});
   }
   useEffect(()=>{
     if(location.search&&(action==='payment'||action==='expense')){
@@ -50,9 +50,14 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const list=rows.filter(r=>matches([r.note,r.category,r.kind,...Object.values(r.names)].join(' ')));
   const filtered=members.filter(p=>matches(p.name));
   const split=draft&&allocation({...draft,note:'preview'});
-  const needsPlayer=draft&&(draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment'&&draft.category!=='Other');
+  const opening=draft?.kind==='Opening balance';
+  const single=opening||draft?.kind==='Payment';
+  const needsPlayer=draft&&(opening||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment'&&draft.category!=='Other');
   async function save(){
     if(busy)return;
+    if(opening&&data.rows.some(r=>r.category===draft.category&&r.kind==='Opening balance'&&Object.hasOwn(r.shares,draft.players[0]))){
+      fail('This player already has an opening balance. Delete the existing entry before replacing it.');return;
+    }
     if(draft&&!allocation(draft)){fail(draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
     wait(true);fail('');say('');
     try{
@@ -70,6 +75,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const create=bank?'Expense':wine?'Wine split':'Subscription';
   return <div className="ledger">
     <div className="book-title"><h1>{titles[index]}</h1><div>
+      {!bank&&<button className="opening" onClick={()=>open('Opening balance')}><Wallet/>Opening balance</button>}
       <button onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
       <button className="orange" onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
     </div></div>
@@ -86,23 +92,23 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       <div key={label}><span>{label}</span><strong>{money((bank?[incoming,spent,incoming-spent]:[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i])}</strong></div>)}</div>
     <div className={bank?'books bank':'books'}>
       {!bank&&<article className="glass"><h2>Member balances</h2>
-        {!filtered.length?<p>No members found</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
+        {!filtered.length?<p>No members found</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
           <tbody>{filtered.map(p=><tr key={p.id}><th><button onClick={()=>showStatement(p.id)}>{p.name}</button></th>
-            <td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
+            <td>{money(p.opening)}</td><td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
       </article>}
       <article className="glass"><h2>{bank?'Transactions':'Activity'}</h2>
         {!list.length&&<p>No entries found</p>}
         {list.map(r=><button key={r.id} className="book-row" onClick={()=>inspect(r)}>
           {r.cents<0?<ArrowUpRight/>:r.cents>0?<ArrowDownLeft/>:wine?<Wine/>:<Coins/>}
           <span>{r.note}<small>{date(r.day)} | {bank?r.category:r.kind}{Object.keys(r.names).length===1?' | '+Object.values(r.names)[0]:''}</small></span>
-          <b className={r.cents>0?'paid':''}>{r.voided?'Voided':money(amount(r))}</b><ChevronRight/></button>)}
+          <b className={r.cents>0?'paid':''}>{r.voided?'Voided':amount(r)<0?'Credit '+money(-amount(r)):money(amount(r))}</b><ChevronRight/></button>)}
       </article>
     </div>
     <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
       <div className="line"><h2>{member?'Player statement':draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
       {draft&&<form onSubmit={e=>{e.preventDefault();void save()}}>
         {bank&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
-        {draft.category==='Other'&&<label>Description<input placeholder="Reference or description" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})}/></label>}
+        {draft.category==='Other'&&<label>Description (visible to members)<input placeholder="Reference or description" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})}/></label>}
         <div className="book-fields"><div className="day-field"><label>Date<input inputMode="numeric" placeholder="DD/MM/YYYY" value={dateText} onChange={e=>{
           const digits=e.target.value.replace(/\D/g,'').slice(0,8);
           setDateText([digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/'));
@@ -113,23 +119,24 @@ export default function Ledger({section,action,initial}:{section:string;action?:
           setDateText(e.target.value.split('-').reverse().join('/'));patch({day:e.target.value});
         }}/></label></div>
         <label>{draft.kind==='Subscription'?'Per member':'Amount'} (R)<input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={e=>patch({amount:e.target.value.replace(',','.')})}/></label></div>
+        {opening&&<div className="book-options">{['Amount owed','Credit'].map((label,i)=><button key={label} type="button" aria-pressed={draft.credit===!!i} onClick={()=>patch({credit:!!i})}>{label}</button>)}</div>}
         {needsPlayer&&<>
-          <div className="line"><strong>{draft.kind==='Payment'?'Paid by':draft.kind==='Wine split'?'Drinking members':'Members'}</strong>
-          {draft.kind!=='Payment'&&<button type="button" onClick={()=>patch({players:draft.players.length===people.length?[]:people})}>{draft.players.length===people.length?'Clear':'Select all'}</button>}</div>
+          <div className="line"><strong>{opening?'Player':draft.kind==='Payment'?'Paid by':draft.kind==='Wine split'?'Drinking members':'Members'}</strong>
+          {!single&&<button type="button" onClick={()=>patch({players:draft.players.length===people.length?[]:people})}>{draft.players.length===people.length?'Clear':'Select all'}</button>}</div>
           <div className="book-people">{!people.length&&<Link href="/admin/players">Register players</Link>}{people.map(id=>{
             const checked=draft.players.includes(id);
-            return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:draft.kind==='Payment'?[id]:checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
+            return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:single?[id]:checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
               <Check aria-hidden="true"/><span>{data.names[id]}</span>{checked&&split&&<b>{money(Math.abs(split.shares[id]))}</b>}</button>;
           })}</div></>}
         {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
-        <button disabled={busy} className="orange">{busy?'Saving…':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
+        <button disabled={busy} className="orange">{busy?'Saving…':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
       </form>}
       {report&&<>
         <h3>{data.names[member]||detail?.names[member]||data.rows.find(r=>r.names[member])?.names[member]}</h3>
         <div className="book-options">{['',...accounts.slice(0,2)].map(a=><button key={a} aria-pressed={account===a} onClick={()=>select(a)}>{a||'All'}</button>)}</div>
         <div className="line"><span>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</span><span>Opening {money(report.opening)}</span></div>
         <div className="book-summary">{['Charges','Payments',report.closing<0?'Credit':'Due'].map((label,i)=><div key={label}><span>{label}</span><strong>{money([report.charges,report.payments,Math.abs(report.closing)][i])}</strong></div>)}</div>
-        {!report.items.length&&<p>No entries for this period.</p>}
+        {!report.items.length&&!report.opening&&<p>No entries for this period.</p>}
         {report.items.map(({entry:r,value,balance})=><div className="statement-line" key={r.id}>
           <div><small>{date(r.day)}</small><strong>{r.category} | {value<0?'Payment':'Charge'}</strong>
           {r.kind==='Wine split'&&<small>{money(amount(r))} shared by {Object.keys(r.shares).length} members</small>}

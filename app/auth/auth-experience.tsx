@@ -115,7 +115,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
                   return;
                 }
                 if (result === 'player') {
-                  window.location.replace('/home?google=success');
+                  window.location.replace('/player');
                   return;
                 }
                 setError("Sign-in failed. Check your details or try again later.");

@@ -1,8 +1,8 @@
 import {matches,standings,type Plan,type Names,type Results,type Round,type Match} from './fixtures';
 import {fromVisits,replayVisits,type Command,type Leg} from './scoring';
 export type Log={legs?:Leg[];actions?:Record<string,Command&{at:number;version:number}>};
-export type Throws={tons:number;big:number;max:number;darts:number;high:number;best:number;total:number};
-const empty=():Throws=>({tons:0,big:0,max:0,darts:0,high:0,best:0,total:0});
+export type Throws={tons:number;big:number;max:number;darts:number;high:number;best:number;total:number;firstPoints:number;firstDarts:number;fastest:number;finishes:number;visits:number;sixties:number};
+const empty=():Throws=>({tons:0,big:0,max:0,darts:0,high:0,best:0,total:0,firstPoints:0,firstDarts:0,fastest:0,finishes:0,visits:0,sixties:0});
 export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[string]){
   if(!log)return null;
   try{
@@ -12,9 +12,18 @@ export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[strin
     const entries=[empty(),empty()];
     for(const leg of legs)leg.visits.forEach((v,i)=>{
       const p=entries[(leg.starter+i)%2];
+      const finish=leg.checkout&&i===leg.visits.length-1;
+      p.visits++;
+      if(i<6){p.firstPoints+=v;p.firstDarts+=finish?leg.checkout:3}
+      if(finish){
+        const darts=Math.floor(i/2)*3+leg.checkout;
+        p.fastest=p.fastest?Math.min(p.fastest,darts):darts;
+        p.finishes++;
+      }
       if(v===180)p.max++;
       else if(v>=140)p.big++;
       else if(v>=100)p.tons++;
+      else if(v>=60)p.sixties++;
       p.best=Math.max(v,p.best);
       if(leg.checkout&&i===leg.visits.length-1)p.high=Math.max(v,p.high);
     });
@@ -75,6 +84,9 @@ export function clubResults(events:EventData[],names:Names){
             const visit=details.get(m.key)?.[id===m.a?0:1];
             if(visit){
               p.recorded++;
+              p.stats.firstPoints+=visit.firstPoints;p.stats.firstDarts+=visit.firstDarts;
+              p.stats.visits+=visit.visits;p.stats.sixties+=visit.sixties;p.stats.finishes+=visit.finishes;
+              if(visit.fastest&&(!p.stats.fastest||visit.fastest<p.stats.fastest))p.stats.fastest=visit.fastest;
               p.stats.darts+=visit.darts;p.stats.total+=visit.total;
               p.stats.tons+=visit.tons;p.stats.big+=visit.big;p.stats.max+=visit.max;
               p.stats.high=Math.max(p.stats.high,visit.high);p.stats.best=Math.max(p.stats.best,visit.best);
