@@ -52,7 +52,7 @@
   & .boards-choice button>span:first-child{display:grid;place-items:center;width:26px;aspect-ratio:1;border:1px solid #779eff;border-radius:6px}
   & .setup .orange,& .tools .register{font-size:clamp(20px,1.9vw,32px);min-height:54px;justify-content:center}
   & .setup p{font:500 14px var(--font-body);text-transform:none}
-  & .tools>a,& .tools>button{display:flex;align-items:center;gap:14px;position:relative;isolation:isolate;overflow:hidden;border:0;border-top:1px solid var(--edge);background:transparent;border-radius:0;flex:1;min-height:54px;text-align:left;justify-content:flex-start;transition:background-color .2s,transform .16s}
+  & .tools>a,& .tools>button{display:flex;align-items:center;gap:14px;position:relative;isolation:isolate;overflow:hidden;border:0;border-top:1px solid var(--edge);background:transparent;border-radius:0;flex:1;min-height:54px;text-align:left;justify-content:flex-start;transition:background-color .32s,filter .3s,transform .16s}
   & .tools .register{border-radius:10px;background:var(--blue);flex:none}
   & .tools .pair button{font-size:clamp(14px,1.22vw,22px);gap:5px;padding:8px 3px}
   & .tools svg{width:24px;height:24px}
@@ -65,7 +65,7 @@
   & .new-link{color:#090A10;background:var(--orange)}
   & a:active{transform:scale(.98);box-shadow:inset 0 3px 10px #0007}
   @media(hover:hover){
-    & aside nav :is(a,button):hover:not(.selected),& .tools>:is(a,button):hover:not(.register){background-color:#25489840}
+    & aside nav :is(a,button):hover:not(.selected),& .tools>:is(a,button):hover:not(.register){background-color:#698fff19}
     & .tools>:is(a,button):hover>svg:last-child:not(:only-child){transform:translateX(3px)}
     & :is(.orange,.register):hover{filter:brightness(1.08)}
     & button:disabled{cursor:default}
@@ -128,7 +128,7 @@
 
 .guardian-admin.command .setup input::placeholder{color:#8991aa;opacity:.7;font-weight:450}
 .guardian-admin.command .home-link{display:grid;place-items:center;color:var(--orange);border:1px solid var(--edge);width:44px;height:44px;flex:none;border-radius:50%;transition:background .2s,transform .15s}
-.guardian-admin.command .home-link:hover{background:#283158}
+.guardian-admin.command .home-link:hover{background:#789aff1c}
 .guardian-admin.command .home-link:active{transform:scale(.94)}
 .guardian-admin.command dialog.dock-menu,.guardian-admin.command dialog.panel-dialog{margin:auto;inset:0;border:1px solid #536182;background:#101427f7;box-shadow:0 18px 80px #0009;border-radius:20px;max-height:85dvh;overflow:auto;overscroll-behavior:contain}
 .guardian-admin.command dialog.dock-menu>div{padding:18px;gap:10px}

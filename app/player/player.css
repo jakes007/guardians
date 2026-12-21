@@ -68,7 +68,22 @@
  & .spin{animation:member-turn 1s linear infinite}
 }
 @keyframes member-turn{to{transform:rotate(360deg)}}
-@media(hover:hover){.member :is(button:enabled,a):hover{background-color:#274886;color:white}}
+@media(hover:hover) and (pointer:fine){
+ .member{
+  & :is(button,a){transition:color .28s,background-color .32s,border-color .32s,box-shadow .32s,transform .18s}
+  & :is(svg,.chart i,header img,.row b){transition:color .28s,filter .32s,transform .28s ease-out,box-shadow .32s}
+  & header img:hover,& .chart button:hover i{filter:brightness(1.17)}
+  & .chart button:hover i{box-shadow:0 0 16px #769bff40}
+  & :is(header,nav,.options,.steps) button:enabled:not([aria-pressed=true]):hover,
+  & .account-tabs button[aria-pressed=false]:hover{background-color:#789aff1c;color:white}
+  & :is(.pair,.preview) :is(button:enabled,a):hover,& button.row:hover b{color:#ffac69}
+  & :is(button.row,.pair button):hover svg:last-child:not(:only-child){transform:translateX(2px)}
+  & button.row:hover>svg:first-child,& a:hover svg{filter:drop-shadow(0 0 6px #a9bcff66)}
+  & .actions a:hover,& .upcoming:hover{border-color:#829de080;box-shadow:0 0 18px #668cff20}
+  & .actions a:first-child:hover{background-color:#ff903f;border-color:transparent;box-shadow:0 0 18px #ff7a1a38}
+ }
+}
+@media(prefers-reduced-motion:reduce){.member :is(button,a,svg,.chart i,header img,.row b){transition:none!important}}
 @media(max-width:990px){
  .member{
   & .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}

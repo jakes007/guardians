@@ -28,7 +28,12 @@
  & .book-row svg:first-child{color:#81a5ff}
  & .book-row svg:last-child{color:var(--orange)}
  & .book-row small{display:block;font-weight:450;margin-top:5px;color:var(--soft)}
- & .book-row:hover{background:#2f6bff15}
+ @media(hover:hover) and (pointer:fine){
+  & .book-row b,& .book-row svg:last-child,& nav a{transition:color .28s,transform .28s}
+  & .book-row:hover{border-color:var(--line)}
+  & .book-row:hover b:not(.paid){color:#ffac69}
+  & .book-row:hover svg:last-child{transform:translateX(2px)}
+ }
  & dialog{width:min(500px,94vw);margin:auto;overflow:auto}
  & dialog label{gap:6px;min-width:0}
  & dialog input{min-width:0}

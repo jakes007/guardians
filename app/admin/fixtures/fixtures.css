@@ -107,7 +107,7 @@
   & .matrix .fixture button:enabled:active{transform:scale(.95)}
   @media(hover:hover){
 
-    & .matrix .fixture button:enabled:hover,& .bracket button:enabled:hover{box-shadow:inset 0 0 0 2px #80adff}
+    & .matrix .fixture button:enabled:hover,& .bracket button:enabled:hover{box-shadow:inset 0 0 15px #80adff42}
     & summary:hover{color:white}
     & .tick:enabled:hover i{border-color:white}
     & .group-entry .player-replace-trigger:hover{background:#233b6944;border-color:#5f80c0}
