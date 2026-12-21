@@ -20,19 +20,21 @@ const shortcutPaths = {
 
 export default function PublicLanding() {
   const router = useRouter();
-  const [dashboard,setDashboard]=useState('');
+  const [dashboard,setDashboard]=useState<string|null>(null);
   useEffect(()=>{
+    let pending=false,active=true;
     const check=async()=>{
-      if(document.hidden)return;
+      if(document.hidden||pending)return;
+      pending=true;
       try{
-        const {role}=await (await fetch('/api/session',{cache:'no-store'})).json();
-        setDashboard(role==='admin'?'/admin':role==='player'?'/player':'');
-      }catch{setDashboard('')}
+        const {role}=await (await fetch('/api/session',{cache:'no-store',signal:AbortSignal.timeout(10000)})).json();
+        if(active)setDashboard(role==='admin'?'/admin':role==='player'?'/player':'');
+      }catch{if(active)setDashboard('')}finally{pending=false}
     };
     void check();
     document.addEventListener('visibilitychange',check);
     window.addEventListener('pageshow',check);
-    return ()=>{document.removeEventListener('visibilitychange',check);window.removeEventListener('pageshow',check)};
+    return ()=>{active=false;document.removeEventListener('visibilitychange',check);window.removeEventListener('pageshow',check)};
   },[]);
   const art=useRef<HTMLDivElement>(null);
   const [flanks,reveal]=useState(false);
@@ -119,21 +121,25 @@ export default function PublicLanding() {
             <button key={label} type="button" onClick={label==='Practice'?()=>{setMenuOpen(false);void openAuth('/practice')}:undefined} aria-current={label === 'Home' ? 'page' : undefined}>{label}</button>
           ))}
         </nav>
-        <Link href={dashboard||signInPath} prefetch={false} className={styles.login} onNavigate={(event) => {
+        {dashboard===null?<button disabled aria-busy="true" aria-label="Checking account" className={styles.login}>
+          <span className={styles.skeletonIcon}/><span className={styles.skeletonText}/>
+        </button>:<Link href={dashboard||signInPath} prefetch={false} className={styles.login} onNavigate={(event) => {
           event.preventDefault();
           void openAuth(dashboard||signInPath);
         }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></svg>{dashboard?'Dashboard':'Sign in'}
-        </Link>
+        </Link>}
       </header>
 
       <section className={styles.hero}>
         <h1>Guardians <span>Dart Club</span></h1>
         <div className={styles.actions}>
-          <Link href={dashboard||signUpPath} prefetch={!dashboard} className={styles.create} onNavigate={(event) => {
+          {dashboard===null?<button disabled aria-busy="true" aria-label="Checking account" className={styles.create}>
+            <span className={styles.skeletonText}/><span className={styles.skeletonIcon}/>
+          </button>:<Link href={dashboard||signUpPath} prefetch={!dashboard} className={styles.create} onNavigate={(event) => {
             event.preventDefault();
             void openAuth(dashboard||signUpPath);
-          }}>{dashboard?'Dashboard':'Create account'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>
+          }}>{dashboard?'Dashboard':'Create account'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>}
           <Link href="/watch" className={styles.watch} onNavigate={(event)=>{
             event.preventDefault();
             void openAuth('/watch');
