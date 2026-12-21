@@ -95,7 +95,11 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   function correct(i:number){edit(i);input('');warn('')}
   function cell(p:number,start:number){
     const i=start+(game.starter===p?0:1),row=rows[i];
-    if(!row)return <><span/><span/></>;
+    if(!row){
+      const waiting=!result&&i===rows.length
+        ?<span role="status" aria-label={'Waiting for '+players[p]}><i className="throw-wait"/></span>:<span/>;
+      return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
+    }
     const button=<button disabled={busy} onClick={()=>correct(i)}
       aria-label={'Edit '+players[p]+' visit '+(start/2+1)}
       className={editing===i?'selected':row.value===180?'max':row.value>=100?'ton':''}>
@@ -103,7 +107,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
-  return <main className="club-scorer">
+  return <main className="club-scorer" data-recording={pending==='visit'}>
     <header>
       <img className="logo" alt="Guardians" src="/brand/guardians-dart-club.webp"/>
       <div className="meta"><strong>Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
@@ -127,16 +131,17 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>
       {!rows.length&&<button className="empty" disabled={busy} onClick={()=>execute({type:'switch'})}>{pending==='switch'?'Changing starter…':players[game.starter]+' throws first | Change'}</button>}
       {rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{cell(0,i)}<span>{Math.max(row.count,rows[i+1]?.count||0)}</span>{cell(1,i)}</div>)}
+      {!result&&rows.length%2===0&&<div className="row visit">{cell(0,rows.length)}<span/>{cell(1,rows.length)}</div>}
     </section>
     <div className={'entry'+(editing!==null?' editing':'')}>
       <div className="left"><span>{editing!==null?'Edit ':''}{players[player].split(' ')[0]}{editing===null?'’s visit':''}</span>
-        <div className="total">{digits||rows[index]?.value||'–'}</div></div>
+        <div className="total">{digits||(rows[index]?.value??'')}</div></div>
       <div className="hint">{editing!==null?<button id="cancel" onClick={clear}>Cancel</button>:
         hint?<>Checkout <b>{hint.join(' › ')}</b></>:round.doubleIn&&remaining===round.game?'Double in':''}</div>
     </div>
     <section className="pad">{['1','2','3','4','5','6','7','8','9','Backspace','0','Enter'].map(k=>
       <button key={k} disabled={busy} className={'key'+(k==='Enter'?' enter':'')} aria-label={k} onClick={()=>key(k)}>
-        {k==='Backspace'?<Delete/>:k==='Enter'?<>{pending==='visit'?'Saving…':'Enter'}<CornerDownLeft/></>:k}
+        {k==='Backspace'?<Delete/>:k==='Enter'?<>Enter<CornerDownLeft/></>:k}
       </button>)}</section>
     <div className="foot">
       <button disabled={busy||!rows.length} onClick={()=>editing===null?execute({type:'undo'}):clear()}><Undo2/>{pending==='undo'?'Undoing…':'Undo'}</button><i/>

@@ -1,4 +1,4 @@
-.club-records{height:100dvh;overflow:auto;background:#090a10 url('/grounds/results.svg') center/cover fixed;scrollbar-width:thin;scrollbar-color:#41517b #090a10;font-variant-numeric:tabular-nums;
+.club-records{height:100dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#41517b #090a10;font-variant-numeric:tabular-nums;
  &>div{width:min(1120px,92%);margin:auto;padding-bottom:80px}
  & header,& nav,& .record-filters,& .record-filters>div,& label,& summary,& h3{display:flex;align-items:center;gap:14px}
  & header{justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0}
@@ -127,5 +127,3 @@
  }
 }
 .club-records .record-filters:not(:has(>div)){grid-template-columns:minmax(0,1fr) 44px}
-
-.club-records[data-view=rankings]{background-image:url(/grounds/rankings.svg)}

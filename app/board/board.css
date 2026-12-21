@@ -64,9 +64,9 @@
 .guardian-admin.fx.board-page .matrix tbody tr,.guardian-admin.fx.board-page .matrix .fixture button{height:clamp(68px,8.4vh,104px)}
 }
 
-.board-lobby.schedule{background-image:url(/grounds/schedule.svg);align-items:start;grid-template-columns:minmax(0,1fr)}
+.board-lobby.schedule{align-items:start;grid-template-columns:minmax(0,1fr)}
 .board-lobby.contact{background-image:url(/grounds/contact.svg);grid-template-columns:minmax(0,1fr)}
-.schedule>section{width:min(100%,920px);margin:0 auto;background:#090d1bee}
+.schedule>section{width:min(100%,920px);margin:0 auto;background:#0e0a1bbd}
 .contact .event-card div{margin-right:auto;gap:5px}
 .contact .event-card{transition:background .25s,border-color .25s}
 .contact .event-card:hover{background:#162443}

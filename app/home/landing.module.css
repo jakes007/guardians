@@ -348,9 +348,11 @@
 
 .leftKnight img{filter:drop-shadow(-8px 2px 16px #b351e44d)}
 .rightKnight img{filter:drop-shadow(8px 2px 16px #b351e44d)}
-.page .watch[data-live=true]{color:#ff994f;font-weight:750}
-.watch[data-live=true] svg{background:#ff7a1a19;border-radius:50%}
-@media(prefers-reduced-motion:no-preference){
- .watch[data-live=true] svg{animation:onAir 2.4s ease-in-out infinite}
- @keyframes onAir{50%{box-shadow:0 0 0 5px #ff7a1a16,0 0 17px #ff7a1a65}}
+.page .watch[data-live]{color:#fff;border-radius:999px;padding:0 .85em;gap:.5em}
+.page .watch[data-live=true]{background:#ce1633;box-shadow:0 4px 18px #ce16332b;font-weight:700}
+.watch[data-live=true] svg{width:1.35em;height:1.35em;stroke-width:1.9}
+@media(hover:hover){.page .watch[data-live=true]:hover{background:#e21c3b;box-shadow:0 5px 22px #ce16334d}}
+@media(max-width:380px){
+ .actions{gap:2vw}
+ .page .watch[data-live]{padding:0 .65em}
 }

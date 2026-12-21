@@ -894,3 +894,18 @@ button[aria-busy=true]{cursor:progress}
 .exit-fallback p{max-width:310px;line-height:1.5;color:#bfc9df}
 main:has(.exit-fallback)>:not(.exit-fallback){display:none}
 main .exit-fallback button{background:var(--orange);color:#090a10;padding:14px 22px;font-weight:750;border-radius:12px}
+
+/* Shared public fixture and records backdrop */
+main:is(.club-records,.board-lobby.schedule){
+  background:#14091f url('/auth/auth-smoke-overlay.webp') center/cover no-repeat;
+  background-blend-mode:screen;
+  isolation:isolate;
+  position:relative;
+}
+main:is(.club-records,.board-lobby.schedule)::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:#280c49 url('/auth/auth-smoke-overlay.webp') center/cover no-repeat;
+  background-blend-mode:luminosity;
+  transform:scaleX(-1);
+  opacity:.38;mix-blend-mode:screen;
+}

@@ -169,7 +169,11 @@ function Follow({board:b,status,close,direction,switchBoard}:{
       <button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button>
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
       <strong role="status"><Radio/>{status}</strong>
-      <div className="air-actions"><button className="scores-only" aria-label="Stats" onClick={()=>stats.current?.showModal()}><ChartNoAxesColumn/><span>Stats</span></button>
+      <div className="air-actions"><button className="scores-only" aria-label="Stats" onClick={()=>{
+        const dialog=stats.current!;
+        dialog.showModal();
+        dialog.scrollTop=0;
+      }}><ChartNoAxesColumn/><span>Stats</span></button>
       <button className="scores-only" aria-label="Scores only" onClick={expand}><Maximize/><span>Scores only</span></button></div>
     </header>
     <section className="players">
@@ -195,7 +199,11 @@ function Follow({board:b,status,close,direction,switchBoard}:{
       {status==='Live'&&d.rows.length%2===0&&<div className="row visit">{visit(d.rows.length,0)}<span/>{visit(d.rows.length,1)}</div>}
 
     </section>
-    <dialog ref={stats} aria-label="Leg stats">
+    <dialog ref={stats} tabIndex={-1} aria-label="Leg stats" onClick={e=>{
+      if(e.target!==e.currentTarget)return;
+      const box=e.currentTarget.getBoundingClientRect();
+      if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)e.currentTarget.close();
+    }}>
       <h2>Leg stats</h2>
       <div className="leg-stats">
         <div><strong>{b.players[0]}</strong><span/><strong>{b.players[1]}</strong></div>

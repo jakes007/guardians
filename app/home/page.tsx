@@ -23,15 +23,18 @@ export default function PublicLanding() {
   const [onAir,setOnAir]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
+    let pending=false;
     async function poll(){
-      if(document.hidden)return;
+      if(document.hidden||pending)return;
+      pending=true;
       try{
-        const res=await fetch('/api/events?live=1',{signal:controller.signal});
-        if(res.ok)setOnAir(await res.json());
-      }catch{}
+        const res=await fetch('/api/events?live=1',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
+        setOnAir(res.ok&&await res.json()===true);
+      }catch{if(!controller.signal.aborted)setOnAir(false)}
+      finally{pending=false}
     }
     void poll();
-    const timer=setInterval(poll,30000);
+    const timer=setInterval(poll,12000);
     document.addEventListener('visibilitychange',poll);
     return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',poll)};
   },[]);

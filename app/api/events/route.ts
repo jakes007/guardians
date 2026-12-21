@@ -1,3 +1,4 @@
+import {hasConnectedBoard} from '@/lib/live-boards';
 import {services} from '@/lib/guardians';
 import {clubDay} from '@/lib/ledger';
 
@@ -5,10 +6,7 @@ export async function GET(request:Request){
   const live=new URL(request.url).searchParams.has('live');
   const events=services().db.collection('events');
   const headers={'Cache-Control':'no-store','Vercel-CDN-Cache-Control':'public, s-maxage=15'};
-  if(live){
-    const docs=await events.where('status','==','Live').select().limit(1).get();
-    return Response.json(!docs.empty,{headers});
-  }
+  if(live)return Response.json(await hasConnectedBoard(),{headers:{...headers,'Vercel-CDN-Cache-Control':'public, s-maxage=5'}});
   const docs=await events.where('status','in',['Live','Draft']).select('name','start','status','format','published').get();
   const today=clubDay(Date.now());
   const rows=docs.docs.flatMap(d=>{

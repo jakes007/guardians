@@ -3,6 +3,21 @@ import {services} from '@/lib/guardians';
 import {matches,type Names,type Plan} from './fixtures';
 import {newGame,routes,tally,type Game} from './scoring';
 
+function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
+  return !!station&&!!salt&&station.get('seen')>now-45000&&station.get('expires')>now&&station.get('salt')===salt;
+}
+
+// Landing page needs only a presence flag, never the round or its players.
+export async function hasConnectedBoard(){
+  const docs=await services().db.collection('events').where('status','==','Live')
+    .select('boards','secret.salt').get();
+  for(const doc of docs.docs){
+    const stations=await doc.ref.collection('stations').select('seen','expires','salt').get();
+    if(stations.docs.some(s=>doc.get('boards')?.includes(Number(s.id))&&connected(s,doc.get('secret.salt'),Date.now())))return true;
+  }
+  return false;
+}
+
 // Share simultaneous reads, never retain station credentials or game commands.
 let loading:Promise<Awaited<ReturnType<typeof readFeed>>>|undefined;
 export function boardFeed(){
@@ -45,7 +60,7 @@ async function readFeed(){
     const upcoming=queued.map(m=>({label:m.label,number:m.number,players:[names[m.a],names[m.b]]}));
     const boards=plan.boards.map(board=>{
       const station=stations.docs.find(d=>d.id===String(board));
-      const online=!!station&&station.get('seen')>Date.now()-45000&&station.get('expires')>Date.now()&&station.get('salt')===doc.get('secret')?.salt;
+      const online=connected(station,doc.get('secret')?.salt,Date.now());
       const match=active.find(m=>claims[m.key].board===board);
       const game=match&&(claims[match.key].game||newGame());
       const score=match&&game?tally(game,r,match):null;
