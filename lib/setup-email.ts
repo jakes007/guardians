@@ -1,15 +1,15 @@
 import 'server-only';
 
 export function setupMailReady(){
-  return Boolean(process.env.GUARDIANS_BREVO_KEY && process.env.GUARDIANS_CODE_FROM);
+  return Boolean(process.env.GUARDIANS_BREVO_KEY?.trim() && process.env.GUARDIANS_CODE_FROM?.trim());
 }
 
 export async function sendSetupEmail(email:string,code:string){
-  const apiKey=process.env.GUARDIANS_BREVO_KEY;
-  const sender=process.env.GUARDIANS_CODE_FROM;
+  const apiKey=process.env.GUARDIANS_BREVO_KEY?.trim();
+  const sender=process.env.GUARDIANS_CODE_FROM?.trim();
   if(!apiKey||!sender||!/^\d{6}$/.test(code))throw Error('Email delivery unavailable');
   const response=await fetch('https://api.brevo.com/v3/smtp/email',{
-    method:'POST',cache:'no-store',signal:AbortSignal.timeout(10000),
+    method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000),
     headers:{'api-key':apiKey,'Content-Type':'application/json',Accept:'application/json'},
     body:JSON.stringify({
       sender:{name:'Guardians Dart Club',email:sender},to:[{email}],
