@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createMemberAccount, login, requestPasswordReset } from '../admin/actions';
 import {CircleAlert, MailCheck, X, Eye, EyeOff} from 'lucide-react';
+import {CodeSetup} from './code-setup';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -14,10 +15,11 @@ function SocialIcon({ provider }: { provider: 'apple' | 'google' | 'facebook' })
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M13.5 22v-8.2h2.75l.4-3.2H13.5V8.55c0-.93.26-1.55 1.59-1.55h1.69V4.14c-.29-.04-1.29-.14-2.46-.14-2.43 0-4.09 1.48-4.09 4.2v2.4H7.5v3.2h2.73V22h3.27Z"/></svg>;
 }
 
-export function AuthExperience({ initialMode, initialError, initialNotice, googleEmail }: { googleEmail?: string; initialMode: Mode; initialError?: string; initialNotice?: string }) {
+export function AuthExperience({ initialMode, initialError, initialNotice, googleEmail, codesEnabled }: { codesEnabled?:boolean; googleEmail?: string; initialMode: Mode; initialError?: string; initialNotice?: string }) {
   const [error, setError] = useState(initialError || "");
   const [notice, setNotice] = useState(initialNotice || '');
   const [googlePending,setGooglePending]=useState(false);
+  const [useCode, chooseCode] = useState(false);
   const [recover, setRecover] = useState(false);
   useEffect(()=>{const reset=()=>setGooglePending(false);window.addEventListener('pageshow',reset);return ()=>window.removeEventListener('pageshow',reset)},[]);
   const [busy, setBusy] = useState(false);
@@ -34,6 +36,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
     const previousMode = currentMode.current;
     if (previousMode === nextMode) return;
     currentMode.current = nextMode;
+    chooseCode(false);
     setOutgoingMode(previousMode);
     setRecover(false);
     setNotice("");
@@ -119,6 +122,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
               </svg>
             </Link>
           </div>
+          {useCode ? <CodeSetup back={()=>chooseCode(false)}/> : <>
           <h1 id="auth-title">{recover ? 'Reset password' : signIn ? 'Welcome back' : 'Set up your password'}</h1>
           {!signIn && !googleEmail && !waiting && <button type="button" className="setup-google" disabled={busy || googlePending} onClick={()=>{
             setGooglePending(true);
@@ -127,6 +131,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
             {googlePending ? 'Confirming…' : 'Already use Google? Confirm here first'}
           </button>}
+          {!signIn && !googleEmail && !waiting && codesEnabled && <button type="button" className="edit-setup other-device" disabled={busy||googlePending} onClick={()=>{chooseCode(true);setError('');setNotice('')}}>On another device? Email me a code</button>}
           <form id="credentials" hidden={waiting} noValidate onInput={() => {setError('');setNotice('');setWaiting(false)}} method="post" className="fields" onSubmit={async event => {
             event.preventDefault();
             if (busy || googlePending) return;
@@ -256,6 +261,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
               switchMode(signIn ? 'signup' : 'signin');
             }}>{signIn ? 'Set up password' : 'Back to sign in'}</Link>
           </p>}
+          </>}
         </section>
     </main>
   );

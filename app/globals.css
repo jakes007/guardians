@@ -1009,3 +1009,12 @@ main:is(.club-records,.board-lobby.schedule)::before{
 .setup-google svg {width:21px;height:21px;flex:none}
 .auth-panel .setup-google:hover {background:rgba(47,107,255,.2)}
 .auth-panel .setup-google:active {transform:scale(.98)}
+
+.auth-panel .other-device {margin:0 auto 14px;font-size:clamp(12px,1.6dvh,16px)}
+.auth-panel .code-back {display:flex;gap:7px;align-items:center;min-height:40px}
+.code-setup .auth-feedback {grid-template-columns:20px minmax(0,1fr);overflow-wrap:anywhere;margin-top:0}
+.code-setup #setup-code {text-align:center;letter-spacing:.38em;padding-inline:1em .62em;font:700 clamp(24px,8cqi,34px) var(--font-number);font-variant-numeric:tabular-nums;caret-color:var(--orange);height:62px}
+.code-setup .primary-action {margin-top:6px}
+.code-setup button:disabled {opacity:.65}
+.auth-panel .edit-setup:not(:disabled):hover {color:var(--white)}
+.auth-panel .edit-setup:not(:disabled):active {transform:scale(.97)}
