@@ -6,7 +6,7 @@ import { InstallPrompt } from './install-prompt';
 
 export const metadata: Metadata = {
   title: 'Guardians | Club darts, together',
-  description: 'A cinematic intro and responsive sign-in and sign-up preview for Guardians Darts Club.',
+  description: 'A secure, admin-controlled player sign-in for Guardians Darts Club.',
   applicationName: 'Guardians',
   appleWebApp: {
     capable: true,
