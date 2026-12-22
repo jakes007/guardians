@@ -1,10 +1,12 @@
+import { redirect } from 'next/navigation';
 import { AuthExperience } from './auth-experience';
 
 type AuthPageProps = { searchParams: Promise<{ mode?: string; error?: string; verified?: string }> };
 
 export default async function AuthPage({ searchParams }: AuthPageProps) {
   const params = await searchParams;
-  const mode = params.mode === 'signup' ? 'signup' : 'signin';
+  if (params.mode === 'signup') redirect('/auth');
+  const mode = params.mode === 'setup' ? 'signup' : 'signin';
   const initialError = params.error === 'unregistered'
     ? 'Player access could not be confirmed. Check that you are using the verified email on the club register, or ask an administrator to review your details.'
     : params.error === 'player-link'

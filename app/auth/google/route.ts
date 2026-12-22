@@ -1,15 +1,23 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { memberCookieName, services } from '@/lib/guardians';
+import { memberCookieName } from '@/lib/guardians';
 import { allowAttempt, createMemberSession, decrypt, encrypt, firebaseRequest, secureCookie } from '@/lib/admin-security';
 import { linkVerifiedPlayer } from '@/lib/players';
 
-const origin = 'https://guardians-darts.vercel.app';
-const callback = origin + '/auth/google';
+const productionOrigin = 'https://guardians-darts.vercel.app';
 const oauthCookie = '__Host-guardians-oauth';
 
+function trustedOrigin(request: NextRequest): string | null {
+  const hostname = request.nextUrl.hostname.toLowerCase();
+  const isProduction = hostname === 'guardians-darts.vercel.app';
+  const isGuardiansPreview = /^guardians-[a-z0-9-]+-jasons-projects-f76e151b\.vercel\.app$/.test(hostname);
+  return isProduction || isGuardiansPreview ? request.nextUrl.origin : null;
+}
 export async function GET(request: NextRequest) {
+  const origin = trustedOrigin(request);
+  if (!origin) return NextResponse.redirect(productionOrigin + '/auth?error=google');
+  const callback = origin + '/auth/google';
   const params = request.nextUrl.searchParams;
   const jar = await cookies();
   const fail = (reason: string, publicError = 'google') => {

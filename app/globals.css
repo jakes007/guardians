@@ -287,8 +287,8 @@ h1 {
   font-size: 12px;
 }
 
-.form-utility a, .switch-link { color: #82A3FF; }
-.form-utility a:hover, .switch-link:hover { color: var(--white); }
+.form-utility button, .switch-link { color: #82A3FF; }
+.form-utility button:hover, .switch-link:hover { color: var(--white); }
 
 .auth-feedback {
   margin: 15px 0 0;
@@ -952,3 +952,14 @@ main:is(.club-records,.board-lobby.schedule)::before{
   filter:saturate(2.1);
   opacity:.42;mix-blend-mode:screen;
 }
+
+.auth-panel .form-utility button, .auth-panel button.switch-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.auth-panel button.switch-link { font-weight: 700; }
+.auth-screen--signup .auth-panel { container-type: inline-size; }
+.auth-screen--signup #auth-title { font-size: min(44px, 9.6cqi); }

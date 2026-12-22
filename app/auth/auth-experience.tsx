@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createMemberAccount, login } from '../admin/actions';
+import { createMemberAccount, login, requestPasswordReset } from '../admin/actions';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -17,6 +17,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(initialNotice || '');
   const [googlePending,setGooglePending]=useState(false);
+  const [recover, setRecover] = useState(false);
   useEffect(()=>{const reset=()=>setGooglePending(false);window.addEventListener('pageshow',reset);return ()=>window.removeEventListener('pageshow',reset)},[]);
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -31,6 +32,8 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
     if (previousMode === nextMode) return;
     currentMode.current = nextMode;
     setOutgoingMode(previousMode);
+    setRecover(false);
+    setNotice("");
     setError("");
     setVisible(false);
     setMode(nextMode);
@@ -41,7 +44,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
 
     if (updateHistory) {
       const url = new URL(window.location.href);
-      url.searchParams.set('mode', nextMode);
+      url.searchParams.set('mode', nextMode === 'signup' ? 'setup' : 'signin');
       window.history.pushState(null, '', `${url.pathname}${url.search}${url.hash}`);
     }
   }, []);
@@ -57,7 +60,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
       }
     }
     const onPopState = () => {
-      const nextMode = new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'signin';
+      const nextMode = new URLSearchParams(window.location.search).get('mode') === 'setup' ? 'signup' : 'signin';
       switchMode(nextMode, false);
     };
     window.addEventListener('popstate', onPopState);
@@ -99,16 +102,20 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
               </svg>
             </Link>
           </div>
-          <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
+          <h1 id="auth-title">{recover ? 'Reset password' : signIn ? 'Welcome back' : 'Set up your password'}</h1>
           <form id="credentials" method="post" className="fields" onSubmit={async event => {
             event.preventDefault();
-            if (busy) return;
+            if (busy || googlePending) return;
             const form = event.currentTarget;
             setBusy(true);
             setError("");
             setNotice('');
             try {
-              if (signIn) {
+              if (recover) {
+                const sent = await requestPasswordReset(String(new FormData(form).get('email') || ''));
+                if (sent) setNotice('If you have an account, check your inbox and spam folder for a reset link.');
+                else setError('Unable to send a reset link. Check your email address or try again later.');
+              } else if (signIn) {
                 const result = await login(new FormData(form));
                 if (result === 'admin') {
                   window.location.replace('/admin');
@@ -123,30 +130,26 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
                 const result = await createMemberAccount(new FormData(form));
                 if (result.ok) {
                   form.reset();
-                  setNotice('If your email is on the player register, check for a verification link. If you already have an account, sign in with that provider.');
+                  setNotice('If registered, check your inbox to verify your email or reset an existing password.');
                 } else if (result.error === 'invalid') {
-                  setError('Check your email and use a password with at least 12 characters.');
+                  setError('Enter your registered email and a password with at least 12 characters.');
                 } else {
-                  setError('Account setup is temporarily unavailable. Please try again later.');
+                  setError('Password setup is temporarily unavailable. Please try again later.');
                 }
               }
             } catch {
-              setError(signIn ? 'Unable to sign in. Please try again later.' : 'Account setup is temporarily unavailable. Please try again later.');
+              setError(recover ? 'Unable to send a reset link. Please try again later.' : signIn ? 'Unable to sign in. Please try again later.' : 'Password setup is temporarily unavailable. Please try again later.');
             }
             setBusy(false);
           }}>
-            {!signIn && <div className="field">
-              <label htmlFor="name">Full name</label>
-              <input id="name" autoComplete="name" placeholder="Full name" />
-            </div>}
             <div className="field">
               <label htmlFor="email">Email</label>
-              <input id="email" name="email" required type="email" autoComplete="username" placeholder="Email" />
+              <input id="email" maxLength={254} name="email" required type="email" autoComplete="username" placeholder="Email" />
             </div>
-            <div className="field">
+            {!recover && <div className="field">
               <label htmlFor="password">Password</label>
               <div className="password-wrap">
-                <input id="password" required name="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} minLength={signIn ? undefined : 12} maxLength={128} placeholder="Password" />
+                <input id="password" required name="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} minLength={signIn ? undefined : 12} maxLength={128} placeholder={signIn ? "Password" : "At least 12 characters"} />
                 <button className="show-password" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                     <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
@@ -155,29 +158,37 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
                   </svg>
                 </button>
               </div>
-            </div>
-            {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
+            </div>}
+            {signIn && !recover && <div className="form-utility">
+              <button type="button" disabled={busy || googlePending} onClick={() => {
+                setRecover(true); setError(''); setNotice(''); setVisible(false);
+                document.getElementById('email')?.focus();
+              }}>Forgot password?</button>
+            </div>}
           </form>
-          {initialError && !error && <div className="auth-feedback" role="status">{initialError}</div>}
+          {initialError && !recover && signIn && !notice && !error && <div className="auth-feedback" role="status">{initialError}</div>}
           {notice && !error && <div className="auth-feedback" role="status">{notice}</div>}
           {error && <div className="auth-feedback auth-feedback--error" role="alert">{error}</div>}
-          <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{busy ? signIn ? 'Signing in…' : 'Creating account…' : signIn ? 'Sign in' : 'Create account'}</button>
-          <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
+          <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : busy ? signIn ? 'Signing in…' : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
+          {!recover && <><div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
-            {(['apple','google','facebook'] as const).map(provider =>
-              <button className={'social-button social-button--' + provider} key={provider} type="button" onClick={provider === 'google' ? () => {setGooglePending(true);window.location.assign('/auth/google')} : undefined} aria-label={'Continue with ' + provider}>
-                {googlePending&&provider==='google'?<span className="loading-ring"/>:<SocialIcon provider={provider}/>}
-              </button>
-            )}
-          </div>
-          <p className="switch-copy">
-            {signIn ? 'New to Guardians?' : 'Already a member?'}
-            <Link className="switch-link" href={signIn ? '/auth?mode=signup' : '/auth?mode=signin'} onClick={event => {
+            <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);window.location.assign('/auth/google')}} aria-label="Continue with Google">
+              {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
+            </button>
+          </div></>}
+          {recover ? <p className="switch-copy">
+            <button type="button" className="switch-link" disabled={busy} onClick={() => {
+              setRecover(false); setNotice(''); setError('');
+            }}>Back to sign in</button>
+          </p> : <p className="switch-copy">
+            {signIn ? 'First time here?' : 'Already have a password?'}
+            <Link className="switch-link" href={signIn ? '/auth?mode=setup' : '/auth?mode=signin'} onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
               event.preventDefault();
+              if (busy || googlePending) return;
               switchMode(signIn ? 'signup' : 'signin');
-            }}>{signIn ? 'Sign up' : 'Sign in'}</Link>
-          </p>
+            }}>{signIn ? 'Set up password' : 'Back to sign in'}</Link>
+          </p>}
         </section>
     </main>
   );
