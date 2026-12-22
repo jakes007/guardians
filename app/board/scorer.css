@@ -47,8 +47,16 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .row.head{font-size:16px;height:51px;color:#aeb3c6}
 .row.head span{font-weight:550;font-size:16px}
 .row .ton{color:#8baeff}
-.row .max{color:#FF7A1A}
-.row .max:after{display:inline-block;vertical-align:middle;content:'✦';position:relative;margin:0 0 0 4px;font-size:15px}
+.row.visit .max{color:#FF7A1A;container-type:size;align-self:stretch;display:grid;place-items:center}
+.maximum-ring{
+  display:grid;place-items:center;box-sizing:border-box;
+  width:min(94cqh,94cqw,2.55em);aspect-ratio:1;
+  border:1.5px solid currentColor;border-radius:50%;
+  font-size:min(1em,37cqh,37cqw);line-height:1;font-weight:750;
+}
+.row.visit span.darts-green{color:#63e6a4}
+.row.visit span.darts-orange{color:#FF7A1A}
+.row.visit span.darts-red{color:#ff637a}
 .entry{height:84px;justify-content:space-between;padding:0 19px;background:#111a33;border:1px solid #395799;border-radius:15px;margin:20px 0 15px}
 .entry .total{font-size:37px;font-weight:720;display:flex;align-items:center;gap:8px}
 .total:after{content:'';width:2px;height:38px;background:#6596ff}
@@ -92,7 +100,6 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
  #history {display:grid;grid-template-rows:repeat(6,1fr)}
  .row,.row.head {height:auto;grid-template-columns:1fr 1fr 48px 1fr 1fr;font-size:19px}
  .row span:nth-child(3),.row.head span {font-size:12px}
- .row .max:after {font-size:10px;margin-left:2px}
  .entry {margin:10px 0;height:auto;padding:0 12px;border-radius:11px}
  .entry .left {gap:9px}
  .left span,.entry .hint {font-size:12px}

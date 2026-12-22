@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Pencil,Undo2} from 'lucide-react';
 import type {Round,Names,Match} from '@/lib/fixtures';
 import {applyCommand,routes,tally,type Game,type Command} from '@/lib/scoring';
+import {DartCount} from './dart-count';
 import './scorer.css';
 
 type Props={
@@ -103,7 +104,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     const button=<button disabled={busy} onClick={()=>correct(i)}
       aria-label={'Edit '+players[p]+' visit '+(start/2+1)}
       className={editing===i?'selected':row.value===180?'max':row.value>=100?'ton':''}>
-      {row.value}{row.remaining===0&&' ×'+game.checkout}
+      {row.value===180&&editing!==i?<b className="maximum-ring">180</b>:row.value}{row.remaining===0&&' ×'+game.checkout}
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
@@ -130,7 +131,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     <section id="history" ref={history}>
       <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>
       {!rows.length&&<button className="empty" disabled={busy} onClick={()=>execute({type:'switch'})}>{pending==='switch'?'Changing starter…':players[game.starter]+' throws first | Change'}</button>}
-      {rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{cell(0,i)}<span>{Math.max(row.count,rows[i+1]?.count||0)}</span>{cell(1,i)}</div>)}
+      {rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{cell(0,i)}<DartCount count={Math.max(row.count,rows[i+1]?.count||0)}/>{cell(1,i)}</div>)}
       {!result&&rows.length%2===0&&<div className="row visit">{cell(0,rows.length)}<span/>{cell(1,rows.length)}</div>}
     </section>
     <div className={'entry'+(editing!==null?' editing':'')}>

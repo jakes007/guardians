@@ -6,6 +6,7 @@ import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,ChartNoAxesColumn} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
 import '../board/board.css';
+import {DartCount} from '../board/dart-count';
 import '../board/scorer.css';
 import './watch.css';
 
@@ -167,7 +168,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       const waiting=status==='Live'&&d.turn===p?<span role="status" aria-label={'Waiting for '+b.players[p]}><i className="throw-wait"/></span>:<span/>;
       return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
     }
-    const scored=<span className={row.value===180?'max':row.value>=100?'ton':''}>{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
+    const scored=<span className={row.value===180?'max':row.value>=100?'ton':''}>{row.value===180?<b className="maximum-ring">180</b>:row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
   if(display)return <ScoreDisplay board={b} status={status} close={()=>setDisplay(false)}/>;
@@ -216,7 +217,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
     <section id="history" ref={history}>
       <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>
       {d.rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{visit(i,0)}
-        <span>{Math.max(row.count,d.rows[i+1]?.count||0)}</span>{visit(i,1)}</div>)}
+        <DartCount count={Math.max(row.count,d.rows[i+1]?.count||0)}/>{visit(i,1)}</div>)}
       {status==='Live'&&d.rows.length%2===0&&<div className="row visit">{visit(d.rows.length,0)}<span/>{visit(d.rows.length,1)}</div>}
 
     </section>
