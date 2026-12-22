@@ -103,7 +103,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     }
     const button=<button disabled={busy} onClick={()=>correct(i)}
       aria-label={'Edit '+players[p]+' visit '+(start/2+1)}
-      className={editing===i?'selected':row.value===180?'max':row.value>=100?'ton':''}>
+      className={editing===i?'selected':row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>
       {row.value===180&&editing!==i?<b className="maximum-ring">180</b>:row.value}{row.remaining===0&&' ×'+game.checkout}
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;

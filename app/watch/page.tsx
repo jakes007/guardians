@@ -168,7 +168,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       const waiting=status==='Live'&&d.turn===p?<span role="status" aria-label={'Waiting for '+b.players[p]}><i className="throw-wait"/></span>:<span/>;
       return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
     }
-    const scored=<span className={row.value===180?'max':row.value>=100?'ton':''}>{row.value===180?<b className="maximum-ring">180</b>:row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
+    const scored=<span className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.value===180?<b className="maximum-ring">180</b>:row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
   if(display)return <ScoreDisplay board={b} status={status} close={()=>setDisplay(false)}/>;
