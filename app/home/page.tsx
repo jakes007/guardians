@@ -10,7 +10,6 @@ import styles from './landing.module.css';
 const destinations = ['Home', 'Practice', 'The Club', 'Contact'] as const;
 const shortcuts = ['Events', 'Results', 'Rankings'] as const;
 const signInPath = '/auth?mode=signin';
-const signUpPath = '/auth?mode=signup';
 
 const shortcutPaths = {
   Events: 'M9 3v6m14-6v6M3 13h26M9 18h2m4 0h2m4 0h2M9 23h2m4 0h2',
@@ -154,10 +153,10 @@ export default function PublicLanding() {
         <div className={styles.actions}>
           {dashboard===null?<button disabled aria-busy="true" aria-label="Checking account" className={styles.create}>
             <span className={styles.skeletonText}/><span className={styles.skeletonIcon}/>
-          </button>:<Link href={dashboard||signUpPath} prefetch={!dashboard} className={styles.create} onNavigate={(event) => {
+          </button>:<Link href={dashboard||signInPath} prefetch={false} className={styles.create} onNavigate={(event) => {
             event.preventDefault();
             void openAuth(dashboard||signUpPath);
-          }}>{dashboard?'Dashboard':'Create account'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>}
+          }}>{dashboard?'Dashboard':'Sign in'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>}
           <Link href="/watch" data-live={onAir} className={styles.watch} onNavigate={(event)=>{
             event.preventDefault();
             void openAuth('/watch');
