@@ -3,7 +3,7 @@
 import {LegStats} from './leg-stats';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Table2,LockKeyhole,Radio,ChartNoAxesColumn} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,ChartNoAxesColumn} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
 import '../board/board.css';
 import '../board/scorer.css';
@@ -101,7 +101,7 @@ export default function Watch(){
       <div className="watch-grid">{[1,2,3].map(board=>{
         const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],legs:[],left:[]};
         const last=!b.detail&&b.lastGame;
-        return <div key={b.board} className="board-choice"><button disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
+        return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
             <small>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
@@ -111,9 +111,6 @@ export default function Watch(){
               <span>{name}</span><b>{b.legs[i]}</b><strong key={b.left[i]}>{b.left[i]}</strong>
             </span>)}</>:last?last.players.map((name,i)=><span key={i} className="final-row"><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
         </button>
-        {event?.boards.some(v=>v.board===board)&&<Link className="join-watch" href={'/board/'+event.id+'?board='+board}>
-          <LockKeyhole size={16}/>Join board {board}
-        </Link>}</div>
       })}</div>
       {event&&<><h2 className="queue-title">Up next{event.remaining>event.upcoming.length&&<small>{event.remaining} matches remaining</small>}</h2>
         {event.upcoming.length?<ol className="queue">{event.upcoming.map((m,i)=><li key={i}>

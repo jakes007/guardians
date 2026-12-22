@@ -208,8 +208,6 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 }
 
 .watch .watch-grid button{box-shadow:0 0 32px #694de822,0 8px 22px #0004;transition:box-shadow .3s,border-color .25s,transform .2s}
-.watch .board-choice{display:flex;flex-direction:column;gap:6px;min-width:0}
-.watch .board-choice button{flex:1;width:100%}
 .join-watch{display:flex;align-items:center;gap:8px;min-height:44px;min-width:44px;justify-content:center;font-weight:650;color:var(--white);text-decoration:none;border-radius:10px;transition:background .22s,transform .18s}
 .join-watch svg{color:var(--orange)}
 .join-watch:hover{background:#ffffff0b}
