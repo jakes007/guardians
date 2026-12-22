@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
-import {matches,type Names,type Plan} from './fixtures';
+import {publicSheet,matches,type Names,type Plan} from './fixtures';
 import {newGame,routes,tally,type Game} from './scoring';
 
 function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
@@ -24,6 +24,68 @@ export function boardFeed(){
   return loading??=readFeed().finally(()=>{loading=undefined});
 }
 const playerLabels=new Map<string,{name:string;until:number}>();
+function roundPrefix(id:string,index:number,started:unknown){
+  return createHash('sha256').update(id+'-'+index+'-'+started).digest('hex').slice(0,20)+'-';
+}
+async function fillNames(ids:string[],names:Names){
+  const db=services().db;
+  const missing=ids.filter(id=>{
+    const cached=playerLabels.get(id);
+    if(!cached||cached.until<=Date.now())return true;
+    names[id]=cached.name;
+    return false;
+  });
+  if(missing.length){
+    const players=await db.getAll(...missing.map(id=>db.doc('players/'+id)),{fieldMask:['firstName','surname']});
+    for(const p of players){
+      names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
+      if(playerLabels.size>=256)playerLabels.clear();
+      playerLabels.set(p.id,{name:names[p.id],until:Date.now()+60000});
+    }
+  }
+}
+
+async function projectRound(id:string,plan:Plan,row:FirebaseFirestore.DocumentSnapshot){
+  const index=Number(row.id),r=plan.rounds[index];
+  const names={...plan.guests};
+  const ids=r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
+  await fillNames(ids.filter(id=>!names[id]),names);
+  return {index,complete:!!row.get('finished'),roundId:roundPrefix(id,index,row.get('started')),
+    ...publicSheet(r,names,row.get('results')||{},row.get('manual')||{},row.get('finished')?{}:row.get('claims')||{})};
+}
+type PublicRound=Awaited<ReturnType<typeof projectRound>>;
+const archives=new Map<string,{revision:number;until:number;rows:PublicRound[]}>();
+
+export async function publicRound(id:string){
+  const ref=services().db.doc('events/'+id);
+  const doc=await ref.get();
+  if(!doc.exists||!['Live','Round complete'].includes(doc.get('status'))||doc.get('deleting'))return null;
+  const index=Number(doc.get('active')),revision=Number(doc.get('revision')),plan:Plan=doc.get('plan');
+  const rounds=ref.collection('rounds');
+  const cached=archives.get(id);
+  let history:PublicRound[],active:PublicRound|undefined;
+  if(cached&&cached.revision===revision&&cached.until>Date.now()){
+    history=cached.rows;
+    if(index>=0&&plan.rounds[index]){
+      const row=await rounds.doc(String(index)).get();
+      if(row.exists&&!row.get('finished'))active=await projectRound(id,plan,row);
+    }
+  }else{
+    const rows=await rounds.select('started','finished','claims','results','manual').get();
+    history=[];
+    for(const row of rows.docs){
+      if(!plan.rounds[Number(row.id)]||!row.get('started'))continue;
+      if(row.get('finished'))history.push(await projectRound(id,plan,row));
+      else if(Number(row.id)===index)active=await projectRound(id,plan,row);
+    }
+    if(archives.size>=32)archives.delete(archives.keys().next().value!);
+    archives.set(id,{revision,until:Date.now()+60000,rows:history});
+  }
+  const sheets=active?[...history,active]:history.slice();
+  return {name:plan.name,active:active?.roundId,rounds:sheets.sort((a,b)=>a.index-b.index)};
+}
+export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
+
 async function readFeed(){
   const db=services().db;
   const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt').get();
@@ -37,7 +99,7 @@ async function readFeed(){
     const claims:Record<string,{board:number;paused?:boolean;game?:Game}>=round.get('claims')||{};
     const manual=round.get('manual')||{},results=round.get('results')||{};
     const last=round.get('lastResult')||{};
-    const prefix=createHash('sha256').update(doc.id+'-'+index+'-'+round.get('started')).digest('hex').slice(0,20)+'-';
+    const prefix=roundPrefix(doc.id,index,round.get("started"));
     const list=matches(r,results,manual);
     const names:Names={...plan.guests};
     const active=list.filter(m=>claims[m.key]?.board);
@@ -47,20 +109,7 @@ async function readFeed(){
       .sort((a,b)=>a.number-b.number).slice(0,3);
     const recent=list.filter(m=>Object.values(last).includes(m.key)&&results[m.key]);
     const ids=[...new Set([...active,...recent,...queued].flatMap(m=>[m.a,m.b]).filter(id=>id&&!names[id]))];
-    const missing=ids.filter(id=>{
-      const cached=playerLabels.get(id);
-      if(!cached||cached.until<=Date.now())return true;
-      names[id]=cached.name;
-      return false;
-    });
-    if(missing.length){
-      const players=await db.getAll(...missing.map(id=>db.doc('players/'+id)),{fieldMask:['firstName','surname']});
-      for(const p of players){
-        names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
-        if(playerLabels.size>=256)playerLabels.clear();
-        playerLabels.set(p.id,{name:names[p.id],until:Date.now()+60000});
-      }
-    }
+    await fillNames(ids,names);
     const upcoming=queued.map(m=>({label:m.label,number:m.number,players:[names[m.a],names[m.b]]}));
     const boards=plan.boards.map(board=>{
       const station=stations.docs.find(d=>d.id===String(board));
@@ -87,7 +136,7 @@ async function readFeed(){
 
 export async function spectatorFeed(){
   return (await boardFeed()).map(event=>({
-    name:event.name,roundId:event.roundId,start:event.start,upcoming:event.upcoming,remaining:event.remaining,
+    id:event.id,name:event.name,roundId:event.roundId,start:event.start,upcoming:event.upcoming,remaining:event.remaining,
     boards:event.boards.map(({board,online,players,left,legs,detail,lastGame})=>({
       board,online,players,left,legs,detail,lastGame
     }))

@@ -1,8 +1,9 @@
 'use client';
 
+import {LegStats} from './leg-stats';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Radio,ChartNoAxesColumn} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,LockKeyhole,Radio,ChartNoAxesColumn} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
 import '../board/board.css';
 import '../board/scorer.css';
@@ -14,11 +15,13 @@ export default function Watch(){
   const [events,setEvents]=useState<Feed>();
   const [chosen,choose]=useState('');
   const [selected,select]=useState<Board>();
+  const [endedLink,setEndedLink]=useState(false);
   const [direction,setDirection]=useState(0);
   const [offline,setOffline]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
     let pending=false,nextRead=0;
+    let requested=new URLSearchParams(window.location.search).get('game');
     async function refresh(){
       if(document.hidden||pending||Date.now()<nextRead)return;
       pending=true;
@@ -29,7 +32,14 @@ export default function Watch(){
         nextRead=Date.now()+(next.some(e=>e.boards.some(b=>b.detail))?0:next.length?3500:11000);
         setEvents(next);
         setOffline(false);
-        setSelectedIfPlaying(next);
+        if(requested){
+          const target=next.find(e=>e.boards.some(b=>b.detail?.id===requested));
+          if(target){
+            choose(target.roundId);
+            select(target.boards.find(b=>b.detail?.id===requested));
+          }else setEndedLink(true);
+          requested=null;
+        }else setSelectedIfPlaying(next);
       }catch{if(!controller.signal.aborted)setOffline(true)}
       finally{pending=false}
     }
@@ -67,7 +77,10 @@ export default function Watch(){
       setDirection(step);
       select(next);
     }
-    return <Follow key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left}:selected} status={status} close={()=>select(undefined)}/>;
+    return <Follow eventId={events?.find(e=>e.roundId===selected.detail?.roundId)?.id} key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left}:selected} status={status} close={()=>{
+      select(undefined);
+      if(new URLSearchParams(window.location.search).has('game'))window.history.replaceState(null,'','/watch');
+    }}/>;
   }
   return <main className="board-lobby watch"><section>
     <header><Link href="/home" aria-label="Home"><House/></Link>
@@ -76,13 +89,14 @@ export default function Watch(){
     {offline?<p role="status">Reconnecting…</p>:!events?<div className="watch-loading" role="status" aria-label="Loading boards">
       <span className="skeleton"/><div className="watch-grid">{[1,2,3].map(n=><div key={n}><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/></div>)}</div></div>:
       null}
+    {endedLink&&<p role="status">That match is no longer live. Choose another board below.</p>}
     {(events||offline)&&<div>
       {sorted.length>1&&<div className="air-tabs">{sorted.map(e=><button key={e.roundId} aria-pressed={e===event} onClick={()=>choose(e.roundId)}>{e.name} | {e.start.slice(0,10).split('-').reverse().join('/')}</button>)}</div>}
       <h2>{event?.name||'No games live right now'}</h2>
       <div className="watch-grid">{[1,2,3].map(board=>{
         const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],legs:[],left:[]};
         const last=!b.detail&&b.lastGame;
-        return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select(b)}}>
+        return <div key={b.board} className="board-choice"><button disabled={!b.detail} onClick={()=>{setDirection(0);select(b)}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
             <small>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
@@ -92,6 +106,9 @@ export default function Watch(){
               <span>{name}</span><b>{b.legs[i]}</b><strong key={b.left[i]}>{b.left[i]}</strong>
             </span>)}</>:last?last.players.map((name,i)=><span key={i} className="final-row"><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
         </button>
+        {event?.boards.some(v=>v.board===board)&&<Link className="join-watch" href={'/board/'+event.id+'?board='+board}>
+          <LockKeyhole size={16}/>Join board {board}
+        </Link>}</div>
       })}</div>
       {event&&<><h2 className="queue-title">Up next{event.remaining>event.upcoming.length&&<small>{event.remaining} matches remaining</small>}</h2>
         {event.upcoming.length?<ol className="queue">{event.upcoming.map((m,i)=><li key={i}>
@@ -101,8 +118,8 @@ export default function Watch(){
   </section></main>;
 }
 
-function Follow({board:b,status,close,direction,switchBoard}:{
-  board:Board;status:string;close:()=>void;direction:number;switchBoard:(step:number)=>void
+function Follow({eventId,board:b,status,close,direction,switchBoard}:{
+  eventId?:string;board:Board;status:string;close:()=>void;direction:number;switchBoard:(step:number)=>void
 }){
   const stats=useRef<HTMLDialogElement>(null);
   const d=b.detail!;
@@ -171,7 +188,7 @@ function Follow({board:b,status,close,direction,switchBoard}:{
       <button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button>
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
       <strong role="status"><Radio/>{status}</strong>
-      <div className="air-actions"><button className="scores-only" aria-label="Stats" onClick={()=>{
+      <div className="air-actions">{eventId&&<Link className="join-watch" aria-label={'Join board '+b.board} href={'/board/'+eventId+'?board='+b.board}><LockKeyhole size={17}/><span>Join board</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
         const dialog=stats.current!;
         dialog.showModal();
         dialog.scrollTop=0;
@@ -207,16 +224,7 @@ function Follow({board:b,status,close,direction,switchBoard}:{
       if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)e.currentTarget.close();
     }}>
       <h2>Leg stats</h2>
-      <div className="leg-stats">
-        <div><strong>{b.players[0]}</strong><span/><strong>{b.players[1]}</strong></div>
-        {['Remaining','Darts','Match average','Highest visit','100+','140+','180s'].map((label,i)=>{
-          const values=b.players.map((_,p)=>{
-            const hits=d.rows.filter(row=>row.player===p);
-            return [b.left[p],hits.at(-1)?.count||0,d.averages[p].toFixed(2),Math.max(0,...hits.map(h=>h.value)),...[100,140,180].map((n,j)=>hits.filter(h=>h.value>=n&&h.value<[140,180,181][j]).length)][i];
-          });
-          return <div key={label}><b>{values[0]}</b><span>{label}</span><b>{values[1]}</b></div>
-        })}
-      </div>
+      <LegStats board={b}/>
       <div className="choices"><button onClick={()=>stats.current?.close()}>Close</button></div>
     </dialog>
   </main></div>;

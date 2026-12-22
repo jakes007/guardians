@@ -18,6 +18,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   const {eventId:id}=use(params);
   const [data,setData]=useState<Live|null>(),[info,setInfo]=useState<EventInfo>();
   const [board,choose]=useState(0),[message,say]=useState(''),[busy,setBusy]=useState(false);
+  const [otherBoard,setOtherBoard]=useState(0);
   const [leaving,setLeaving]=useState(false);
 
   const [interrupted,setInterrupted]=useState(false);
@@ -31,7 +32,10 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     pending.current=controller;
     const {signal}=controller;
     try{
-      const next=await liveRound(id,last.current?.revision,signal);
+      const requested=Number(new URLSearchParams(window.location.search).get('board'));
+      const session=await liveRound(id,last.current?.revision,signal);
+      // Never open a different board's scorer when following a specific join link.
+      const next=session&&!last.current&&[1,2,3].includes(requested)&&requested!==session.board?null:session;
       if(signal.aborted)return;
       if(next&&next.revision===last.current?.revision)next.names=last.current.names;
       if(!next){
@@ -40,7 +44,8 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         if(last.current)say('The round ended or your board session expired.');
         const event=events.find(row=>row.id===id);
         setInfo(event);
-        choose(old=>event?.boards.includes(old)?old:event?.boards[0]||0);
+        setOtherBoard(session?.board||0);
+        choose(old=>event?.boards.includes(old)?old:event?.boards.includes(requested)?requested:event?.boards[0]||0);
       }
       const check=uncertain.current;
       if(check&&next?.current?.token===check.token&&next.current.version===check.version){
@@ -65,7 +70,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     let ticks=0;
     const timer=setInterval(()=>{
       const interval=last.current?.current&&!last.current.current.paused?3:last.current?1:4;
-      if(!pending.current&&(failures.current||++ticks%interval===0))retry();
+      if(!pending.current&&(last.current||failures.current)&&(failures.current||++ticks%interval===0))retry();
     },2500);
     function offline(){setInterrupted(true)}
     document.addEventListener('visibilitychange',retry);
@@ -131,15 +136,21 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   }
   const current=data?.current;
   if(!data)return <main className="board-lobby"><section>
-    <header><Link href="/board" aria-label="Live fixtures"><ArrowLeft/></Link><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></header>
+    <header><Link href={'/board/'+id+'/fixtures'} aria-label="Live fixtures"><ArrowLeft/></Link><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></header>
     <h1>{info?.name||'Join board'}</h1>
     {recovery}
     {message&&<p role="status">{message}</p>}
     {data===undefined?<span role="status" className="skeleton" aria-label="Checking board"/>:!info?<Link className="event-card" href="/board">View live fixtures</Link>:
+      otherBoard?<><p>This device is assigned to Board {otherBoard}. Leave that board before switching.</p>
+        <a className="event-card" href={'/board/'+id}>Return to Board {otherBoard}</a></>:
       <form onSubmit={e=>{
         e.preventDefault();
         const password=String(new FormData(e.currentTarget).get('password'));
-        void run(()=>join(id,board,password),'Check the event password and whether another tablet has joined this board.');
+        void run(async()=>{
+          const ok=await join(id,board,password);
+          if(ok)window.history.replaceState(null,'','/board/'+id);
+          return ok;
+        },'Check the event password and whether another tablet has joined this board.');
       }}>
         <div className="stations">{info.boards.map(v=><button type="button" key={v} aria-pressed={board===v} onClick={()=>choose(v)}>Board {v}</button>)}</div>
         <label>Event password<input name="password" type="password" autoComplete="off" maxLength={128} required/></label>

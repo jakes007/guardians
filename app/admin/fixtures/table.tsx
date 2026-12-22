@@ -6,25 +6,44 @@ export const blank:Sheet={results:{},claims:{},manual:{}};
 function playerName(name:string){
   return <span className="player-name-text">{name}</span>
 }
-export function Tables({r,names,s=blank,pick,choosePlayer,seats=r.order,duplicates}:{r:Round;names:Names;s?:Sheet;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;pick?:(m:Match)=>unknown}){
+export function Tables({r,names,s=blank,pick,complete=false,spectator=false,choosePlayer,seats=r.order,duplicates}:{r:Round;names:Names;s?:Sheet;complete?:boolean;spectator?:boolean;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;pick?:(m:Match)=>unknown}){
   const [selected,mark]=useState('');
   const upcoming=new Set<string>();
   function markNext(list:Match[]){
+    if(complete)return;
     const next=list.find(m=>m.a&&m.b&&!s.results[m.key]&&!s.claims[m.key]?.board);
     if(next)upcoming.add(next.key);
   }
   function cell(m:Match,reverse=false){
+    const knockout=r.kind!=='Round robin';
     const spot=m.key+(reverse?'b':'a');
     const score=s.results[m.key],claim=s.claims[m.key],avg=reverse?score?.avgB:score?.avgA;
-    return <button data-picked={selected===spot} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')}>
-      {score?<><span className="numeric-data">{reverse?score.b:score.a} : {reverse?score.a:score.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</>:claim?<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
+    return <button data-picked={selected===spot} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={!!(knockout&&seats!==r.order)||!!(spectator&&(!claim?.board||score))||!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={knockout&&seats!==r.order?'Match '+m.number:(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')+(spectator&&claim?.board?' | Board '+claim.board:'')}>
+      {knockout&&score?'Final':score?<><span className="numeric-data">{reverse?score.b:score.a} : {reverse?score.a:score.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</>:claim?<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:knockout?upcoming.has(m.key)?'Next':m.a&&m.b?'Ready':'TBD':r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
     </button>
   }
   if(r.kind!=='Round robin'){
     const list=bracket(r,s.results,s.manual);markNext(list);
-    return <div className="bracket">{r.stages.map((stage,i)=><div key={i}><h3>{stage.name.split(/(\d+(?:[.,]\d+)?)/g).map((part,j)=>/^\d/.test(part)?<span className="numeric-data" key={j}>{part}</span>:part)}</h3><small>{stage.best?'Best of ':'First to '}<span className="numeric-data">{stage.legs}</span></small>
-      {list.filter(m=>m.stage===i).map(m=><div key={m.key}><span>{names[m.a]||'TBD'}<br/>{names[m.b]||'TBD'}</span>{cell(m)}</div>)}
-      {!list.some(m=>m.stage===i)&&<small>Only if required</small>}</div>)}</div>
+    const first=new Map<string,string>();
+    for(const m of list)for(const id of [m.a,m.b])if(id&&!first.has(id))first.set(id,m.key);
+    function entrant(m:Match,id:string,side:'a'|'b'){
+      const slot=r.order.indexOf(id),seed=!!id&&first.get(id)===m.key;
+      const result=s.results[m.key],player=seed?seats[slot]:id;
+      const name=player?names[player]||'Removed player':seed?'Choose player':'To be decided';
+      return <div className="ko-player" data-won={!!result&&result[side]>result[side==='a'?'b':'a']}>
+        {seed&&choosePlayer?<button className="ko-seat" type="button" aria-label={'Seed '+(slot+1)+' | '+name} onClick={()=>choosePlayer(slot)}>
+          <span>{name}</span><span aria-hidden>⌄</span></button>:<span>{name}</span>}
+        <b className="numeric-data">{result?.[side]??'–'}</b>
+      </div>
+    }
+    return <div className="bracket ko-grid">{r.stages.map((stage,i)=><section key={i}>
+      <h3>{stage.name}</h3><small>{stage.best?'Best of ':'First to '}{stage.legs}</small>
+      {list.filter(m=>m.stage===i).map(m=><article key={m.key} className="ko-match">
+        <header><small>{r.showOrder?'Match '+m.number:stage.name}</small>{cell(m)}</header>
+        {entrant(m,m.a,'a')}{entrant(m,m.b,'b')}
+      </article>)}
+      {!list.some(m=>m.stage===i)&&<small>Only if required</small>}
+    </section>)}</div>
   }
   return <>{groups(r).map((ids,g)=>{
     const list=groupMatches(r,ids,g,s.results),rows=standings(r,ids,list,s.results);markNext(list);

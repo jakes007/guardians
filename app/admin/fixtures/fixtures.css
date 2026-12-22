@@ -221,3 +221,28 @@
  & :is(.matrix .fixture,.bracket) button[data-next=true]:not([data-picked=true]){background:#ff7a1a;color:#090a10;font-weight:820;opacity:1}
  & :is(.matrix .fixture,.bracket) button[data-next=true]:enabled:hover{background:#ff9d51}
 }
+
+.guardian-admin .fx,.guardian-admin.fx{
+  & .draw-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  & .draw-controls button{min-height:44px;display:inline-flex;align-items:center;gap:7px}
+  & .draw-controls button:nth-child(2){background:#1a326b;border-color:#527ddb}
+  & .draw-controls span{font-size:14px;color:#bdcdf1}
+  & .bracket.ko-grid{display:flex;gap:18px;align-items:stretch;overflow:auto;padding-bottom:16px;scroll-snap-type:x proximity;grid-column:1/-1}
+  & .ko-grid>section{flex:1 0 min(300px,90%);min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px}
+  & .ko-grid h3{font:400 24px/1.25 var(--font-title);text-transform:uppercase;margin:0;overflow-wrap:anywhere}
+  & .ko-grid h3+small{color:#b7c9ec;margin-top:-7px}
+  & .ko-match{margin-block:auto;background:#0d1325;border:1px solid #465673;border-radius:14px;overflow:hidden}
+  & .ko-match header{background:#192746;padding-left:14px;display:flex;align-items:center;justify-content:space-between;color:#c1d2f3;font-weight:700}
+  & .ko-match header button{display:flex;align-items:center;justify-content:center;width:auto;min-width:64px;gap:4px;padding:6px 10px;opacity:1}
+  & .ko-match header button:disabled{cursor:default}
+  & .ko-player{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:stretch;border-top:1px solid #ffffff1c}
+  & .ko-player>span,& .ko-player button.ko-seat{min-width:0;min-height:52px;font:600 clamp(15px,1.1vw,19px)/1.35 var(--font-body);color:var(--white);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;background:transparent;white-space:normal;overflow-wrap:anywhere}
+  & .ko-player button.ko-seat:hover{background:#1c3057}
+  & .ko-seat span:last-child{color:#8db5ff}
+  & .ko-player>b{border-left:1px solid #ffffff1c;display:grid;place-items:center;font-size:20px;color:#b4c5df}
+  & .ko-player[data-won=true]{background:#0b3a32}
+  & .ko-player[data-won=true] b{color:#84f9bc}
+  & .round-history button{display:flex;align-items:center;gap:8px;min-height:44px}
+  & .round-history svg{color:var(--orange)}
+  &.expanded .draw-controls{grid-column:1/-1}
+}

@@ -48,6 +48,23 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   },[]);
   const dialog=useRef<HTMLDialogElement>(null);
   const r=p.rounds[i],live=data.active===i,locked=!!data.history[i]&&!live,ko=r.kind!=='Round robin',s=corrections?{...data.history[i],results:corrections}:data.history[i]||blank;
+  const canRedraw=ko&&!locked&&!busy&&!Object.keys(s.claims).length&&!Object.keys(s.results).length;
+  function autoAssign(){
+    if(!seats){placement('Shuffle');return}
+    const draft=seats.slice(0,r.count);
+    const pool=shuffled(r.order.filter(id=>!draft.includes(id)));
+    const order=draft.map(id=>id||pool.pop()!);
+    finishDraw(order);
+  }
+  function finishDraw(order:string[]){
+    if(order.includes('')){setSeats(order);return}
+    const additions=order.filter(v=>!all.includes(v));
+    if(all.length+additions.length>64){say('This event already has 64 players.');return}
+    roster([...ids,...additions]);
+    const reserves=r.order.filter(id=>!order.includes(id)).slice(0,r.order.length-r.count);
+    update({order:[...order,...reserves],placement:'Manual'});
+    setSeats(undefined);
+  }
   const canRemoveRound=data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length>1&&!Object.keys(data.history).some(k=>+k>=i);
   const names={...data.names,...p.guests},all=[...ids,...Object.keys(p.guests)];
   const dirty=!!corrections||!!seats||p!==data.plan||password!=='';
@@ -170,6 +187,12 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   }
   function assignSeat(player:string){
     const order=(seats||r.order).slice();
+    if(ko){
+      const draw=order.slice(0,r.count),other=draw.indexOf(player);
+      if(other>=0)draw[other]=draw[slot];
+      draw[slot]=player;
+      finishDraw(draw);show('');return;
+    }
     order[slot]=player;
     if(new Set(order).size!==order.length)setSeats(order);
     else{
@@ -207,6 +230,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     }finally{wait(false)}
   }
   async function save(start=-1){
+    if(seats)return;
     setTask(start<0?'Saving…':'Starting…');wait(true);say('');
     try{
       const error=await saveEditor(id,data.revision,p,ids,password,start);
@@ -277,11 +301,17 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     {notice&&<p role="status">{notice}</p>}
     <div className="workspace">
       <article className="glass draws">
-        <div className="line"><h2>{r.kind}</h2><button disabled={locked||!!seats} onClick={()=>{chooseGroup(0);show(ko?'Edit groups':'Players and guests')}}>{ko?<><Users/>Edit seeds</>:<><Users/>Players</>}</button><button aria-label="Shuffle players" disabled={locked||!!seats} onClick={()=>placement('Shuffle')}><Shuffle/></button><button className="expand" aria-label={full?'Exit full screen':'Full screen bracket'} onClick={async()=>{
+        <div className="line"><h2>{r.kind}</h2><button disabled={locked||!!seats} onClick={()=>{chooseGroup(0);show(ko?'Edit groups':'Players and guests')}}>{ko?<><Users/>Edit seeds</>:<><Users/>Players</>}</button>{!ko&&<button aria-label="Shuffle players" disabled={locked||!!seats} onClick={()=>placement('Shuffle')}><Shuffle/></button>}<button className="expand" aria-label={full?'Exit full screen':'Full screen bracket'} onClick={async()=>{
           if(full){expand(false);if(document.fullscreenElement)await document.exitFullscreen()}
           else{expand(true);try{await area.current?.requestFullscreen()}catch{/* Keep viewport mode on iOS. */}}
         }}>{full?<Minimize/>:<Maximize/>}</button></div>
-        {seats&&<div className="seat-warning" role="alert">Choose a different player for one of the highlighted places.<button onClick={()=>setSeats(undefined)}>Undo</button></div>}
+        {canRedraw&&<div className="draw-controls">
+          <button onClick={()=>setSeats(Array(r.count).fill(''))}>Clear all</button>
+          <button onClick={autoAssign}><Shuffle size={16}/>Auto assign</button>
+          {seats&&<button onClick={()=>setSeats(undefined)}>Undo</button>}
+          {seats&&<span role="status">{seats.filter(Boolean).length} / {r.count} assigned</span>}
+        </div>}
+        {seats&&!ko&&<div className="seat-warning" role="alert">Choose a different player for one of the highlighted places.<button onClick={()=>setSeats(undefined)}>Undo</button></div>}
         {r.order.length<2?<p>Add at least two players.</p>:<Tables r={r} names={names} s={s} seats={seats} duplicates={duplicates} choosePlayer={!locked&&!busy?j=>{setSlot(j);show('Choose player')}:undefined} pick={data.history[i]&&!busy?m=>{
           if(dirty&&!corrections){say('Save your changes before opening a match.');return}
           pick(m);setDispatchError('');
@@ -339,7 +369,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
       modal==='Choose player'?<div className="replacement-list">{Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b],undefined,{sensitivity:'base'})).map(v=>{
         const position=(seats||r.order).indexOf(v);
         const group=groups(r).findIndex(g=>g.includes(r.order[position]));
-        return <button key={v} className="replacement-option" aria-pressed={(seats||r.order)[slot]===v} onClick={()=>assignSeat(v)}><span>{names[v]}</span>{group>=0&&<small>Group {String.fromCharCode(65+group)}</small>}<ArrowRight/></button>
+        return <button key={v} className="replacement-option" aria-pressed={(seats||r.order)[slot]===v} onClick={()=>assignSeat(v)}><span>{names[v]}</span>{ko?position>=0&&position<r.count&&<small>Seed {position+1}</small>:group>=0&&<small>Group {String.fromCharCode(65+group)}</small>}<ArrowRight/></button>
       })}</div>:
       modal==='Delete round'?<><p>Permanently delete round {i+1} of {p.name} and all its results, averages and settings from Firestore? This cannot be undone.</p><p>{p.rounds.length===1?'The event and roster will remain with a fresh draft round.':'Other rounds will keep their players and results.'}</p><button className="orange" onClick={()=>revise(true)}>Delete permanently</button><button className="remove-round-cancel" autoFocus onClick={()=>show('')}>Cancel</button></>:
       modal==='Add round'?kinds.map(kind=><button key={kind} onClick={()=>{set({...p,rounds:[...p.rounds,makeRound(r.order,kind)]});tab(p.rounds.length);show('')}}>{kind}</button>):

@@ -2,11 +2,13 @@
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,House} from 'lucide-react';
-type Fixture={name:string;start:string;format:string;id:string|null};
+type Fixture={complete?:boolean;name:string;start:string;format:string;id:string|null};
 import './board.css';
 
 export default function Events(){
-  const [events,setEvents]=useState<Fixture[]>();
+  const [archive,setArchive]=useState(false);
+  const [lists,setLists]=useState<Record<string,Fixture[]>>({});
+  const key=archive?'archive':'schedule',events=lists[key];
   const [period,filter]=useState('');
   const periods=[...new Set(events?.map(e=>e.start.slice(0,7)))].sort();
   const visible=events?.filter(e=>e.start.startsWith(period));
@@ -17,33 +19,38 @@ export default function Events(){
     pending.current?.abort();
     const controller=new AbortController();
     pending.current=controller;setError(false);
-    try{const response=await fetch('/api/events',{signal:controller.signal});
+    try{const response=await fetch(archive?'/api/events?archive=1':'/api/events',{signal:controller.signal});
       if(!response.ok)throw Error();
-      setEvents(await response.json());setError(false)}
+      const rows:Fixture[]=await response.json();
+      if(!controller.signal.aborted){setLists(old=>({...old,[key]:rows}));setError(false)}}
     catch{if(!controller.signal.aborted)setError(true)}
   }
   useEffect(()=>{
-    void refresh();
+    if(!events)void refresh();
     return ()=>pending.current?.abort();
-  },[]);
+  },[archive]);
   return <main className="board-lobby schedule">
     <section>
       <header><Link href="/home" aria-label="Home"><House/></Link>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
       </header>
-      <h1>Upcoming <em>fixtures</em></h1>
+      <h1>Club <em>events</em></h1>
+      <div className="event-view" aria-label="Event status">
+        {['Live & upcoming','Completed'].map((label,i)=><button key={label} aria-pressed={archive===!!i}
+          onClick={()=>{filter('');setError(false);setArchive(!!i)}}>{label}</button>)}
+      </div>
       <div className="air-tabs">
         <button aria-pressed={!period} onClick={()=>filter('')}>All dates</button>
         {periods.map(m=><button key={m} aria-pressed={period===m} onClick={()=>filter(m)}>{new Date(m+'-01T12:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</button>)}
       </div>
       {error?<p role="alert">Unable to load fixtures.<button onClick={refresh}>Try again</button></p>:!visible?<span className="skeleton" role="status" aria-label="Loading fixtures"/>:
-        !visible.length?<p>No fixtures scheduled for these dates.</p>:
+        !visible.length?<p>{archive?'No completed rounds for these dates.':'No fixtures scheduled for these dates.'}</p>:
         visible.map((event,i)=>{
           const date=new Date(event.start);
           return <article key={event.id||i} className="date-row">
             <time dateTime={event.start}><b>{event.start.slice(8,10)}</b>{date.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</time>
-            <div><small>{event.id?'Live | ':''}{event.start.slice(11,16)} SAST</small><h2>{event.name}</h2><span>{event.format}</span></div>
-            {event.id?<Link href={'/board/'+event.id}>Join board <ArrowRight size={18}/></Link>:<strong>Scheduled</strong>}
+            <div><small>{event.complete?'Complete | ':event.id?'Live | ':''}{event.start.slice(11,16)} SAST</small><h2>{event.name}</h2><span>{event.format}</span></div>
+            {event.id?<Link href={'/board/'+event.id+'/fixtures'}>{event.complete?'View rounds':'Join board'} <ArrowRight size={18}/></Link>:<strong>Scheduled</strong>}
           </article>
         })}
     </section>

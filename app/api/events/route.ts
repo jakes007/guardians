@@ -8,14 +8,18 @@ export async function GET(request:Request){
   const events=services().db.collection('events');
   const headers={'Cache-Control':'no-store','Vercel-CDN-Cache-Control':'public, s-maxage=15'};
   if(live)return Response.json(await hasConnectedBoard(),{headers:{...headers,'Vercel-CDN-Cache-Control':'public, s-maxage=5'}});
+  const archive=new URL(request.url).searchParams.has('archive');
   const today=clubDay(Date.now());
-  const docs=await events.where(Filter.or(Filter.where('status','==','Live'),Filter.where('published','==',true)))
+  const docs=await events.where(archive?Filter.where('status','==','Round complete'):
+    Filter.or(Filter.where('status','==','Live'),Filter.where('published','==',true)))
     .select('name','start','status','format','published').get();
   const rows=docs.docs.flatMap(d=>{
-    if(!['Live','Draft'].includes(d.get('status')))return [];
+    if(!['Live','Draft','Round complete'].includes(d.get('status')))return [];
     const start=String(d.get('start')),active=d.get('status')==='Live';
-    if(!active&&(d.get('published')!==true||start.slice(0,10)<today))return [];
-    return [{name:String(d.get('name')),start,format:String(d.get('format')||''),id:active?d.id:null}];
-  }).sort((a,b)=>Number(!!b.id)-Number(!!a.id)||a.start.localeCompare(b.start));
+    const complete=d.get('status')==='Round complete';
+    if(complete!==archive)return [];
+    if(!active&&!complete&&(d.get('published')!==true||start.slice(0,10)<today))return [];
+    return [{name:String(d.get('name')),start,format:String(d.get('format')||''),complete,id:active||complete?d.id:null}];
+  }).sort((a,b)=>Number(a.complete)-Number(b.complete)||Number(!!b.id)-Number(!!a.id)||(a.complete?b.start.localeCompare(a.start):a.start.localeCompare(b.start)));
   return Response.json(rows,{headers});
 }

@@ -1,0 +1,92 @@
+'use client';
+
+import Link from 'next/link';
+import {use,useState,useEffect,useRef} from 'react';
+import {ArrowLeft,ArrowRight,Radio,X,MonitorPlay,LockKeyhole} from 'lucide-react';
+import type {PublicEvent,Feed} from '@/lib/live-boards';
+import {Tables} from '../../../admin/fixtures/table';
+import {LegStats} from '../../../watch/leg-stats';
+import '../../../admin/dashboard.css';
+import '../../../admin/fixtures/fixtures.css';
+import '../../board.css';
+import './public.css';
+
+function usePublicData<T>(url:string,interval:number,paused=false){
+  const [data,set]=useState<T>(),[failed,fail]=useState(false);
+  useEffect(()=>{
+    if(paused)return;
+    let disposed=false,pending=false,timer:number;
+    const controller=new AbortController();
+    async function refresh(){
+      if(pending||document.hidden||disposed)return;
+      clearTimeout(timer);
+      pending=true;
+      let wait=interval;
+      try{
+        const response=await fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
+        if(!response.ok)throw Error();
+        const value=await response.json();
+        if(value===null||value.rounds&&!value.active)wait=30000;
+        if(!disposed){set(value);fail(false)}
+      }catch{if(!disposed)fail(true)}
+      finally{
+        pending=false;
+        if(!disposed)timer=window.setTimeout(refresh,wait);
+      }
+    }
+    void refresh();
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{disposed=true;controller.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',refresh)};
+  },[url,interval,paused]);
+  return {data,failed};
+}
+
+function Options({event,game,board,close}:{event:string;game:string;board:number;close:()=>void}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{dialog.current?.showModal()},[]);
+  const {data,failed}=usePublicData<Feed>('/api/watch',2500);
+  const b=data?.find(e=>e.id===event)?.boards.find(v=>v.detail?.id===game);
+  const station=b?.board??board;
+  return <dialog ref={dialog} className="fixture-options" aria-labelledby="station-title" onClose={close}
+    onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+    <section>
+      <header><h2 id="station-title">Board {station}</h2>
+        <button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
+      {failed&&<p role="status">Reconnecting…</p>}
+      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?<p>This match is no longer live.</p>:<>
+        <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
+        <LegStats board={b}/>
+        <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>
+        <Link href={'/board/'+event+'?board='+station}><LockKeyhole size={17}/>Join board {station}</Link>
+      </>}
+    </section>
+  </dialog>
+}
+
+export default function PublicFixtures({params}:{params:Promise<{eventId:string}>}){
+  const {eventId}=use(params);
+  const [selected,select]=useState<{game:string;board:number}>();
+  const [round,setRound]=useState('');
+  const {data:event,failed}=usePublicData<PublicEvent|null>('/api/public-round?event='+encodeURIComponent(eventId),8000,!!selected);
+  const data=event?.rounds.find(v=>v.roundId===(round||event.active))??event?.rounds.find(v=>!v.complete)??event?.rounds.at(-1);
+  return <main className="guardian-admin fx board-page spectator">
+    <nav><Link href="/board"><ArrowLeft size={18}/>Events</Link>
+      <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></nav>
+    {failed&&<p role="status">Reconnecting to fixtures…</p>}
+    {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!data?<h1>No active round</h1>:<>
+      <div className="board-heading">
+        <div><h1>{event.name}</h1><span>{data.complete?'Complete | ':<Radio size={18}/>}Round {data.index+1} | {data.r.kind} | {data.r.game}</span></div>
+        {event.active&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
+      </div>
+      <div className="air-tabs round-history" aria-label="Event rounds">{event.rounds.map(v=>
+        <button key={v.roundId} aria-pressed={v===data} onClick={()=>setRound(v.complete?v.roundId:'')}>
+          Round {v.index+1} | {v.r.kind}{!v.complete&&<Radio size={16} aria-label="Live"/>}
+        </button>)}</div>
+      <Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
+        const board=data.claims[m.key]?.board;
+        if(board)select({game:data.roundId+m.key,board});
+      }}/>
+    </>}
+    {selected&&<Options event={eventId} {...selected} close={()=>select(undefined)}/>}
+  </main>
+}

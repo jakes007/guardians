@@ -180,3 +180,26 @@ export function correctedResults(r:Round,previous:Results,results:Results){
   if(!r.auto&&r.kind!=='Round robin')for(const m of after)manual[m.key]=results[m.key].a>results[m.key].b?m.a:m.b;
   return {error:'',manual};
 }
+
+// Replace internal player IDs with round-local slots before publishing the grid.
+export function publicSheet(r:Round,names:Names,results:Results,manual:Names,claims:Record<string,{board:number}>){
+  const order=r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
+  const slots=new Map(order.map((id,i)=>[id,'s'+i]));
+  const slot=(id:string)=>slots.get(id)||'';
+  const {kind,sizes,groups,count,game,doubleIn,legs,best,draw,points,win,tie,loss,showOrder,averages,auto,third}=r;
+  const view:Round={kind,sizes,groups,count,game,doubleIn,legs,best,draw,points,win,tie,loss,showOrder,averages,auto,third,
+    order:order.map(slot),disabled:r.disabled?.map(slot),placement:'',stats:false,
+    stages:r.stages.map(({name,legs,best})=>({name,legs,best})),pairings:{}};
+  const scores:Results={},advances:Names={},boards:Record<string,{board:number}>={};
+  for(const {a,b,key} of matches(r,results,manual)){
+    if(kind==='Round robin')view.pairings![pair(slot(a),slot(b))]={key,a:slot(a)};
+    if(results[key]){
+      const score=results[key];
+      scores[key]={a:score.a,b:score.b,...(averages&&score.avgA!=null?{avgA:score.avgA}:{}),...(averages&&score.avgB!=null?{avgB:score.avgB}:{})};
+    }
+    if(manual[key])advances[key]=slot(manual[key]);
+    if(claims[key])boards[key]={board:claims[key].board};
+  }
+  const labels:Names=Object.fromEntries(order.map(id=>[slot(id),names[id]||'Removed player']));
+  return {r:view,names:labels,results:scores,manual:advances,claims:boards};
+}

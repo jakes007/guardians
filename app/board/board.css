@@ -103,3 +103,8 @@ main.board-lobby.schedule::after{content:"";position:fixed;inset:0;z-index:-1;po
  .contact .event-card svg:last-child{grid-column:3;grid-row:1}
  .contact .event-card span{grid-column:1/-1;font-size:clamp(14px,4vw,16px)}
 }
+
+.schedule .event-view{display:flex;border-bottom:1px solid var(--line)}
+.schedule .event-view button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#bbc4d9;min-height:48px;font-size:clamp(14px,2vw,18px);padding:6px}
+.schedule .event-view button[aria-pressed=true]{color:var(--white);border-color:var(--blue);background:#213a841f}
+.schedule .event-view button:hover{color:var(--white)}
