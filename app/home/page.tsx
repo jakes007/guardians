@@ -155,7 +155,7 @@ export default function PublicLanding() {
             <span className={styles.skeletonText}/><span className={styles.skeletonIcon}/>
           </button>:<Link href={dashboard||signInPath} prefetch={false} className={styles.create} onNavigate={(event) => {
             event.preventDefault();
-            void openAuth(dashboard||signUpPath);
+            void openAuth(dashboard||signInPath);
           }}>{dashboard?'Dashboard':'Sign in'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>}
           <Link href="/watch" data-live={onAir} className={styles.watch} onNavigate={(event)=>{
             event.preventDefault();
