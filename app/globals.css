@@ -291,19 +291,33 @@ h1 {
 .form-utility button:hover, .switch-link:hover { color: var(--white); }
 
 .auth-feedback {
-  margin: 15px 0 0;
-  padding: 10px 12px;
-  border-left: 2px solid var(--blue);
-  background: rgba(47, 107, 255, .09);
-  color: #d9e1ff;
-  font-size: 13px;
-  line-height: 1.45;
+  --accent: #82a3ff;
+  display: grid;
+  grid-template-columns: 20px 1fr 32px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 7px 5px 7px 12px;
+  border-radius: 12px;
+  color: var(--white);
+  background: rgba(47,107,255,.12);
+  border: 1px solid rgba(130,163,255,.35);
+  font-size: clamp(13px,1.6dvh,16px);
+  line-height: 1.36;
+  font-weight: 500;
 }
 .auth-feedback--error {
-  border-left-color: var(--orange);
-  background: rgba(255, 122, 26, .08);
-  color: #ffd1b1;
+  --accent: var(--orange);
+  background: rgba(255,122,26,.10);
+  border-color: rgba(255,122,26,.36);
 }
+.auth-feedback svg { width: 20px; height: 20px; color: var(--accent); }
+.auth-feedback button { display:grid; place-items:center; width:32px; height:32px; background:none; border:0; cursor:pointer; }
+.auth-feedback button svg { width: 16px; }
+.auth-feedback button:active { transform:scale(.9); }
+.auth-panel:has(.auth-feedback) .or-divider { margin-block: 8px; }
+.auth-panel:has(.auth-feedback) .switch-copy { margin-top: 10px; }
+.auth-panel:has(.auth-feedback) .primary-action { margin-top: 10px; }
 
 .primary-action {
   display: grid;
@@ -963,3 +977,13 @@ main:is(.club-records,.board-lobby.schedule)::before{
 .auth-panel button.switch-link { font-weight: 700; }
 .auth-screen--signup .auth-panel { container-type: inline-size; }
 .auth-screen--signup #auth-title { font-size: min(44px, 9.6cqi); }
+
+.auth-panel .fields[hidden] { display: none; }
+.auth-panel .edit-setup { display:block; margin:12px auto 0; background:none; border:0; color:#82a3ff; font-weight:600; cursor:pointer; }
+@media (max-height: 760px) {
+  .auth-screen--signup .auth-panel { padding-block: 14px; }
+  .auth-screen--signup .fields { gap: 8px; }
+  .auth-screen--signup .field { gap: 4px; }
+  .auth-screen--signup .field input { height: 40px; }
+  .auth-screen--signup #auth-title { margin-bottom: 12px; }
+}

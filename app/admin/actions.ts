@@ -2,7 +2,7 @@
 
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { cookieName, memberCookieName, services, isAdmin, requireAdmin } from '@/lib/guardians';
+import { cookieName, memberCookieName, services, isAdmin, requireAdmin, currentPlayer } from '@/lib/guardians';
 
 import {allowAttempt, createAdminSession, createMemberSession, digest, firebaseRequest, sameOrigin, secureCookie} from '@/lib/admin-security';
 import { deletePlayer as removePlayer, listPlayers as getPlayers, linkVerifiedPlayer, savePlayer as writePlayer, unlinkPlayer as releasePlayer, validatePlayer } from '@/lib/players';
@@ -65,7 +65,7 @@ export async function createMemberAccount(data: FormData) {
   const password = data.get('password');
   const ip = (await headers()).get('x-vercel-forwarded-for') || 'local';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
-    typeof password !== 'string' || password.length < 12 || password.length > 128) {
+    password !== data.get('confirmPassword') || typeof password !== 'string' || password.length < 12 || password.length > 128) {
     return { ok: false as const, error: 'invalid' };
   }
   try {
@@ -80,36 +80,48 @@ export async function createMemberAccount(data: FormData) {
     const player = await db.doc('players/' + playerId).get();
     if (!player.exists || player.get('emailNormalized') !== email) return { ok: true as const };
 
-    const created = await firebaseRequest('signUp', {
-      email,
-      password,
-      displayName: [player.get('firstName'), player.get('surname')].filter(Boolean).join(' '),
-      returnSecureToken: true,
-    });
-    if (typeof created.idToken !== 'string' || typeof created.localId !== 'string') return { ok: false as const, error: 'unavailable' };
-    try {
-      await firebaseRequest('sendOobCode', {
-        requestType: 'VERIFY_EMAIL',
-        idToken: created.idToken,
-        continueUrl: 'https://guardians-darts.vercel.app/auth?verified=1',
-        canHandleCodeInApp: false,
-      });
-      return { ok: true as const };
-    } catch {
-      await auth.deleteUser(created.localId).catch(() => undefined);
-      return { ok: true as const };
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : '';
-    if (message === 'firebase_EMAIL_EXISTS') {
-      try {
-        await firebaseRequest('sendOobCode', { requestType: 'PASSWORD_RESET', email });
-      } catch {
-        // Keep the response generic so the page does not reveal account existence.
+    // A fresh Google sign-in may add a password only to its own linked player.
+    const member = await currentPlayer();
+    if (member?.email === email && member.playerId === playerId) {
+      const session = (await cookies()).get(memberCookieName)?.value;
+      const proof = session && await auth.verifySessionCookie(session, true);
+      const account = await auth.getUser(member.uid);
+      if (proof && proof.uid === member.uid && proof.firebase.sign_in_provider === 'google.com' &&
+          proof.auth_time > Date.now()/1000 - 300 && account.emailVerified &&
+          account.email?.toLowerCase() === email && !await isAdmin(member.uid) &&
+          !account.providerData.some(provider => provider.providerId === 'password')) {
+        await auth.updateUser(member.uid, {password});
+        return {ok:true as const, signedIn:await login(data) === 'player'};
       }
-      return { ok: true as const };
     }
-    return { ok: false as const, error: 'unavailable' };
+    let token: string;
+    try {
+      const created = await firebaseRequest('signUp', {email, password, returnSecureToken:true});
+      token = created.idToken;
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== 'firebase_EMAIL_EXISTS') throw error;
+      // Never replace a password or send a reset from the setup form.
+      try {
+        const existing = await firebaseRequest('signInWithPassword', {email,password,returnSecureToken:true});
+        token = existing.idToken;
+        const user = await auth.verifyIdToken(token, true);
+        if (user.email_verified) {
+          if (await isAdmin(user.uid)) return {ok:true as const};
+          return {ok:true as const, signedIn:await login(data) === 'player'};
+        }
+      } catch {
+        return {ok:true as const};
+      }
+    }
+    if (!token) throw new Error('Missing setup token');
+    await firebaseRequest('sendOobCode', {
+      requestType: 'VERIFY_EMAIL', idToken:token,
+      continueUrl:'https://guardians-darts.vercel.app/auth?verified=1',
+      canHandleCodeInApp:false,
+    });
+    return {ok:true as const};
+  } catch {
+    return {ok:false as const,error:'unavailable'};
   }
 }
 

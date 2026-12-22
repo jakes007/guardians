@@ -177,6 +177,7 @@ export async function linkVerifiedPlayer(uid: string, email: string) {
     const existingUid = player.get('authUid');
     if (typeof existingUid === 'string' && existingUid !== uid) throw new Error('player_already_linked');
     if (authIndex.exists && authIndex.get('playerId') !== playerId) throw new Error('account_already_linked');
+    if (existingUid === uid && authIndex.exists) return;
     transaction.set(authRef, { playerId, linkedAt: now });
     transaction.update(playerRef, { authUid: uid, linkedAt: now, updatedAt: now });
   });

@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       stage = 'authorization_start';
       const state = randomBytes(32).toString('base64url');
       const verifier = randomBytes(32).toString('base64url');
-      jar.set(oauthCookie,encrypt(JSON.stringify({state,verifier,expires:Date.now()+300000})),{...secureCookie,maxAge:300});
+      jar.set(oauthCookie,encrypt(JSON.stringify({state,verifier,setup:params.get('intent')==='setup',expires:Date.now()+300000})),{...secureCookie,maxAge:300});
       const query = new URLSearchParams({
         client_id:clientId,redirect_uri:callback,response_type:'code',scope:'openid email',
         state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
     }
     stage = 'member_session_creation';
     const session = await createMemberSession(firebaseIdentity.idToken);
-    const result = NextResponse.redirect(origin + '/player');
+    const result = NextResponse.redirect(origin + (saved.setup ? '/auth?mode=setup&google=1' : '/player'));
     result.cookies.set(memberCookieName, session, {...secureCookie, maxAge: 7200});
     return result;
   } catch (error) {

@@ -1,12 +1,14 @@
+import { currentPlayer } from '@/lib/guardians';
 import { redirect } from 'next/navigation';
 import { AuthExperience } from './auth-experience';
 
-type AuthPageProps = { searchParams: Promise<{ mode?: string; error?: string; verified?: string }> };
+type AuthPageProps = { searchParams: Promise<{ mode?: string; error?: string; verified?: string; google?: string }> };
 
 export default async function AuthPage({ searchParams }: AuthPageProps) {
   const params = await searchParams;
   if (params.mode === 'signup') redirect('/auth');
   const mode = params.mode === 'setup' ? 'signup' : 'signin';
+  const verifiedPlayer = params.google === '1' && mode === 'signup' ? await currentPlayer() : null;
   const initialError = params.error === 'unregistered'
     ? 'Player access could not be confirmed. Check that you are using the verified email on the club register, or ask an administrator to review your details.'
     : params.error === 'player-link'
@@ -14,5 +16,5 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
       : params.error === 'google'
         ? 'Google sign-in could not be completed. Please try again.'
         : undefined;
-  return <AuthExperience key={mode} initialMode={mode} initialError={initialError} initialNotice={params.verified === '1' ? 'Email verified. Sign in to open your player account.' : undefined} />;
+  return <AuthExperience key={mode} initialMode={mode} googleEmail={verifiedPlayer?.email} initialError={initialError} initialNotice={verifiedPlayer ? 'Google confirmed. Enter your password twice to finish.' : params.verified === '1' ? 'Return to your setup screen or sign in here.' : undefined} />;
 }
