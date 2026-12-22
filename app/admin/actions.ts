@@ -64,8 +64,8 @@ export async function createMemberAccount(data: FormData) {
     return { ok: false as const, error: 'invalid' };
   }
   try {
-    if (!await allowAttempt('member-signup-ip:' + ip, 12) ||
-      !await allowAttempt('member-signup-email:' + email, 5)) return { ok: false as const, error: 'unavailable' };
+    if (!await allowAttempt('member-password-setup-ip:' + ip, 12) ||
+      !await allowAttempt('member-password-setup-email:' + email, 5)) return { ok: false as const, error: 'unavailable' };
     const { db, auth } = services();
     const indexId = digest(email);
     const emailIndex = await db.doc('playerEmailIndex/' + indexId).get();
