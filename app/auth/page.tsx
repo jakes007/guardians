@@ -21,5 +21,6 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
       : params.error === 'google'
         ? 'Google sign-in could not be completed. Please try again.'
         : undefined;
-  return <AuthExperience codesEnabled={setupMailReady()} key={mode} initialMode={mode} googleEmail={verifiedPlayer?.email} initialError={initialError} initialNotice={verifiedPlayer ? 'Google confirmed. Enter your password twice to finish.' : params.verified === '1' ? 'Return to your setup screen or sign in here.' : undefined} />;
+  // A setup cookie refresh can change the server mode after pushState. Keep the active form mounted.
+  return <AuthExperience codesEnabled={setupMailReady()} initialMode={mode} googleEmail={verifiedPlayer?.email} initialError={initialError} initialNotice={verifiedPlayer ? 'Google confirmed. Enter your password twice to finish.' : params.verified === '1' ? 'Return to your setup screen or sign in here.' : undefined} />;
 }
