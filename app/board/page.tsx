@@ -50,7 +50,7 @@ export default function Events(){
           return <article key={event.id||i} className="date-row">
             <time dateTime={event.start}><b>{event.start.slice(8,10)}</b>{date.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</time>
             <div><small>{event.complete?'Complete | ':event.id?'Live | ':''}{event.start.slice(11,16)} SAST</small><h2>{event.name}</h2><span>{event.format}</span></div>
-            {event.id?<Link href={'/board/'+event.id+'/fixtures'}>{event.complete?'View rounds':'Join board'} <ArrowRight size={18}/></Link>:<strong>Scheduled</strong>}
+            {event.id?<Link href={'/board/'+event.id+'/fixtures'}>{event.complete?'View rounds':'View fixtures'} <ArrowRight size={18}/></Link>:<strong>Scheduled</strong>}
           </article>
         })}
     </section>
