@@ -28,6 +28,8 @@ export function IntroGate() {
   const [revealed, setRevealed] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+  const [playbackBlocked, setPlaybackBlocked] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -49,7 +51,8 @@ export function IntroGate() {
       }
     };
     video.addEventListener('ended', reveal);
-    video.addEventListener('error', reveal);
+    const onError = () => { setPlaybackBlocked(true); };
+    video.addEventListener('error', onError);
     video.addEventListener('playing', onPlaying);
     if (video.ended) { reveal(); setVideoReady(true); }
     else if (video.error) reveal();
@@ -58,7 +61,8 @@ export function IntroGate() {
         try {
           await waitUntilPlayable(video, startup.signal);
           if (cancelled) return;
-          video.muted = false;
+          // Mobile browsers reliably allow autoplay when the video is muted.
+          video.muted = true;
           await video.play();
         } catch {
           if (cancelled) return;
@@ -66,7 +70,7 @@ export function IntroGate() {
           try {
             await video.play();
           } catch {
-            if (!cancelled) { setVideoReady(true); reveal(); }
+            if (!cancelled) setPlaybackBlocked(true);
           }
         }
       })();
@@ -75,7 +79,7 @@ export function IntroGate() {
       cancelled = true;
       startup.abort();
       video.removeEventListener('ended', reveal);
-      video.removeEventListener('error', reveal);
+      video.removeEventListener('error', onError);
       video.removeEventListener('playing', onPlaying);
     };
   }, [router]);
@@ -85,10 +89,47 @@ export function IntroGate() {
       <div className="intro-launch-screen" aria-hidden="true">
         <Image src="/brand/guardians-dart-club.webp" alt="" width={829} height={322} priority unoptimized />
       </div>
-      <video ref={videoRef} playsInline preload="auto" aria-label="Guardians logo animation">
+      <video ref={videoRef} autoPlay muted playsInline preload="auto" aria-label="Guardians logo animation">
         <source src="/intro/guardians-intro-portrait.mp4" media="(orientation: portrait)" type="video/mp4" />
         <source src="/intro/guardians-intro-landscape.mp4" type="video/mp4" />
       </video>
+      {videoReady && !revealed && !playbackBlocked && <button
+        type="button"
+        className="intro-sound-toggle"
+        aria-label={soundEnabled ? 'Turn intro sound off' : 'Turn intro sound on'}
+        aria-pressed={soundEnabled}
+        onClick={() => {
+          const video = videoRef.current;
+          if (!video) return;
+          const nextSoundState = !soundEnabled;
+          video.muted = !nextSoundState;
+          setSoundEnabled(nextSoundState);
+          if (nextSoundState) video.play().catch(() => setSoundEnabled(false));
+        }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          {soundEnabled
+            ? <><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></>
+            : <><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></>}
+        </svg>
+        {soundEnabled ? 'SOUND OFF' : 'SOUND ON'}
+      </button>}
+      {playbackBlocked && !revealed && <button type="button" className="intro-play-fallback" onClick={async () => {
+        const video = videoRef.current;
+        if (!video) return;
+        setPlaybackBlocked(false);
+        try {
+          video.muted = false;
+          await video.play();
+        } catch {
+          try {
+            video.muted = true;
+            await video.play();
+          } catch {
+            setPlaybackBlocked(true);
+          }
+        }
+      }}>PLAY INTRO</button>}
       {revealed && <>
         <button type="button" className="intro-replay" aria-label="Replay intro" onClick={() => {
           const video = videoRef.current;
@@ -96,6 +137,7 @@ export function IntroGate() {
           setRevealed(false);
           video.currentTime = 0;
           video.muted = false;
+          setSoundEnabled(true);
           video.play().catch(() => {
             video.muted = true;
             video.play().catch(() => { setVideoReady(true); setRevealed(true); });
