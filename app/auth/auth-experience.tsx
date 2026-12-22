@@ -168,10 +168,10 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
           {initialError && !error && <div className="auth-feedback" role="status">{initialError}</div>}
           {notice && !error && <div className="auth-feedback" role="status">{notice}</div>}
           {error && <div className="auth-feedback auth-feedback--error" role="alert">{error}</div>}
-          <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{busy ? signIn ? 'Signing in…' : 'Creating account…' : signIn ? 'Sign in' : 'Create account'}</button>
+          <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{busy ? signIn ? 'Signing in…' : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
           <div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
-            {(['apple','google','facebook'] as const).map(provider =>
+            {(['google'] as const).map(provider =>
               <button className={'social-button social-button--' + provider} key={provider} type="button" onClick={provider === 'google' ? () => {setGooglePending(true);window.location.assign('/auth/google')} : undefined} aria-label={'Continue with ' + provider}>
                 {googlePending&&provider==='google'?<span className="loading-ring"/>:<SocialIcon provider={provider}/>}
               </button>
