@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyDraw,rankedDraw,sourceRound,makeRound,matches,preservePairs,publicSheet} from '../lib/fixtures.ts';
+import {plannedLayout,previewDraw,groups,emptyDraw,rankedDraw,sourceRound,makeRound,matches,preservePairs,publicSheet} from '../lib/fixtures.ts';
 
 test('public fixtures preserve player sides and boards without player IDs or scorer secrets',()=>{
   const ids=['privateA','privateB','privateC','privateD'];
@@ -35,4 +35,19 @@ test('empty rounds retain the pool and live seeding uses the latest round robin'
   assert.equal(rankedDraw(rr,results,ids)[0],'b');
   rr.disabled=['b'];
   assert.ok(!rankedDraw(rr,results,ids).includes('b'));
+});
+
+test('planned rounds show group sizes, byes and stages without assigned players',()=>{
+  for(const kind of ['Round robin','Knockout','Double elimination']){
+    const round=makeRound(Array.from({length:7},(_,i)=>'private'+i),kind);
+    round.sizes=[3,4];
+    round.stages[0].legs=3;
+    const layout=plannedLayout(round);
+    assert.doesNotMatch(JSON.stringify(layout),/private/);
+    const {r,names}=previewDraw(layout);
+    assert.deepEqual(groups(r).map(g=>g.length),[3,4]);
+    assert.deepEqual(matches(r).map(m=>m.stage),matches(round).map(m=>m.stage));
+    assert.equal(r.stages[0].legs,3);
+    assert.ok(Object.values(names).every(n=>n==='To be decided'));
+  }
 });

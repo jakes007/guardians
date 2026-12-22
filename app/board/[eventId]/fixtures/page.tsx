@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {use,useState,useEffect,useRef} from 'react';
 import {ArrowLeft,ArrowRight,Radio,X,MonitorPlay,LockKeyhole} from 'lucide-react';
 import type {PublicEvent,Feed} from '@/lib/live-boards';
+import {previewDraw} from '@/lib/fixtures';
 import {Tables} from '../../../admin/fixtures/table';
 import {LegStats} from '../../../watch/leg-stats';
 import '../../../admin/dashboard.css';
@@ -77,14 +78,14 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
     {failed&&<p role="status">Reconnecting to fixtures…</p>}
     {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>No active round</h1>:<>
       <div className="board-heading">
-        <div><h1>{event.name}</h1><span>{data?.complete?'Complete | ':data?<Radio size={18}/>:null}Round {stage.index+1} | {stage.kind}{data&&' | '+data.r.game}</span></div>
+        <div><h1>{event.name}</h1><span>{data?.complete?'Complete | ':data?<Radio size={18}/>:'Upcoming | '}Round {stage.index+1} | {stage.kind}{data&&' | '+data.r.game}</span></div>
         {event.active&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
       </div>
       <div className="air-tabs round-history" aria-label="Event rounds">{event.stages.map(v=>
         <button key={v.index} aria-pressed={v===stage} onClick={()=>setRound(v.index)}>
           Round {v.index+1} | {v.kind}{event.active&&current?.index===v.index&&<Radio size={16} aria-label="Live"/>}
         </button>)}</div>
-      {!data?<div className="pending-round" role="status"><LockKeyhole/>In progress</div>:<Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
+      {!data?stage.layout&&<Tables key={stage.index} spectator planned {...previewDraw(stage.layout)}/>:<Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
         const board=data.claims[m.key]?.board;
         if(board)select({game:data.roundId+m.key,board});
       }}/> }

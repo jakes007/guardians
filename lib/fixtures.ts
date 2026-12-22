@@ -227,3 +227,18 @@ export function publicSheet(r:Round,names:Names,results:Results,manual:Names,cla
   const labels:Names=Object.fromEntries(order.map(id=>[slot(id),names[id]||'Removed player']));
   return {r:view,names:labels,results:scores,manual:advances,claims:boards};
 }
+
+export function plannedLayout(r:Round){
+  const {kind,count,groups,sizes,game,legs,best,draw,points,third,showOrder}=r;
+  return {kind,count,groups,sizes,game,legs,best,draw,points,third,showOrder,
+    places:kind==='Round robin'?r.order.length:count,
+    stages:r.stages.map(({name,legs,best})=>({name,legs,best}))};
+}
+
+export function previewDraw(layout:ReturnType<typeof plannedLayout>){
+  const {places,...settings}=layout;
+  const order=Array.from({length:places},(_,i)=>'slot'+i);
+  const r={...makeRound(order,settings.kind),...settings};
+  const names:Names=Object.fromEntries(order.map(id=>[id,'To be decided']));
+  return {r,names};
+}

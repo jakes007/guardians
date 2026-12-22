@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
-import {publicSheet,matches,type Names,type Plan} from './fixtures';
+import {plannedLayout,publicSheet,matches,type Names,type Plan} from './fixtures';
 import {newGame,routes,tally,type Game} from './scoring';
 
 function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
@@ -82,7 +82,7 @@ export async function publicRound(id:string){
     archives.set(id,{revision,until:Date.now()+60000,rows:history});
   }
   const sheets=active?[...history,active]:history.slice();
-  const stages=plan.rounds.map(({kind},index)=>({index,kind}));
+  const stages=plan.rounds.map((r,index)=>({index,kind:r.kind,layout:sheets.some(v=>v.index===index)?undefined:plannedLayout(r)}));
   return {name:plan.name,active:active?.roundId,stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
 }
 export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
