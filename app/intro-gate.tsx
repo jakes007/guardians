@@ -29,6 +29,7 @@ export function IntroGate() {
   const [isEntering, setIsEntering] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [playbackBlocked, setPlaybackBlocked] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -92,6 +93,27 @@ export function IntroGate() {
         <source src="/intro/guardians-intro-portrait.mp4" media="(orientation: portrait)" type="video/mp4" />
         <source src="/intro/guardians-intro-landscape.mp4" type="video/mp4" />
       </video>
+      {videoReady && !revealed && !playbackBlocked && <button
+        type="button"
+        className="intro-sound-toggle"
+        aria-label={soundEnabled ? 'Turn intro sound off' : 'Turn intro sound on'}
+        aria-pressed={soundEnabled}
+        onClick={() => {
+          const video = videoRef.current;
+          if (!video) return;
+          const nextSoundState = !soundEnabled;
+          video.muted = !nextSoundState;
+          setSoundEnabled(nextSoundState);
+          if (nextSoundState) video.play().catch(() => setSoundEnabled(false));
+        }}
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          {soundEnabled
+            ? <><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></>
+            : <><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></>}
+        </svg>
+        {soundEnabled ? 'SOUND ON' : 'SOUND ON'}
+      </button>}
       {playbackBlocked && !revealed && <button type="button" className="intro-play-fallback" onClick={async () => {
         const video = videoRef.current;
         if (!video) return;
@@ -115,6 +137,7 @@ export function IntroGate() {
           setRevealed(false);
           video.currentTime = 0;
           video.muted = false;
+          setSoundEnabled(true);
           video.play().catch(() => {
             video.muted = true;
             video.play().catch(() => { setVideoReady(true); setRevealed(true); });
