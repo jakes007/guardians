@@ -189,7 +189,6 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
     <header>
       <button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button>
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
-      <strong role="status"><Radio/>{status}</strong>
       <div className="air-actions">{eventId&&<Link className="join-watch" aria-label="Back to fixtures" title="Back to fixtures" href={'/board/'+eventId+'/fixtures'}><Table2 size={18}/><span>Back to fixtures</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
         const dialog=stats.current!;
         dialog.showModal();
@@ -210,6 +209,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       <div key={d.rows.length}><small>Last visit</small>
         {latest?<span>{b.players[latest.player]} <b>{latest.value}</b></span>:<span>Waiting for throw</span>}
       </div>
+      <strong className="match-signal" role="status"><Radio aria-hidden/>{status}</strong>
       {checkout?<div><small>Checkout</small><b>{checkout}</b></div>:
         <div><small>Best visit this leg</small><b>{latest?Math.max(...d.rows.map(row=>row.value)):'—'}</b></div>}
     </div>

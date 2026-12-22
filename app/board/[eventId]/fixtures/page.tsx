@@ -58,7 +58,6 @@ function Options({event,game,board,close}:{event:string;game:string;board:number
         <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
         <LegStats board={b}/>
         <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>
-        <Link href={'/board/'+event+'?board='+station}><LockKeyhole size={17}/>Join board {station}</Link>
       </>}
     </section>
   </dialog>

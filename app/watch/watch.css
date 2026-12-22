@@ -18,7 +18,6 @@
 .club-scorer.following{display:grid;width:min(100%,1250px);grid-template-columns:minmax(0,1fr);grid-template-rows:10% 38% 14% minmax(0,1fr)}
 .following header,.following .players,.following #history{grid-area:auto;height:auto}
 .following header{font-size:clamp(13px,2vw,19px);gap:8px}
-.following header strong{color:var(--orange);text-align:right}
 .following header button{display:flex;align-items:center;gap:6px;min-height:44px;font:inherit;white-space:nowrap}
 .following header button:hover{color:var(--orange)}
 .following header button:active{transform:scale(.96)}
@@ -29,7 +28,6 @@
 @media(orientation:portrait){
  .club-scorer.following{grid-template-rows:10% 25% 12% minmax(0,1fr)}
  .following header{display:grid;grid-template-columns:auto 1fr;align-content:center;gap:0}
- .following header strong{grid-area:1/2/3/3}
  .following header button{min-height:34px}
  .following .meta{font-size:13px}
  .following .player .score{margin-top:1.5dvh}
@@ -57,11 +55,10 @@
 .no-game img{width:36%;height:clamp(150px,30dvh,320px);object-fit:cover;object-position:top}
 .broadcast{background:#090a10 }
 .club-scorer.following{background:transparent}
-.following header strong{display:flex;gap:8px;align-items:center;justify-content:flex-end}
 .following header svg{color:var(--orange);width:20px}
 .following .player::before{opacity:.33}
 .following .player.active::before{opacity:.44}
-.following .ticker{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-inline:2vw;gap:10px}
+.following .ticker{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);padding-inline:2vw;gap:10px}
 .ticker>div{display:grid;gap:4px;min-width:0;font-size:clamp(14px,2vw,23px)}
 .ticker>div:last-child{text-align:right}
 .ticker small{color:#b6bbcf;font-size:clamp(12px,1.4vw,16px)}
@@ -95,7 +92,14 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .broadcast{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none;overflow:hidden}
 .following .player .name{white-space:normal;overflow-wrap:anywhere;line-height:1.1;overflow:visible}
 .following .ticker span{white-space:normal;overflow-wrap:anywhere}
-.following .ticker>div:last-child{flex:none}
+.following .ticker>div:last-child{justify-self:end}
+.following .match-signal{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--orange);text-align:center;font-size:clamp(14px,1.6vw,21px)}
+.following .match-signal svg{width:1.15em;height:1.15em;flex:none}
+@media(max-width:600px){
+  .following .ticker{gap:6px;padding-inline:1vw}
+  .following .match-signal{max-width:26vw;flex-direction:column;gap:2px;font-size:13px}
+  .following .ticker>div{max-height:100%;overflow:auto}
+}
 @media(orientation:portrait){
  .following .player .name{min-height:2.2em;font-size:min(4vw,2.25dvh,25px)}
  .following .player .score{margin-top:.3dvh}
@@ -202,7 +206,6 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 @media(max-width:700px){
  .queue li{grid-template-columns:1fr auto 1fr;font-size:14px;gap:8px;padding:13px}
  .queue small{grid-column:1/-1;text-align:center}
- .following header strong svg{display:none}
  .air-actions{gap:4px}
  .following header{font-size:12px}
 }
