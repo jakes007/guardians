@@ -111,7 +111,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   return <main className="club-scorer" data-recording={pending==='visit'}>
     <header>
       <img className="logo" alt="Guardians" src="/brand/guardians-dart-club.webp"/>
-      <div className="meta"><strong>Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
+      <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
       <div className="tools">
         <button aria-label="Leg stats" onClick={()=>show('stats')}><ChartNoAxesColumn/></button><i/>
         <button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button>

@@ -105,7 +105,7 @@ export default function Watch(){
         return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
-            <small>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
+            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
           </span>
           {b.detail?<><span className="watch-line"><span/> <small>Legs</small><small>Left</small></span>
             {b.players.map((name,i)=><span key={i} className={'watch-line'+(b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
@@ -210,7 +210,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       <div key={d.rows.length}><small>Last visit</small>
         {latest?<span>{b.players[latest.player]} <b>{latest.value}</b></span>:<span>Waiting for throw</span>}
       </div>
-      <strong className="match-signal" role="status"><Radio aria-hidden/>{status}</strong>
+      <strong className="match-signal" data-live={status==='Live'} role="status"><Radio aria-hidden/>{status}</strong>
       {checkout?<div><small>Checkout</small><b>{checkout}</b></div>:
         <div><small>Best visit this leg</small><b>{latest?Math.max(...d.rows.map(row=>row.value)):'—'}</b></div>}
     </div>

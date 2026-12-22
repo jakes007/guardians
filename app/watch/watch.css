@@ -218,3 +218,6 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .following .join-watch{border:1px solid var(--line);padding-inline:10px}
 @media(max-width:950px),(max-height:480px){.following .join-watch span{display:none}.following .join-watch{padding:0}}
 @media(max-width:390px){.following header .air-actions>*{min-width:38px;min-height:40px}.following header{column-gap:2px}}
+
+.watch-grid button:enabled .watch-title small[data-live=true],
+.following .match-signal[data-live=true]{color:var(--broadcast-red)}

@@ -332,3 +332,10 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
   0%,100%{opacity:1}
   50%{opacity:0}
 }
+
+.club-scorer,.board-lobby.watch{--broadcast-red:#ff394d}
+.club-scorer .meta strong{position:relative}
+.club-scorer .board-signal{position:absolute;left:50%;bottom:100%;width:7px;height:7px;transform:translateX(-50%);border-radius:50%;background:var(--broadcast-red);box-shadow:0 0 7px #ff394d88}
+@media(min-width:480px){
+  .club-scorer .board-signal{position:static;display:inline-block;vertical-align:middle;transform:none;margin-right:7px}
+}
