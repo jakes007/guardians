@@ -39,7 +39,7 @@ export async function login(data: FormData) {
 export async function requestPasswordReset(emailInput: string) {
   if (!await sameOrigin()) return false;
   const email = String(emailInput || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return false;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return false;
   const ip = (await headers()).get('x-vercel-forwarded-for') || 'local';
   try {
     if (!await allowAttempt('password-reset-ip:' + ip, 12) ||
