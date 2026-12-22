@@ -10,6 +10,7 @@ export type PlayerRecord = {
   cellphone: string;
   email: string;
   linked: boolean;
+  resetPending?: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -47,6 +48,7 @@ function toPlayer(id: string, data: FirebaseFirestore.DocumentData): PlayerRecor
     surname: String(data.surname || ''),
     cellphone: String(data.cellphone || ''),
     email: String(data.email || ''),
+    resetPending: Boolean(data.resetUid),
     linked: typeof data.authUid === 'string' && data.authUid.length > 0,
     createdAt: Number(data.createdAt || 0),
     updatedAt: Number(data.updatedAt || 0),

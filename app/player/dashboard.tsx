@@ -120,6 +120,39 @@ export function Dashboard({data,preview=false}:{data:Personal;preview?:boolean})
   }
   useEffect(()=>{inspect(undefined)},[data]);
   useEffect(()=>{
+    if(preview)return;
+    let feed:EventSource|undefined;
+    let timer:number;
+    const panel=scroll.current;
+    function lock(){if(panel)panel.style.visibility='hidden'}
+    function disconnect(){feed?.close();feed=undefined;window.clearTimeout(timer)}
+    function watch(){
+      disconnect();
+      if(document.hidden){lock();return}
+      feed=new EventSource('/api/player-session');
+      feed.onmessage=event=>{
+        if(event.data==='ended'){
+          disconnect();lock();window.location.replace('/auth?error=session-ended');
+        }else if(event.data==='active'){
+          if(panel)panel.style.visibility='';
+          window.clearTimeout(timer);
+          timer=window.setTimeout(()=>{lock();watch()},35000);
+        }
+      };
+      feed.onerror=()=>{
+        if(feed?.readyState===EventSource.CLOSED){
+          lock();window.clearTimeout(timer);timer=window.setTimeout(watch,3000);
+        }
+      };
+    }
+    watch();
+    document.addEventListener('visibilitychange',watch);
+    window.addEventListener('online',watch);
+    window.addEventListener('offline',lock);
+    return ()=>{disconnect();document.removeEventListener('visibilitychange',watch);
+      window.removeEventListener('online',watch);window.removeEventListener('offline',lock)};
+  },[preview]);
+  useEffect(()=>{
     function restore(e:PageTransitionEvent){if(e.persisted)location.reload()}
     window.addEventListener('pageshow',restore);
     return ()=>window.removeEventListener('pageshow',restore);

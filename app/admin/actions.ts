@@ -80,7 +80,8 @@ export async function createMemberAccount(data: FormData) {
     const playerId = emailIndex.get('playerId');
     if (typeof playerId !== 'string') return noEmail;
     const player = await db.doc('players/' + playerId).get();
-    if (!player.exists || player.get('resetUid') || player.get('emailNormalized') !== email) return noEmail;
+    if (!player.exists || player.get('emailNormalized') !== email) return noEmail;
+    if (player.get('resetUid')) return {ok:false as const,error:'reset-pending'};
 
     // A fresh Google sign-in may add a password only to its own linked player.
     const member = await currentPlayer();

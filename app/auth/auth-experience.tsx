@@ -162,6 +162,8 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
                   }
                   setVisible(false); revealConfirm(false); setWaiting(true);
                   setNotice('Check your inbox for the verification link. Open it, then return here and choose Continue.');
+                } else if (result.error === 'reset-pending') {
+                  setError('Your access reset is unfinished. Ask the club administrator to retry it.');
                 } else if (result.error === 'not-sent') {
                   setError('No email sent. Check your club email and password. If you use Google, confirm with Google below first.');
                 } else if (result.error === 'invalid') {

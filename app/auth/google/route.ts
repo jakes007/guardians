@@ -77,7 +77,10 @@ export async function GET(request: NextRequest) {
       await linkVerifiedPlayer(firebaseIdentity.localId, firebaseIdentity.email);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'player_link_failed';
-      return fail(reason, reason === 'player_not_registered' ? 'unregistered' : 'player-link');
+      if (reason === 'reset_in_progress') return fail(reason, 'reset-pending');
+      if (reason === 'player_not_registered') return fail(reason, 'unregistered');
+      if (reason === 'account_already_linked' || reason === 'player_already_linked') return fail(reason, 'player-link');
+      return fail('player_link_failed');
     }
     stage = 'member_session_creation';
     const session = await createMemberSession(firebaseIdentity.idToken);

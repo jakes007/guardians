@@ -99,13 +99,18 @@ export default function PlayersDirectory({
       if (!result.ok) {
         setActionError(errorMessage[result.error] || 'The action could not be completed.');
         setConfirm(null);
+        await refresh();
         return;
       }
+      const id=confirm.player.id;
+      setPlayers(rows=>confirm.type==='unlink'
+        ? rows.map(row=>row.id===id?{...row,linked:false,resetPending:false}:row)
+        : rows.filter(row=>row.id!==id));
       setConfirm(null);
-      await refresh();
     } catch {
       setActionError('The action could not be completed. Refresh the player list and try again.');
       setConfirm(null);
+      await refresh().catch(()=>setLoadError(true));
     } finally {
       setSaving(false);
     }
@@ -147,7 +152,7 @@ export default function PlayersDirectory({
                     <div className="member-initials" aria-hidden="true">{player.firstName.charAt(0)}{player.surname.charAt(0)}</div>
                     <div><h2>{name}</h2>
                       <span className="member-status" data-linked={player.linked}>
-                        {player.linked?<ShieldCheck/>:<Unlink/>}{player.linked?'Account linked':'Not linked'}
+                        {player.linked?<ShieldCheck/>:<Unlink/>}{player.resetPending?'Reset incomplete':player.linked?'Account linked':'Not linked'}
                       </span>
                     </div>
                   </div>
@@ -158,7 +163,7 @@ export default function PlayersDirectory({
                   <a className="preview-player" href={'/admin/players/'+player.id}><LayoutDashboard/>View dashboard</a>
                   <div className="member-controls">
                     <button onClick={()=>openEdit(player)}><Pencil/>Edit</button>
-                    <button onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>{player.linked?'Unlink':'Reset access'}</button>
+                    <button onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>{player.resetPending?'Retry reset':player.linked?'Unlink':'Reset access'}</button>
                     <button className="remove-member" onClick={()=>setConfirm({type:'delete',player})}><Trash2/>Delete</button>
                   </div>
                 </article>

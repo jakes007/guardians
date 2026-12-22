@@ -9,7 +9,11 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
   if (params.mode === 'signup') redirect('/auth');
   const mode = params.mode === 'setup' ? 'signup' : 'signin';
   const verifiedPlayer = params.google === '1' && mode === 'signup' ? await currentPlayer() : null;
-  const initialError = params.error === 'unregistered'
+  const initialError = params.error === 'reset-pending'
+    ? 'Your access reset is unfinished. Ask the club administrator to retry it.'
+    : params.error === 'session-ended'
+    ? 'Your session ended. Sign in again or set up a new password.'
+    : params.error === 'unregistered'
     ? 'Player access could not be confirmed. Check that you are using the verified email on the club register, or ask an administrator to review your details.'
     : params.error === 'player-link'
       ? 'This player or Google account is already linked. Please contact a club administrator.'
