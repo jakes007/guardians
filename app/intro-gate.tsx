@@ -112,7 +112,7 @@ export function IntroGate() {
             ? <><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></>
             : <><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></>}
         </svg>
-        {soundEnabled ? 'SOUND ON' : 'SOUND ON'}
+        {soundEnabled ? 'SOUND OFF' : 'SOUND ON'}
       </button>}
       {playbackBlocked && !revealed && <button type="button" className="intro-play-fallback" onClick={async () => {
         const video = videoRef.current;
