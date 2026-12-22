@@ -36,6 +36,24 @@ export async function login(data: FormData) {
   }
 }
 
+export async function requestPasswordReset(emailInput: string) {
+  if (!await sameOrigin()) return false;
+  const email = String(emailInput || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return false;
+  const ip = (await headers()).get('x-vercel-forwarded-for') || 'local';
+  try {
+    if (!await allowAttempt('password-reset-ip:' + ip, 12) ||
+      !await allowAttempt('password-reset-email:' + email, 5)) return false;
+    const index = await services().db.doc('playerEmailIndex/' + digest(email)).get();
+    if (!index.exists) return true;
+    await firebaseRequest('sendOobCode', { requestType: 'PASSWORD_RESET', email });
+    return true;
+  } catch {
+    // Do not disclose whether an email or Firebase account exists.
+    return true;
+  }
+}
+
 export async function createMemberAccount(data: FormData) {
   if (!await sameOrigin()) return { ok: false as const, error: 'unavailable' };
   const email = String(data.get('email') || '').trim().toLowerCase();
@@ -78,9 +96,15 @@ export async function createMemberAccount(data: FormData) {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
-    return message === 'firebase_EMAIL_EXISTS'
-      ? { ok: true as const }
-      : { ok: false as const, error: 'unavailable' };
+    if (message === 'firebase_EMAIL_EXISTS') {
+      try {
+        await firebaseRequest('sendOobCode', { requestType: 'PASSWORD_RESET', email });
+      } catch {
+        // Keep the response generic so the page does not reveal account existence.
+      }
+      return { ok: true as const };
+    }
+    return { ok: false as const, error: 'unavailable' };
   }
 }
 
