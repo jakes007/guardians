@@ -1,7 +1,7 @@
 'use client';
 
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
 import { createPlayer, deletePlayer, readPlayers, unlinkPlayer, updatePlayer } from '../actions';
 
@@ -39,6 +39,32 @@ export default function PlayersDirectory({
   const [formError, setFormError] = useState('');
   const [actionError, setActionError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  useEffect(()=>{
+    let feed:EventSource|undefined;
+    function connect(){
+      feed?.close();
+      if(document.hidden)return;
+      const source=new EventSource('/api/player-links');
+      feed=source;
+      source.onmessage=event=>{
+        if(source!==feed)return;
+        const linked=new Set<string>(JSON.parse(event.data));
+        setPlayers(rows=>rows.map(row=>{
+          const active=linked.has(row.id);
+          return active===row.linked ? row : {...row,linked:active,resetPending:active?false:row.resetPending};
+        }));
+      };
+    }
+    connect();
+    document.addEventListener('visibilitychange',connect);
+    window.addEventListener('online',connect);
+    return ()=>{
+      feed?.close();
+      document.removeEventListener('visibilitychange',connect);
+      window.removeEventListener('online',connect);
+    };
+  },[]);
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();

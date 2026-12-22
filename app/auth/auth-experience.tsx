@@ -120,6 +120,13 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             </Link>
           </div>
           <h1 id="auth-title">{recover ? 'Reset password' : signIn ? 'Welcome back' : 'Set up your password'}</h1>
+          {!signIn && !googleEmail && !waiting && <button type="button" className="setup-google" disabled={busy || googlePending} onClick={()=>{
+            setGooglePending(true);
+            window.location.assign('/auth/google?intent=setup');
+          }}>
+            {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
+            {googlePending ? 'Confirming…' : 'Already use Google? Confirm here first'}
+          </button>}
           <form id="credentials" hidden={waiting} noValidate onInput={() => {setError('');setNotice('');setWaiting(false)}} method="post" className="fields" onSubmit={async event => {
             event.preventDefault();
             if (busy || googlePending) return;
@@ -165,7 +172,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
                 } else if (result.error === 'reset-pending') {
                   setError('Your access reset is unfinished. Ask the club administrator to retry it.');
                 } else if (result.error === 'not-sent') {
-                  setError('No email sent. Check your club email and password. If you use Google, confirm with Google below first.');
+                  setError(googleEmail ? 'Sign in again with Google or use Forgot password if you already have one.' : 'Check your registered email and password. If you signed in with Google, confirm above first.');
                 } else if (result.error === 'invalid') {
                   setError('Enter your registered email and a password with at least 6 characters.');
                 } else {
@@ -179,7 +186,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
           }}>
             <div className="field">
               <label htmlFor="email">Email</label>
-              <input id="email" defaultValue={signIn ? undefined : googleEmail} maxLength={254} name="email" required type="email" autoComplete="username" placeholder="Email" />
+              <input id="email" readOnly={!signIn && !!googleEmail} defaultValue={signIn ? undefined : googleEmail} maxLength={254} name="email" required type="email" autoComplete="username" placeholder="Email" />
             </div>
             {!recover && <div className="field">
               <label htmlFor="password">{signIn ? 'Password' : 'Create password'}</label>
@@ -230,9 +237,9 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             } catch { setError('Could not resend. Try again later.'); }
             finally { setBusy(false); }
           }}>Resend verification email</button>}
-          {!recover && <><div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
+          {signIn && !recover && <><div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
-            <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);window.location.assign(signIn ? '/auth/google' : '/auth/google?intent=setup')}} aria-label="Continue with Google">
+            <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);window.location.assign('/auth/google')}} aria-label="Continue with Google">
               {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
             </button>
           </div></>}

@@ -987,3 +987,25 @@ main:is(.club-records,.board-lobby.schedule)::before{
   .auth-screen--signup .field input { height: 40px; }
   .auth-screen--signup #auth-title { margin-bottom: 12px; }
 }
+
+.auth-panel .setup-google {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  min-height:44px;
+  margin-bottom:14px;
+  padding:8px;
+  background:rgba(47,107,255,.09);
+  border:1px solid rgba(130,163,255,.38);
+  border-radius:12px;
+  color:var(--white);
+  font-size:clamp(12px,1.6dvh,15px);
+  font-weight:600;
+  transition:background .25s,transform .18s;
+  cursor:pointer;
+}
+.setup-google svg {width:21px;height:21px;flex:none}
+.auth-panel .setup-google:hover {background:rgba(47,107,255,.2)}
+.auth-panel .setup-google:active {transform:scale(.98)}
