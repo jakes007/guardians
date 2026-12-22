@@ -3,7 +3,7 @@
 import {LegStats} from './leg-stats';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,LockKeyhole,Radio,ChartNoAxesColumn} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Table2,LockKeyhole,Radio,ChartNoAxesColumn} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
 import '../board/board.css';
 import '../board/scorer.css';
@@ -14,7 +14,7 @@ type Board=Feed[number]['boards'][number];
 export default function Watch(){
   const [events,setEvents]=useState<Feed>();
   const [chosen,choose]=useState('');
-  const [selected,select]=useState<Board>();
+  const [selected,select]=useState<Board & {eventId?:string}>();
   const [endedLink,setEndedLink]=useState(false);
   const [direction,setDirection]=useState(0);
   const [offline,setOffline]=useState(false);
@@ -36,7 +36,8 @@ export default function Watch(){
           const target=next.find(e=>e.boards.some(b=>b.detail?.id===requested));
           if(target){
             choose(target.roundId);
-            select(target.boards.find(b=>b.detail?.id===requested));
+            const match=target.boards.find(b=>b.detail?.id===requested);
+            if(match)select({...match,eventId:target.id});
           }else setEndedLink(true);
           requested=null;
         }else setSelectedIfPlaying(next);
@@ -44,7 +45,11 @@ export default function Watch(){
       finally{pending=false}
     }
     function setSelectedIfPlaying(next:Feed){
-      select(old=>old?next.flatMap(e=>e.boards).find(b=>b.detail?.id===old.detail?.id)??old:old);
+      select(old=>{
+        if(!old)return old;
+        const updated=next.find(e=>e.id===old.eventId)?.boards.find(b=>b.detail?.id===old.detail?.id);
+        return updated?{...updated,eventId:old.eventId}:old;
+      });
     }
     void refresh();
     const timer=setInterval(refresh,2000);
@@ -75,9 +80,9 @@ export default function Watch(){
       const next=step>0?live.find(b=>b.board>current.board)??live[0]:
         live.slice().reverse().find(b=>b.board<current.board)??live[live.length-1];
       setDirection(step);
-      select(next);
+      select({...next,eventId:current.eventId});
     }
-    return <Follow eventId={events?.find(e=>e.roundId===selected.detail?.roundId)?.id} key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left}:selected} status={status} close={()=>{
+    return <Follow eventId={selected.eventId} key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left}:selected} status={status} close={()=>{
       select(undefined);
       if(new URLSearchParams(window.location.search).has('game'))window.history.replaceState(null,'','/watch');
     }}/>;
@@ -96,7 +101,7 @@ export default function Watch(){
       <div className="watch-grid">{[1,2,3].map(board=>{
         const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],legs:[],left:[]};
         const last=!b.detail&&b.lastGame;
-        return <div key={b.board} className="board-choice"><button disabled={!b.detail} onClick={()=>{setDirection(0);select(b)}}>
+        return <div key={b.board} className="board-choice"><button disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
             <small>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
@@ -188,7 +193,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       <button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button>
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
       <strong role="status"><Radio/>{status}</strong>
-      <div className="air-actions">{eventId&&<Link className="join-watch" aria-label={'Join board '+b.board} href={'/board/'+eventId+'?board='+b.board}><LockKeyhole size={17}/><span>Join board</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
+      <div className="air-actions">{eventId&&<Link className="join-watch" aria-label="Back to fixtures" title="Back to fixtures" href={'/board/'+eventId+'/fixtures'}><Table2 size={18}/><span>Back to fixtures</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
         const dialog=stats.current!;
         dialog.showModal();
         dialog.scrollTop=0;
