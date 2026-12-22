@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createMemberAccount, login } from '../admin/actions';
+import { createMemberAccount, login, requestPasswordReset } from '../admin/actions';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -17,6 +17,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(initialNotice || '');
   const [googlePending,setGooglePending]=useState(false);
+  const [resetPending,setResetPending]=useState(false);
   useEffect(()=>{const reset=()=>setGooglePending(false);window.addEventListener('pageshow',reset);return ()=>window.removeEventListener('pageshow',reset)},[]);
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -99,7 +100,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
               </svg>
             </Link>
           </div>
-          <h1 id="auth-title">{signIn ? 'Welcome back' : 'Create account'}</h1>
+          <h1 id="auth-title">{signIn ? 'Welcome back' : 'Set up your password'}</h1>
           <form id="credentials" method="post" className="fields" onSubmit={async event => {
             event.preventDefault();
             if (busy) return;
@@ -123,22 +124,18 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
                 const result = await createMemberAccount(new FormData(form));
                 if (result.ok) {
                   form.reset();
-                  setNotice('If your email is on the player register, check for a verification link. If you already have an account, sign in with that provider.');
+                  setNotice('If your email is registered with Guardians, check your inbox for the password setup or reset email.');
                 } else if (result.error === 'invalid') {
-                  setError('Check your email and use a password with at least 12 characters.');
+                  setError('Enter your registered email and a password with at least 12 characters.');
                 } else {
                   setError('Account setup is temporarily unavailable. Please try again later.');
                 }
               }
             } catch {
-              setError(signIn ? 'Unable to sign in. Please try again later.' : 'Account setup is temporarily unavailable. Please try again later.');
+              setError(signIn ? 'Unable to sign in. Please try again later.' : 'Password setup is temporarily unavailable. Please try again later.');
             }
             setBusy(false);
           }}>
-            {!signIn && <div className="field">
-              <label htmlFor="name">Full name</label>
-              <input id="name" autoComplete="name" placeholder="Full name" />
-            </div>}
             <div className="field">
               <label htmlFor="email">Email</label>
               <input id="email" name="email" required type="email" autoComplete="username" placeholder="Email" />
@@ -156,7 +153,17 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
                 </button>
               </div>
             </div>
-            {signIn && <div className="form-utility"><a href="?mode=signin" onClick={event => event.preventDefault()}>Forgot password?</a></div>}
+            {signIn && <div className="form-utility"><a href="#reset-password" onClick={async event => {
+              event.preventDefault();
+              const email = String(new FormData(document.getElementById('credentials') as HTMLFormElement).get('email') || '').trim();
+              if (!email) { setError('Enter your registered email address first.'); return; }
+              setResetPending(true); setError(''); setNotice('');
+              try {
+                const result = await requestPasswordReset(email);
+                setNotice(result ? 'If this email belongs to a registered Guardians player, password instructions will be sent if an account is available.' : 'Password reset is temporarily unavailable. Please try again later.');
+              } catch { setError('Password reset is temporarily unavailable. Please try again later.'); }
+              setResetPending(false);
+            }}>{resetPending ? 'Sending email…' : 'Forgot password?'}</a></div>}
           </form>
           {initialError && !error && <div className="auth-feedback" role="status">{initialError}</div>}
           {notice && !error && <div className="auth-feedback" role="status">{notice}</div>}
@@ -171,12 +178,12 @@ export function AuthExperience({ initialMode, initialError, initialNotice }: { i
             )}
           </div>
           <p className="switch-copy">
-            {signIn ? 'New to Guardians?' : 'Already a member?'}
+            {signIn ? 'First time here?' : 'Already have a password?'}
             <Link className="switch-link" href={signIn ? '/auth?mode=signup' : '/auth?mode=signin'} onClick={event => {
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
               event.preventDefault();
               switchMode(signIn ? 'signup' : 'signin');
-            }}>{signIn ? 'Sign up' : 'Sign in'}</Link>
+            }}>{signIn ? 'Set up password' : 'Back to sign in'}</Link>
           </p>
         </section>
     </main>
