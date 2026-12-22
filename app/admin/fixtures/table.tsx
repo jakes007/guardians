@@ -8,9 +8,10 @@ function playerName(name:string){
 }
 export function Tables({r,names,s=blank,pick,complete=false,spectator=false,choosePlayer,seats=r.order,duplicates}:{r:Round;names:Names;s?:Sheet;complete?:boolean;spectator?:boolean;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;pick?:(m:Match)=>unknown}){
   const [selected,mark]=useState('');
+  const incomplete=seats.some(id=>!id);
   const upcoming=new Set<string>();
   function markNext(list:Match[]){
-    if(complete)return;
+    if(complete||incomplete)return;
     const next=list.find(m=>m.a&&m.b&&!s.results[m.key]&&!s.claims[m.key]?.board);
     if(next)upcoming.add(next.key);
   }
@@ -18,8 +19,8 @@ export function Tables({r,names,s=blank,pick,complete=false,spectator=false,choo
     const knockout=r.kind!=='Round robin';
     const spot=m.key+(reverse?'b':'a');
     const score=s.results[m.key],claim=s.claims[m.key],avg=reverse?score?.avgB:score?.avgA;
-    return <button data-picked={selected===spot} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={!!(knockout&&seats!==r.order)||!!(spectator&&(!claim?.board||score))||!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={knockout&&seats!==r.order?'Match '+m.number:(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')+(spectator&&claim?.board?' | Board '+claim.board:'')}>
-      {knockout&&score?'Final':score?<><span className="numeric-data">{reverse?score.b:score.a} : {reverse?score.a:score.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</>:claim?<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:knockout?upcoming.has(m.key)?'Next':m.a&&m.b?'Ready':'TBD':r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
+    return <button data-picked={selected===spot} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={!!(knockout&&seats!==r.order)||!!(spectator&&(!claim?.board||score))||!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={(incomplete||knockout&&seats!==r.order)?'Match '+m.number:(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')+(spectator&&claim?.board?' | Board '+claim.board:'')}>
+      {knockout&&score?'Final':score?<><span className="numeric-data">{reverse?score.b:score.a} : {reverse?score.a:score.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</>:claim?<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:knockout&&incomplete?'TBD':knockout?upcoming.has(m.key)?'Next':m.a&&m.b?'Ready':'TBD':r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
     </button>
   }
   if(r.kind!=='Round robin'){
@@ -52,7 +53,7 @@ export function Tables({r,names,s=blank,pick,complete=false,spectator=false,choo
     </tr></thead><tbody>{ids.map((id,i)=>{
       const slot=r.order.indexOf(id),player=seats[slot];
       const row=rows.find(v=>v.id===id)!;
-      return <tr key={id}><td className="numeric-data">{i+1}</td><th>{choosePlayer?<button className="seat-name" data-conflict={duplicates?.has(player)} onClick={()=>choosePlayer(slot)}>{playerName(names[player]||"Removed player")}</button>:playerName(names[id]||"Removed player")}{r.disabled?.includes(id)&&<small>Disabled</small>}</th>{ids.map(other=>{
+      return <tr key={id}><td className="numeric-data">{i+1}</td><th>{choosePlayer?<button className="seat-name" data-conflict={duplicates?.has(player)} onClick={()=>choosePlayer(slot)}>{playerName(player?names[player]||"Removed player":"Choose player")}</button>:playerName(names[id]||"Removed player")}{r.disabled?.includes(id)&&<small>Disabled</small>}</th>{ids.map(other=>{
         const m=list.find(v=>v.a===id&&v.b===other||v.b===id&&v.a===other);
         return <td key={other} className={m?'fixture':'self'}>{m&&cell(m,m.b===id)}</td>
       })}<td className="numeric-data standing-record">{row.w}</td>{r.draw&&<td className="numeric-data standing-record">{row.d}</td>}<td className="numeric-data standing-record">{row.l}</td><td className="numeric-data"><span className="leg-pair"><span>{row.won}</span><span aria-hidden="true">:</span><span>{row.lost}</span></span></td>{r.points&&<td className="numeric-data">{row.points}</td>}<td className="numeric-data">{row.w+row.l+row.d?row.rank:''}</td></tr>

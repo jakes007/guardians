@@ -2,6 +2,7 @@ export type Kind='Round robin'|'Knockout'|'Double elimination';
 export type Stage={name:string;legs:number;best:boolean};
 export type Result={a:number;b:number;avgA?:number;avgB?:number};
 export type Round={
+  vacant?:number[];
   kind:Kind;order:string[];sizes?:number[];disabled?:string[];
   pairings?:Record<string,{key:string;a:string}>;groups:number;count:number;placement:string;
   game:number;doubleIn:boolean;legs:number;best:boolean;draw:boolean;points:boolean;
@@ -29,6 +30,28 @@ export function makeRound(order:string[],kind:Kind='Round robin'):Round{
     showOrder:true,averages:true,stats:true,auto:true,third:false,
     stages:stageNames(kind,order.length,false).map(name=>({name,legs:1,best:false}))};
 }
+export function emptyDraw(order:string[],kind:Kind){
+  return {...makeRound(order,kind),vacant:order.map((_,i)=>i)};
+}
+export function sourceRound(rounds:Round[],index:number){
+  return rounds[index].kind==='Round robin'?-1:rounds.slice(0,index).map(r=>r.kind).lastIndexOf('Round robin');
+}
+export function rankedDraw(source:Round,results:Results,pool:string[]){
+  const rows=groups(source).flatMap((ids,g)=>{
+    const games=groupMatches(source,ids,g,results);
+    return standings(source,ids,games,results).map(row=>{
+      const averages=games.flatMap(m=>{
+        const result=results[m.key];
+        const avg=m.a===row.id?result?.avgA:m.b===row.id?result?.avgB:undefined;
+        return avg==null?[]:[avg];
+      });
+      return {...row,avg:averages.reduce((sum,v)=>sum+v,0)/(averages.length||1)};
+    });
+  }).filter(row=>pool.includes(row.id)&&!source.disabled?.includes(row.id));
+  rows.sort((a,b)=>a.rank-b.rank||b.points-a.points||(b.won-b.lost)-(a.won-a.lost)||b.won-a.won||b.avg-a.avg);
+  return rows.map(row=>row.id);
+}
+
 export function groups(r:Round){
   if(r.sizes?.length===r.groups&&r.sizes.reduce((a,b)=>a+b,0)===r.order.length){
     let offset=0;
@@ -147,6 +170,7 @@ export function validPlan(p:Plan,ids:string[]){
     distinct(p.excluded)&&p.excluded.every(id=>roster.includes(id))&&
     Array.isArray(p.season)&&p.season.length<=64&&p.season.every(v=>int(v))&&
     Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.length<=16&&p.rounds.every(r=>
+      (r.vacant===undefined||distinct(r.vacant)&&r.vacant.every(n=>int(n,0,r.order.length-1)))&&
       kinds.includes(r.kind)&&distinct(r.order)&&r.order.length>=2&&r.order.every(id=>roster.includes(id))&&
       int(r.count,2,r.order.length)&&int(r.groups,1,r.sizes?r.order.length:Math.floor(r.order.length/2))&&
       (!r.sizes||Array.isArray(r.sizes)&&r.sizes.length===r.groups&&r.sizes.every(n=>int(n,1,64))&&r.sizes.reduce((a,b)=>a+b,0)===r.order.length)&&

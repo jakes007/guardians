@@ -22,6 +22,7 @@ test('Public event retains completed rounds, skips drafts and reuses history unt
   globalThis.testServices={db:{doc:()=>ref}};
   const first=await publicRound('event');
   assert.deepEqual(first.rounds.map(r=>r.index),[0,2]);
+  assert.deepEqual(first.stages,[{index:0,kind:'Round robin'},{index:1,kind:'Round robin'},{index:2,kind:'Knockout'}]);
   assert.equal(first.active,first.rounds[1].roundId);
   assert.doesNotMatch(JSON.stringify(first),/secret|private/);
   live.claims.k0.board=2;

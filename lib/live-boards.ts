@@ -82,7 +82,8 @@ export async function publicRound(id:string){
     archives.set(id,{revision,until:Date.now()+60000,rows:history});
   }
   const sheets=active?[...history,active]:history.slice();
-  return {name:plan.name,active:active?.roundId,rounds:sheets.sort((a,b)=>a.index-b.index)};
+  const stages=plan.rounds.map(({kind},index)=>({index,kind}));
+  return {name:plan.name,active:active?.roundId,stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
 }
 export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
 

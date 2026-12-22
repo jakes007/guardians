@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRound,matches,preservePairs,publicSheet} from '../lib/fixtures.ts';
+import {emptyDraw,rankedDraw,sourceRound,makeRound,matches,preservePairs,publicSheet} from '../lib/fixtures.ts';
 
 test('public fixtures preserve player sides and boards without player IDs or scorer secrets',()=>{
   const ids=['privateA','privateB','privateC','privateD'];
@@ -20,4 +20,19 @@ test('knockout manual advancement remains visible with anonymous slots',()=>{
   const view=publicSheet(r,{privateA:'Ann'},{},{k0:'privateA'},{});
   assert.equal(view.names[matches(view.r,view.results,view.manual).at(-1).a],'Ann');
   assert.doesNotMatch(JSON.stringify(view),/private/);
+});
+
+test('empty rounds retain the pool and live seeding uses the latest round robin',()=>{
+  const ids=['a','b','c','d'];
+  const rr=makeRound(ids),next=emptyDraw(ids,'Round robin'),ko=emptyDraw(ids,'Knockout');
+  assert.deepEqual(next.vacant,[0,1,2,3]);
+  assert.deepEqual(ko.vacant,[0,1,2,3]);
+  assert.equal(sourceRound([rr,next,ko],2),1);
+  assert.equal(sourceRound([ko],0),-1);
+  const results={'0-0':{a:0,b:1,avgB:70},'0-1':{a:1,b:0,avgA:75}};
+  assert.deepEqual(rankedDraw(rr,results,ids).slice(0,2),[matches(rr)[1].a,'b']);
+  results['0-0'].avgB=85;
+  assert.equal(rankedDraw(rr,results,ids)[0],'b');
+  rr.disabled=['b'];
+  assert.ok(!rankedDraw(rr,results,ids).includes('b'));
 });

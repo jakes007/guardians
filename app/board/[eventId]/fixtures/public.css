@@ -27,3 +27,6 @@
 @media(max-width:650px){.spectator .join-station{width:100%}.spectator .board-heading{gap:18px}}
 
 .spectator .board-heading .join-station svg{color:inherit}
+
+.spectator .pending-round{display:grid;justify-items:center;align-content:center;gap:16px;min-height:32vh;border:1px solid var(--edge);border-radius:16px;background:#0d1325ce;font:400 32px var(--font-title);text-transform:uppercase}
+.pending-round svg{color:var(--orange)}

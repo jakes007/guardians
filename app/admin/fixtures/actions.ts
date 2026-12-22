@@ -6,7 +6,7 @@ import {newGame,tally,applyCommand,fromVisits,replayVisits,type Leg,type Game} f
 import {boardFeed} from '@/lib/live-boards';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin,encrypt,decrypt,digest} from '@/lib/admin-security';
-import {preservePairs,makeRound,matches,validPlan,validScore,correctedResults,type Round,type Plan,type Results,type Names,type Result} from '@/lib/fixtures';
+import {emptyDraw,rankedDraw,sourceRound,preservePairs,makeRound,matches,validPlan,validScore,correctedResults,type Round,type Plan,type Results,type Names,type Result} from '@/lib/fixtures';
 
 function event(id:string){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('Invalid event');
@@ -36,7 +36,7 @@ export async function loadEditor(id:string){
   const format=doc.get('format')||'';
   const rounds=[makeRound(ids)];
   if(format==='Knockout'||format==='Single elimination')rounds.pop();
-  if(format!=='Round robin')rounds.push(makeRound(ids,'Knockout'));
+  if(format!=='Round robin')rounds.push(emptyDraw(ids,'Knockout'));
   const plan:Plan=doc.get('plan')||{name:doc.get('name'),details:'',boards:doc.get('boards')||[1,2,3],guests:{},excluded:[],season:[],rounds};
   const history=await ref.collection('rounds').get();
   const stations=doc.get('active')>=0?await ref.collection('stations').get():null;
@@ -91,6 +91,28 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
       const updated=plan.rounds[index];
       const issue=checkSchedule(before,updated,sheet,plan.boards);
       if(issue)return issue;
+    }
+    for(const [j,draw] of plan.rounds.entries()){
+      if(history.docs.some(d=>Number(d.id)===j))continue;
+      const source=sourceRound(plan.rounds,j);
+      const previous=history.docs.find(d=>Number(d.id)===source);
+      if(source>=0&&!previous&&draw.placement!=='Rank bands'&&draw.vacant?.length!==draw.order.length){
+        draw.vacant=draw.order.map((_,n)=>n);
+      }
+      if(source>=0&&draw.placement==='Rank bands'){
+        draw.order=plan.rounds[source].order.slice();
+        if(draw.count>draw.order.length)return 'Reduce the knockout size to fit the round robin.';
+      }
+      if(j!==start)continue;
+      if(source>=0&&!previous?.get('finished'))return 'Complete the round robin before starting the knockout.';
+      if(source>=0&&draw.placement==='Rank bands'){
+        const ranked=rankedDraw(plan.rounds[source],previous!.get('results')||{},draw.order);
+        if(ranked.length<draw.count)return 'Reduce the knockout size to the number of eligible players.';
+        draw.order=[...ranked,...draw.order.filter(id=>!ranked.includes(id))];
+        delete draw.vacant;
+      }
+      if(draw.vacant?.some(n=>n<(draw.kind==='Round robin'?draw.order.length:draw.count)))return 'Fill every open position before starting.';
+      delete draw.vacant;
     }
     if(ids.length&&(await tx.getAll(...ids.map(v=>db.doc('players/'+v)))).some(p=>!p.exists))return 'Remove missing players before saving.';
     if(start>=0){

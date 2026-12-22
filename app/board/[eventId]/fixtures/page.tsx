@@ -66,26 +66,28 @@ function Options({event,game,board,close}:{event:string;game:string;board:number
 export default function PublicFixtures({params}:{params:Promise<{eventId:string}>}){
   const {eventId}=use(params);
   const [selected,select]=useState<{game:string;board:number}>();
-  const [round,setRound]=useState('');
+  const [round,setRound]=useState<number>();
   const {data:event,failed}=usePublicData<PublicEvent|null>('/api/public-round?event='+encodeURIComponent(eventId),8000,!!selected);
-  const data=event?.rounds.find(v=>v.roundId===(round||event.active))??event?.rounds.find(v=>!v.complete)??event?.rounds.at(-1);
+  const current=event?.rounds.find(v=>v.roundId===event.active)??event?.rounds.at(-1);
+  const stage=event?.stages[round??-1]??event?.stages[current?.index??0];
+  const data=event?.rounds.find(v=>v.index===stage?.index);
   return <main className="guardian-admin fx board-page spectator">
     <nav><Link href="/board"><ArrowLeft size={18}/>Events</Link>
       <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></nav>
     {failed&&<p role="status">Reconnecting to fixtures…</p>}
-    {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!data?<h1>No active round</h1>:<>
+    {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>No active round</h1>:<>
       <div className="board-heading">
-        <div><h1>{event.name}</h1><span>{data.complete?'Complete | ':<Radio size={18}/>}Round {data.index+1} | {data.r.kind} | {data.r.game}</span></div>
+        <div><h1>{event.name}</h1><span>{data?.complete?'Complete | ':data?<Radio size={18}/>:null}Round {stage.index+1} | {stage.kind}{data&&' | '+data.r.game}</span></div>
         {event.active&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
       </div>
-      <div className="air-tabs round-history" aria-label="Event rounds">{event.rounds.map(v=>
-        <button key={v.roundId} aria-pressed={v===data} onClick={()=>setRound(v.complete?v.roundId:'')}>
-          Round {v.index+1} | {v.r.kind}{!v.complete&&<Radio size={16} aria-label="Live"/>}
+      <div className="air-tabs round-history" aria-label="Event rounds">{event.stages.map(v=>
+        <button key={v.index} aria-pressed={v===stage} onClick={()=>setRound(v.index)}>
+          Round {v.index+1} | {v.kind}{event.active&&current?.index===v.index&&<Radio size={16} aria-label="Live"/>}
         </button>)}</div>
-      <Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
+      {!data?<div className="pending-round" role="status"><LockKeyhole/>In progress</div>:<Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
         const board=data.claims[m.key]?.board;
         if(board)select({game:data.roundId+m.key,board});
-      }}/>
+      }}/> }
     </>}
     {selected&&<Options event={eventId} {...selected} close={()=>select(undefined)}/>}
   </main>
