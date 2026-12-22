@@ -94,7 +94,7 @@ export default function PlayersDirectory({
     setActionError('');
     try {
       const result = confirm.type === 'unlink'
-        ? await unlinkPlayer(confirm.player.id)
+        ? await unlinkPlayer(confirm.player.id,confirm.player.email)
         : await deletePlayer(confirm.player.id);
       if (!result.ok) {
         setActionError(errorMessage[result.error] || 'The action could not be completed.');
@@ -158,7 +158,7 @@ export default function PlayersDirectory({
                   <a className="preview-player" href={'/admin/players/'+player.id}><LayoutDashboard/>View dashboard</a>
                   <div className="member-controls">
                     <button onClick={()=>openEdit(player)}><Pencil/>Edit</button>
-                    {player.linked&&<button onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>Unlink</button>}
+                    <button onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>{player.linked?'Unlink':'Reset access'}</button>
                     <button className="remove-member" onClick={()=>setConfirm({type:'delete',player})}><Trash2/>Delete</button>
                   </div>
                 </article>
@@ -187,13 +187,13 @@ export default function PlayersDirectory({
 
       {confirm && <div className="player-modal-backdrop confirm-backdrop">
         <section className="player-modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description">
-          <div className="line modal-heading"><h2 id="confirm-title">{confirm.type === 'unlink' ? 'Unlink player account?' : 'Delete player?'}</h2><button aria-label="Close" onClick={() => setConfirm(null)}><X /></button></div>
+          <div className="line modal-heading"><h2 id="confirm-title">{confirm.type === 'unlink' ? 'Reset player access?' : 'Delete player?'}</h2><button aria-label="Close" onClick={() => setConfirm(null)}><X /></button></div>
           <p id="confirm-description">
             {confirm.type === 'unlink'
-              ? `This will disconnect ${confirm.player.firstName} ${confirm.player.surname} from their account and revoke active sessions. Their player entry stays in the register. They can sign in again with ${confirm.player.email}.`
+              ? `Remove the Guardians password and Google sign-in link for ${confirm.player.firstName} ${confirm.player.surname} (${confirm.player.email}) and end their sessions? They must verify again by email or Google. Their Google account, club record, results and balances are kept.`
               : `This permanently removes ${confirm.player.firstName} ${confirm.player.surname} from the player register and removes their sign-in link. Existing match records are left unchanged and may continue to reference this player.`}
           </p>
-          <div className="modal-actions"><button onClick={() => setConfirm(null)}>Keep player</button><button className={confirm.type === 'delete' ? 'danger-button' : 'orange'} disabled={saving} onClick={() => void runConfirmedAction()}>{saving ? confirm.type==='unlink'?'Unlinking…':'Deleting…' : confirm.type === 'unlink' ? 'Unlink account' : 'Delete player'}</button></div>
+          <div className="modal-actions"><button onClick={() => setConfirm(null)}>Keep player</button><button className={confirm.type === 'delete' ? 'danger-button' : 'orange'} disabled={saving} onClick={() => void runConfirmedAction()}>{saving ? confirm.type==='unlink'?'Unlinking…':'Deleting…' : confirm.type === 'unlink' ? 'Reset access' : 'Delete player'}</button></div>
         </section>
       </div>}
     </div>

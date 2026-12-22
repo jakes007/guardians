@@ -20,7 +20,7 @@ globalThis.mockAccess = {
   isAdmin: async id => id === 'admin@example.test',
   firebaseRequest: async (method, body) => {
     calls.push(body.requestType || method);
-    return {localId:'p',idToken:'test'};
+    return {localId:'p',idToken:'test',email:'player@example.test'};
   },
 };
 registerHooks({resolve(name,ctx,next){
@@ -50,10 +50,13 @@ test('First password requires a registered player and sends verification',async(
   form.set('password','example-only-for-test');
   assert.equal((await createMemberAccount(form)).ok,false);
   form.set('confirmPassword','example-only-for-test');
-  assert.equal((await createMemberAccount(form)).ok,true);
+  assert.equal((await createMemberAccount(form)).error,'not-sent');
   assert.deepEqual(calls,[]);
   form.set('email','player@example.test');
-  assert.equal((await createMemberAccount(form)).ok,true);
+  for(const field of ['password','confirmPassword'])form.set(field,'short');
+  assert.equal((await createMemberAccount(form)).error,'invalid');
+  for(const field of ['password','confirmPassword'])form.set(field,'six123');
+  assert.equal((await createMemberAccount(form)).sent,true);
   assert.deepEqual(calls,['signUp','VERIFY_EMAIL']);
 });
 
@@ -69,7 +72,7 @@ test('Repeat setup resends verification only after proof of the original passwor
     calls.push(body.requestType || method);
     if(method==='signUp') throw Error('firebase_EMAIL_EXISTS');
     if(method==='signInWithPassword' && body.password!=='example-only-for-test') throw Error('invalid');
-    return {idToken:'test'};
+    return {idToken:'test',email:'player@example.test'};
   };
   try {
     calls.length=0;
@@ -78,7 +81,7 @@ test('Repeat setup resends verification only after proof of the original passwor
     calls.length=0;
     form.set('password','wrong-password');
     form.set('confirmPassword','wrong-password');
-    await createMemberAccount(form);
+    assert.equal((await createMemberAccount(form)).error,'not-sent');
     assert.deepEqual(calls,['signUp','signInWithPassword']);
   } finally {Object.assign(globalThis.mockAccess,{services,firebaseRequest})}
 });

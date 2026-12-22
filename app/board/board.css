@@ -84,10 +84,12 @@
 .date-row a svg{color:inherit}
 .date-row a:hover{background:#ff9648}
 .date-row a:active{transform:scale(.96)}
-@media(max-width:570px){
+@media(max-width:1024px), (max-width:1366px) and (pointer:coarse){
  .date-row{grid-template-columns:auto minmax(0,1fr);gap:14px}
  .date-row a{grid-column:1/-1;width:100%;justify-content:center}
  .date-row strong{grid-column:2}
+}
+@media(max-width:570px){
  .contact .event-card{padding:14px}
 }
 

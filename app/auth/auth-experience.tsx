@@ -129,7 +129,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             const password = String(data.get('password') || '');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address.');
             if (!recover && !password) return setError('Enter your password.');
-            if (!signIn && password.length < 12) return setError('Use at least 12 characters for your password.');
+            if (!signIn && password.length < 6) return setError('Use at least 6 characters for your password.');
             if (!signIn && data.get('confirmPassword') !== password) return setError('Passwords do not match. Check both fields.');
             setBusy(true);
             setError("");
@@ -155,10 +155,17 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
                 const result = await createMemberAccount(new FormData(form));
                 if (result.ok) {
                   if (result.signedIn) { window.location.replace('/player'); return; }
+                  if (!result.sent) {
+                    setError('Sign in with your password or Google to continue.');
+                    setBusy(false);
+                    return;
+                  }
                   setVisible(false); revealConfirm(false); setWaiting(true);
-                  setNotice('Check your registered inbox for a verification link, then return here. Already use Google? Confirm below.');
+                  setNotice('Check your inbox for the verification link. Open it, then return here and choose Continue.');
+                } else if (result.error === 'not-sent') {
+                  setError('No email sent. Check your club email and password. If you use Google, confirm with Google below first.');
                 } else if (result.error === 'invalid') {
-                  setError('Enter your registered email and a password with at least 12 characters.');
+                  setError('Enter your registered email and a password with at least 6 characters.');
                 } else {
                   setError('Password setup is temporarily unavailable. Please try again later.');
                 }
@@ -175,7 +182,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             {!recover && <div className="field">
               <label htmlFor="password">{signIn ? 'Password' : 'Create password'}</label>
               <div className="password-wrap">
-                <input id="password" required name="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} minLength={signIn ? undefined : 12} maxLength={128} placeholder={signIn ? "Password" : "At least 12 characters"} />
+                <input id="password" required name="password" type={visible ? 'text' : 'password'} autoComplete={signIn ? 'current-password' : 'new-password'} minLength={signIn ? undefined : 6} maxLength={128} placeholder={signIn ? "Password" : "At least 6 characters"} />
                 <button className="show-password" type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                     <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/>
@@ -207,7 +214,20 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             <button type="button" aria-label="Dismiss message" onClick={()=>{setNotice('');setError('')}}><X/></button>
           </div>}
           <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : waiting ? (busy ? 'Checking…' : 'Continue') : busy ? signIn ? 'Signing in…' : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
-          {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={()=>{setWaiting(false);setNotice('');setError('')}}>Edit details or resend</button>}
+          {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={()=>{setWaiting(false);setNotice('');setError('')}}>Edit details</button>
+          }
+          {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={async()=>{
+            const form = document.querySelector<HTMLFormElement>('#credentials');
+            if (!form || busy) return;
+            setBusy(true); setError(''); setNotice('');
+            try {
+              const result = await createMemberAccount(new FormData(form));
+              if (result.ok && result.signedIn) { window.location.replace('/player'); return; }
+              if (result.ok && result.sent) setNotice('Verification requested again. Use the latest link in your inbox.');
+              else setError('Could not resend. Wait a few minutes, then try again.');
+            } catch { setError('Could not resend. Try again later.'); }
+            finally { setBusy(false); }
+          }}>Resend verification email</button>}
           {!recover && <><div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
             <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);window.location.assign(signIn ? '/auth/google' : '/auth/google?intent=setup')}} aria-label="Continue with Google">

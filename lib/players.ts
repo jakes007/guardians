@@ -76,6 +76,7 @@ export async function savePlayer(
       transaction.get(nextIndexRef),
     ]);
     const oldData = existingSnapshot.exists ? existingSnapshot.data()! : undefined;
+    if (oldData?.resetUid) throw new Error('reset_in_progress');
     if (id && !oldData) throw new Error('player_missing');
     if (indexSnapshot.exists && indexSnapshot.get('playerId') !== playerId) throw new Error('email_taken');
 
@@ -111,23 +112,41 @@ export async function savePlayer(
   return playerId;
 }
 
-export async function unlinkPlayer(id: string) {
-  const { db, auth } = services();
-  const playerRef = db.collection('players').doc(id);
-  let revokeUid: string | undefined;
-  await db.runTransaction(async (transaction) => {
-    const player = await transaction.get(playerRef);
-    if (!player.exists) throw new Error('player_missing');
-    const uid = player.get('authUid');
-    const authRef = typeof uid === 'string' ? db.collection('playerAuthIndex').doc(authIndexId(uid)) : undefined;
-    const authIndex = authRef ? await transaction.get(authRef) : undefined;
-    if (typeof uid === 'string') {
-      revokeUid = uid;
-      if (authIndex?.exists && authIndex.get('playerId') === id) transaction.delete(authRef!);
-    }
-    transaction.update(playerRef, { authUid: null, linkedAt: null, updatedAt: Date.now() });
+export async function unlinkPlayer(id: string, expectedEmail: string) {
+  const {db,auth} = services();
+  const ref = db.collection('players').doc(id);
+  const email = normalizedEmail(expectedEmail);
+  if (!email) throw new Error('email_required');
+  const snapshot = await ref.get();
+  if (snapshot.get('emailNormalized') !== email) throw new Error('player_changed');
+  const missing = (error: unknown) => (error as {code?:string})?.code === 'auth/user-not-found';
+  // Older unlinks removed the Firestore mapping but retained the Firebase identity.
+  const account = await auth.getUserByEmail(email).catch(error => {
+    if (!missing(error)) throw error;
+    return null;
   });
-  if (revokeUid) await auth.revokeRefreshTokens(revokeUid).catch(() => undefined);
+  const uid = snapshot.get('resetUid') || snapshot.get('authUid') || account?.uid;
+  if (!uid) return;
+  if (account && account.uid !== uid) throw new Error('identity_changed');
+  const reverse = db.collection('playerAuthIndex').doc(authIndexId(uid));
+  await db.runTransaction(async tx => {
+    const [player, index, owner, admin] = await Promise.all([
+      tx.get(ref), tx.get(db.collection('playerEmailIndex').doc(emailIndexId(email))),
+      tx.get(reverse), tx.get(db.collection('admins').doc(uid)),
+    ]);
+    if (admin.exists || player.get('emailNormalized') !== email || index.get('playerId') !== id ||
+        (player.get('authUid') && player.get('authUid') !== uid) ||
+        (player.get('resetUid') && player.get('resetUid') !== uid) ||
+        (owner.exists && owner.get('playerId') !== id)) throw new Error('identity_changed');
+    if (owner.exists) tx.delete(reverse);
+    tx.update(ref, {authUid:null, linkedAt:null, resetUid:uid, updatedAt:Date.now()});
+  });
+  // Keep the account blocked on failure. Retrying finishes the same reset.
+  if (account) await auth.deleteUser(uid).catch(error => { if (!missing(error)) throw error; });
+  await db.runTransaction(async tx => {
+    const player = await tx.get(ref);
+    if (player.get('resetUid') === uid) tx.update(ref, {resetUid:null});
+  });
 }
 
 export async function deletePlayer(id: string) {
@@ -174,6 +193,7 @@ export async function linkVerifiedPlayer(uid: string, email: string) {
     const playerRef = db.collection('players').doc(playerId);
     const player = await transaction.get(playerRef);
     if (!player.exists || player.get('emailNormalized') !== emailValue) throw new Error('player_not_registered');
+    if (player.get('resetUid')) throw new Error('reset_in_progress');
     const existingUid = player.get('authUid');
     if (typeof existingUid === 'string' && existingUid !== uid) throw new Error('player_already_linked');
     if (authIndex.exists && authIndex.get('playerId') !== playerId) throw new Error('account_already_linked');

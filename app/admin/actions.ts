@@ -65,20 +65,22 @@ export async function createMemberAccount(data: FormData) {
   const password = data.get('password');
   const ip = (await headers()).get('x-vercel-forwarded-for') || 'local';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
-    password !== data.get('confirmPassword') || typeof password !== 'string' || password.length < 12 || password.length > 128) {
+    password !== data.get('confirmPassword') || typeof password !== 'string' || password.length < 6 || password.length > 128) {
     return { ok: false as const, error: 'invalid' };
   }
   try {
     if (!await allowAttempt('member-password-setup-ip:' + ip, 12) ||
       !await allowAttempt('member-password-setup-email:' + email, 5)) return { ok: false as const, error: 'unavailable' };
     const { db, auth } = services();
+    // Keep unknown emails and existing accounts indistinguishable.
+    const noEmail = {ok:false as const,error:'not-sent' as const};
     const indexId = digest(email);
     const emailIndex = await db.doc('playerEmailIndex/' + indexId).get();
-    if (!emailIndex.exists) return { ok: true as const };
+    if (!emailIndex.exists) return noEmail;
     const playerId = emailIndex.get('playerId');
-    if (typeof playerId !== 'string') return { ok: true as const };
+    if (typeof playerId !== 'string') return noEmail;
     const player = await db.doc('players/' + playerId).get();
-    if (!player.exists || player.get('emailNormalized') !== email) return { ok: true as const };
+    if (!player.exists || player.get('resetUid') || player.get('emailNormalized') !== email) return noEmail;
 
     // A fresh Google sign-in may add a password only to its own linked player.
     const member = await currentPlayer();
@@ -106,20 +108,21 @@ export async function createMemberAccount(data: FormData) {
         token = existing.idToken;
         const user = await auth.verifyIdToken(token, true);
         if (user.email_verified) {
-          if (await isAdmin(user.uid)) return {ok:true as const};
+          if (await isAdmin(user.uid)) return noEmail;
           return {ok:true as const, signedIn:await login(data) === 'player'};
         }
       } catch {
-        return {ok:true as const};
+        return noEmail;
       }
     }
     if (!token) throw new Error('Missing setup token');
-    await firebaseRequest('sendOobCode', {
+    const delivery = await firebaseRequest('sendOobCode', {
       requestType: 'VERIFY_EMAIL', idToken:token,
       continueUrl:'https://guardians-darts.vercel.app/auth?verified=1',
       canHandleCodeInApp:false,
     });
-    return {ok:true as const};
+    if (delivery.email?.trim().toLowerCase() !== email) return {ok:false as const,error:'unavailable'};
+    return {ok:true as const, sent:true as const};
   } catch {
     return {ok:false as const,error:'unavailable'};
   }
@@ -245,12 +248,12 @@ export async function updatePlayer(id: string, data: FormData) {
   }
 }
 
-export async function unlinkPlayer(id: string) {
+export async function unlinkPlayer(id: string, email: string) {
   const admin = await requireAdmin();
   if (!await allowPlayerWrite(admin.uid)) return { ok: false as const, error: 'rate_or_origin' };
   if (!/^[a-f0-9-]{30,40}$/i.test(id)) return { ok: false as const, error: 'invalid' };
   try {
-    await releasePlayer(id);
+    await releasePlayer(id, email);
     return { ok: true as const };
   } catch {
     return { ok: false as const, error: 'change_failed' };
