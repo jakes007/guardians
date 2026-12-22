@@ -116,7 +116,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     try{
       setLeaving(true);
       if(await leave(id)){
-        window.location.replace('/home');
+        window.location.replace('/board/'+id+'/fixtures');
         return;
       }
     }catch{setInterrupted(true)}

@@ -316,7 +316,11 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 
 .club-scorer[data-recording=true] button:disabled{opacity:1}
 .club-scorer .throw-wait{display:block;width:1em;height:1em;min-width:18px;min-height:18px;margin:auto;border:3px solid #ff7a1a40;border-top-color:var(--orange);border-radius:50%;animation:club-spin .85s linear infinite}
-@media(prefers-reduced-motion:no-preference){
- .club-scorer .entry .total::after{animation:visit-caret 1.1s steps(2,jump-none) infinite}
- @keyframes visit-caret{to{opacity:0}}
+.club-scorer .entry .total::after{
+  flex:0 0 2px;
+  animation:visit-caret 1.1s step-end infinite;
+}
+@keyframes visit-caret{
+  0%,100%{opacity:1}
+  50%{opacity:0}
 }
