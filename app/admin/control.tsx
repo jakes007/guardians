@@ -7,6 +7,9 @@ import {fixtureRoster,createFixtures} from './control-actions';
 import {DialogSkeleton} from '../modal-skeleton';
 import {GuestPicker,useGuestRoster} from './guest-picker';
 import {fixtureFormats,type FixtureFormat,type Names} from '@/lib/fixtures';
+import {participantTypes,defaultTeamSettings,type ParticipantType,type TeamLineup} from '@/lib/team-fixtures';
+import TeamRosterPicker,{type TeamPickerCache} from './team-roster-picker';
+import {createTeamFixture} from './team-fixture-actions';
 
 const formatIcons={ 'Round robin':Network, 'Knockout':GitFork, 'Double elimination':Repeat2, Both:Trophy };
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -22,6 +25,9 @@ export function Control(){
     }
   },[]);
   const [format,choose]=useState<FixtureFormat>(fixtureFormats[0]);
+  const [participant,setParticipant]=useState<ParticipantType>('Singles'),[teamPicker,setTeamPicker]=useState(false);
+  const [teamSelections,setTeamSelections]=useState<{Doubles:TeamLineup[];Teams:TeamLineup[]}>({Doubles:[],Teams:[]});
+  const teamCache=useRef<TeamPickerCache>(new Map()),teamSelection=participant==='Singles'?[]:teamSelections[participant];
   const [boards,setBoards]=useState([1,2,3]);
   const [players,setPlayers]=useState<{id:string;firstName:string;surname:string}[]>([]);
   const [ids,select]=useState<string[]>([]);
@@ -53,6 +59,12 @@ export function Control(){
     return ()=>{current=false;setBusy(false)};
   },[mode]);
   async function saveFixtures(){
+    if(participant!=='Singles'){
+      if(!name.trim()||!date||!time||teamSelection.length<2||!boards.length)return say('Enter the event name, date and time, select at least two rosters and choose a board.');
+      setBusy(true);say('');
+      try{const result=await createTeamFixture(name,date+'T'+time,participant,defaultTeamSettings(format,teamSelection,boards));if(result.ok)window.location.assign('/admin/fixtures/'+result.draft.id);else{setBusy(false);say(result.error)}}catch{setBusy(false);say('Could not save the draft. Check Fixtures before retrying.')}
+      return;
+    }
     if(guestText.trim())return say('Add or clear the typed guest names in Select players before creating fixtures.');
     if(!name.trim()||!date||!time||total<2||total>64||!boards.length)return say('Enter an event name, date and time. Choose 2 to 64 players and at least one board.');
     setBusy(true);say('');
@@ -71,14 +83,15 @@ export function Control(){
         if(!i)setMonth(new Date((date||today)+'T12:00'));
         open(v);
       }}>{i?<Clock3/>:<CalendarDays/>}{i?time||'Start time':date?date.split('-').reverse().join('/'):'Select date'}</button></div>)}</div>
+      <div>Participant type<div className="participant-types" role="group" aria-label="Participant type">{participantTypes.map(type=><button key={type} aria-pressed={participant===type} disabled={busy} onClick={()=>{setParticipant(type);say('')}}>{type}</button>)}</div></div>
       <div>Format<div className="formats" role="group" aria-label="Competition format">{fixtureFormats.map(f=>{
         const Icon=formatIcons[f];
         return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon aria-hidden="true"/><span>{f==='Both'?'Round robin + knockout':f}</span>{format===f&&<Check aria-hidden="true"/>}</button>
       })}</div></div>
-      <div>Players<button className="select-team" onClick={()=>{setPlayerTab('registered');setBusy(Date.now()-rosterRead.current>=60000);open('Select players')}}>{total?<><Users/><span className="numeric-data">{total}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
+      {participant==='Singles'?<div>Players<button className="select-team" onClick={()=>{setPlayerTab('registered');setBusy(Date.now()-rosterRead.current>=60000);open('Select players')}}>{total?<><Users/><span className="numeric-data">{total}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>:<div>{participant==='Doubles'?'Doubles pairs':'Teams'}<button className="select-team" onClick={()=>setTeamPicker(true)}><Users/>{teamSelection.length?teamSelection.length+' selected':participant==='Doubles'?'Select doubles pairs':'Select teams'}<ChevronRight/></button><p className="draft-setup-note">Draft setup only. Scoring will be enabled in a later update.</p></div>}
       <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board <span className="numeric-data">{b}</span></button>)}</div></div>
       {message&&<p role="status">{message}</p>}
-      <button className="orange" disabled={busy} onClick={saveFixtures}>{busy&&!mode?'Creating fixture…':'Create fixtures'} <ArrowRight/></button>
+      <button className="orange" disabled={busy} onClick={saveFixtures}>{busy&&!mode?'Creating fixture…':participant==='Singles'?'Create fixtures':'Create draft'} <ArrowRight/></button>
     </article>
     <article className="glass tools"><h2>Players<Users/></h2>
       <Link className="register" href="/admin/players?action=register"><Plus/>Register player</Link>
@@ -124,5 +137,6 @@ export function Control(){
         <button className="orange" disabled={!!guestText.trim()||total>64} onClick={()=>open('')}>Done | <span className="numeric-data">{total}</span></button>
       </>}
     </div></dialog>
+    {teamPicker&&participant!=='Singles'&&<TeamRosterPicker kind={participant} initial={teamSelection} cache={teamCache} close={()=>setTeamPicker(false)} done={rows=>{setTeamSelections(old=>({...old,[participant]:rows}));setTeamPicker(false);say('')}}/>}
   </div>
 }

@@ -2,6 +2,7 @@ import {Filter} from 'firebase-admin/firestore';
 import {hasConnectedBoard} from '@/lib/live-boards';
 import {services} from '@/lib/guardians';
 import {clubDay} from '@/lib/ledger';
+import {isSinglesEvent} from '@/lib/fixtures';
 
 export async function GET(request:Request){
   const live=new URL(request.url).searchParams.has('live');
@@ -12,9 +13,9 @@ export async function GET(request:Request){
   const today=clubDay(Date.now());
   const docs=await events.where(archive?Filter.where('status','==','Round complete'):
     Filter.or(Filter.where('status','==','Live'),Filter.where('published','==',true)))
-    .select('name','start','status','format','published').get();
+    .select('name','start','status','format','published','participantType').get();
   const rows=docs.docs.flatMap(d=>{
-    if(!['Live','Draft','Round complete'].includes(d.get('status')))return [];
+    if(!isSinglesEvent(d.get('participantType'))||!['Live','Draft','Round complete'].includes(d.get('status')))return [];
     const start=String(d.get('start')),active=d.get('status')==='Live';
     const complete=d.get('status')==='Round complete';
     if(complete!==archive)return [];

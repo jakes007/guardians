@@ -7,7 +7,7 @@ export const blank:Sheet={results:{},claims:{},manual:{}};
 function playerName(name:string){
   return <span className="player-name-text">{name}</span>
 }
-export function Tables({r,names,s=blank,pick,planned=false,complete=false,spectator=false,choosePlayer,seats=r.order,duplicates}:{r:Round;names:Names;s?:Sheet;planned?:boolean;complete?:boolean;spectator?:boolean;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;pick?:(m:Match)=>unknown}){
+export function Tables({r,names,s=blank,pick,planned=false,complete=false,spectator=false,structureOnly=false,choosePlayer,seats=r.order,duplicates}:{r:Round;names:Names;s?:Sheet;planned?:boolean;complete?:boolean;spectator?:boolean;structureOnly?:boolean;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;pick?:(m:Match)=>unknown}){
   const [selected,mark]=useState('');
   const incomplete=seats.some(id=>!id);
   const upcoming=new Set<string>();
@@ -44,7 +44,7 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
       </div>
     }
     return <div className="bracket ko-grid">{r.stages.map((stage,i)=><section key={i}>
-      <h3>{stage.name}</h3><small>{stage.best?'Best of ':'First to '}{stage.legs}</small>
+      <h3>{stage.name}</h3>{!structureOnly&&<small>{stage.best?'Best of ':'First to '}{stage.legs}</small>}
       {list.filter(m=>m.stage===i).map(m=><article key={m.key} className="ko-match">
         <header><small>{r.showOrder?'Match '+m.number:stage.name}</small>{cell(m)}</header>
         {entrant(m,m.a,'a')}{entrant(m,m.b,'b')}
@@ -58,7 +58,7 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
     for(const m of list){const score=liveScore(m);if(score)live[m.key]=score}
     const legs=fixtureLegTotals(list,s.results,live);
     return <div className="matrix" key={g}><h3>Group {String.fromCharCode(65+g)}</h3><div><table style={{'--stats-count':ids.length+4+Number(r.draw)+Number(r.points)} as React.CSSProperties}><thead><tr>
-      <th>#</th><th>Player</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
+      <th>#</th><th>{structureOnly?'Team / pair':'Player'}</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
     </tr></thead><tbody>{ids.map((id,i)=>{
       const slot=r.order.indexOf(id),player=seats[slot];
       const row=rows.find(v=>v.id===id)!;

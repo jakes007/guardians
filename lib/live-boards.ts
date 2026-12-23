@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
-import {plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
+import {isSinglesEvent,plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
 import {newGame,routes,tally,liveFixtureScore,fromVisits,replayVisits,type Game,type Leg,type Command} from './scoring';
 import {legFrame,combineFrames,type StatsFrame} from './match-stats';
 
@@ -11,8 +11,9 @@ function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:str
 // Landing page needs only a presence flag, never the round or its players.
 export async function hasConnectedBoard(){
   const docs=await services().db.collection('events').where('status','==','Live')
-    .select('boards','secret.salt').get();
+    .select('boards','secret.salt','participantType').get();
   for(const doc of docs.docs){
+    if(!isSinglesEvent(doc.get('participantType')))continue;
     const stations=await doc.ref.collection('stations').select('seen','expires','salt').get();
     if(stations.docs.some(s=>doc.get('boards')?.includes(Number(s.id))&&connected(s,doc.get('secret.salt'),Date.now())))return true;
   }
@@ -71,7 +72,7 @@ const archives=new Map<string,{revision:number;until:number;rows:PublicRound[]}>
 export async function publicRound(id:string){
   const ref=services().db.doc('events/'+id);
   const doc=await ref.get();
-  if(!doc.exists||!['Live','Round complete'].includes(doc.get('status'))||doc.get('deleting'))return null;
+  if(!doc.exists||!isSinglesEvent(doc.get('participantType'))||!['Live','Round complete'].includes(doc.get('status'))||doc.get('deleting'))return null;
   const index=Number(doc.get('active')),revision=Number(doc.get('revision')),plan:Plan=doc.get('plan');
   const rounds=ref.collection('rounds');
   const cached=archives.get(id);
@@ -101,8 +102,8 @@ export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
 
 async function readFeed(){
   const db=services().db;
-  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision').get();
-  return Promise.all(events.docs.map(async doc=>{
+  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision','participantType').get();
+  return Promise.all(events.docs.filter(d=>isSinglesEvent(d.get('participantType'))).map(async doc=>{
     const plan:Plan=doc.get('plan'),index=doc.get('active');
     const r=plan.rounds[index];
     const [round,stations]=await Promise.all([
@@ -167,7 +168,7 @@ export async function publicMatchHistory(id:string,index:number,gameId:string){
   if(!/^[a-f0-9]{64}$/.test(id)||!Number.isInteger(index)||index<0||index>99||!/^([a-f0-9]{20})-(\d+-\d+|[pk]\d+)$/.test(gameId))return null;
   const ref=services().db.doc('events/'+id);
   const [doc,row]=await Promise.all([ref.get(),ref.collection('rounds').doc(String(index)).get()]);
-  if(!doc.exists||!row.exists||doc.get('deleting')||!['Live','Round complete'].includes(doc.get('status')))return null;
+  if(!doc.exists||!row.exists||!isSinglesEvent(doc.get('participantType'))||doc.get('deleting')||!['Live','Round complete'].includes(doc.get('status')))return null;
   const plan:Plan=doc.get('plan'),r=plan.rounds[index],started=row.get('started');
   if(!r||!started)return null;
   const prefix=roundPrefix(id,index,started);

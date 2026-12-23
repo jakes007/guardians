@@ -6,7 +6,7 @@ Agreed with Basil on 23 December 2026 (South Africa). Implement and test each ph
 
 - Round robin, Knockout (single elimination), Double elimination, and Round robin + knockout in an equal-size 2 x 2 picker. Keep the existing combined option.
 - Double elimination: first loss moves to losers bracket, second loss eliminates. Winners and losers bracket champions meet in the grand final; only a losers-bracket win requires a reset final. Reuse the existing bracket, rules, board workflow, and ranking logic.
-- Participant type is a separate axis: Singles, Doubles, Teams. Do not enable unsupported modes until their data and scoring workflows are complete.
+- Participant type is a separate axis: Singles, Doubles, Teams. Unsupported scoring modes must remain draft-only until their data and scoring workflows are complete.
 
 ## Phase 2: participant rosters
 
@@ -15,6 +15,12 @@ Agreed with Basil on 23 December 2026 (South Africa). Implement and test each ph
 - Doubles: exactly two players.
 - Teams: flexible sizes (e.g. four or six), not hard-coded. Registered and guest players; reusable named team rosters and event-specific lineup snapshots. Preserve past results if a roster changes.
 - Any supported tournament format can eventually run with any supported participant type.
+
+## Phase 2b: draft fixture setup
+
+- Singles, Doubles and Teams are selectable participant types in Create fixtures. Choose any of the four tournament formats and at least two saved rosters of the matching type. Roster lookup is lazy, cursor-paginated and briefly cached; overlap between opposing lineups is rejected.
+- Save a private draft with immutable copies of ordered roster membership and the roster revision. Preview round-robin groups or knockout stages, change group count/qualifiers, shuffle/reorder lineups, and select boards. A combined knockout uses undecided qualifier placeholders. The team draft is stored separately from the singles scoring plan.
+- Enforce the draft-only boundary server-side: no publishing, live board access, start or public results/rankings until the scoring phase is implemented. Edits reuse existing lineup snapshots; newly selected roster revisions are batched in one read.
 
 ## Phase 3: shared-score games
 

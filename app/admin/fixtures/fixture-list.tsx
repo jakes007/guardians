@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useState} from 'react';
 import {ArrowRight,ChevronLeft,ChevronRight,Plus,Search,X} from 'lucide-react';
 
-type EventRow={published:boolean;id:string;name:string;start:string;status:string;format:string};
+type EventRow={published:boolean;id:string;name:string;start:string;status:string;format:string;participantType?:string};
 const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
 const pageSize=12;
 function dateLabel(start:string){
@@ -15,7 +15,7 @@ export default function FixtureList({events}:{events:EventRow[]}){
   const [query,search]=useState(''),[status,filter]=useState('All'),[page,go]=useState(0);
   const statuses=['All',...new Set(events.map(e=>e.status))];
   const matches=events.filter(e=>(status==='All'||e.status===status)&&
-    [e.name,e.start,dateLabel(e.start),e.format].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+    [e.name,e.start,dateLabel(e.start),e.format,e.participantType].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const top=()=>document.querySelector('.fixture-list')?.scrollIntoView({block:'start'});
   const pages=Math.ceil(matches.length/pageSize);
   return <section className="fixture-list">
@@ -29,10 +29,10 @@ export default function FixtureList({events}:{events:EventRow[]}){
       {matches.length?<><div className="fixture-row captions"><span>Fixture</span><span>Start</span><span>Status</span></div>
         {matches.slice(page*pageSize,(page+1)*pageSize).map(e=>
           <div key={e.id}><Link className="fixture-row" href={'/admin/fixtures/'+e.id} prefetch={false}>
-            <div><strong>{e.name}</strong><small>{e.format}</small></div>
+            <div><strong>{e.name}</strong><small>{e.participantType&&e.participantType!=='Singles'?e.participantType+' | ':''}{e.format}</small></div>
             <time dateTime={e.start}>{dateLabel(e.start)}<small>{e.start.slice(11,16)}</small></time>
             <span data-status={e.status}>{e.status}</span><ArrowRight/>
-          </Link>{e.status==='Draft'&&<Publication event={e}/>}</div>)}</>:<p className="empty">{events.length?'No matching fixtures':'No fixtures yet'}</p>}
+          </Link>{e.status==='Draft'&&(!e.participantType||e.participantType==='Singles'?<Publication event={e}/>:<div className="publication"><span>Scoring not available yet | draft only</span></div>)}</div>)}</>:<p className="empty">{events.length?'No matching fixtures':'No fixtures yet'}</p>}
       {pages>1&&<nav aria-label="Fixture pages"><button disabled={!page} aria-label="Previous page" onClick={()=>{go(page-1);top()}}><ChevronLeft/></button>
         <span>{page+1} of {pages}</span><button disabled={page+1>=pages} aria-label="Next page" onClick={()=>{go(page+1);top()}}><ChevronRight/></button></nav>}
     </div>

@@ -1,5 +1,6 @@
 'use server';
 import {deleteFixtureData} from '@/lib/delete-fixture';
+import {isSinglesEvent,teamDraftFromDoc} from '@/lib/team-fixtures';
 import {validGuestNames} from '@/lib/event-guests';
 import {syncGuestRegistry} from '@/lib/guest-registry';
 import {isDeepStrictEqual} from 'node:util';
@@ -32,7 +33,17 @@ export async function editorNames(){
 export async function loadEditor(id:string){
   await requireAdmin();
   const ref=event(id),doc=await ref.get();
+  if(!doc.exists||!isSinglesEvent(doc.get('participantType')))return null;
+  return projectSinglesEditor(ref,doc);
+}
+export async function loadFixturePage(id:string){
+  await requireAdmin();
+  const ref=event(id),doc=await ref.get();
   if(!doc.exists)return null;
+  if(!isSinglesEvent(doc.get('participantType'))){const draft=teamDraftFromDoc(doc);return draft?{kind:'team' as const,draft}:null}
+  return {kind:'singles' as const,data:await projectSinglesEditor(ref,doc)};
+}
+async function projectSinglesEditor(ref:FirebaseFirestore.DocumentReference,doc:FirebaseFirestore.DocumentSnapshot){
   const ids:string[]=doc.get('ids')||[];
   const names=await readPlayerNames();
   const format=doc.get('format')||'';
@@ -52,7 +63,7 @@ export async function editorPulse(id:string,revision:number,index:number){
   await requireAdmin();
   const ref=event(id);
   const doc=await ref.get();
-  if(!doc.exists)return null;
+  if(!doc.exists||!isSinglesEvent(doc.get('participantType')))return null;
   if(doc.get('revision')!==revision||doc.get('active')!==index||index<0)return {reload:true as const};
   const [row,stations]=await Promise.all([
     ref.collection('rounds').doc(String(index)).get(),
@@ -74,6 +85,7 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
   return db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(!doc.exists||(doc.get('revision')||0)!==revision)return 'This event changed. Reload before saving.';
+    if(!isSinglesEvent(doc.get('participantType')))return 'Doubles and team scoring is not available yet.';
     const active=doc.get('active')??-1;
     if(doc.get('deleting')||active!==-1&&start!==-1)return 'The event is busy.';
     for(const r of plan.rounds)delete r.pairings;
@@ -133,7 +145,7 @@ export async function finishRound(id:string,index:number){
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const d=await tx.get(ref);
-    if(d.get('active')!==index||index<0)return false;
+    if(!isSinglesEvent(d.get('participantType'))||d.get('active')!==index||index<0)return false;
     const row=ref.collection('rounds').doc(String(index)),s=state(await tx.get(row));
     const r=(d.get('plan') as Plan).rounds[index];
     if(matches(r,s.results,s.manual).some(m=>!s.results[m.key]||(r.kind!=='Round robin'&&!r.auto&&!s.manual[m.key])))return false;
@@ -148,7 +160,7 @@ export async function changeMatch(id:string,index:number,key:string,action:'rele
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const d=await tx.get(ref);
-    if(d.get('active')!==index||d.get('revision')!==revision)return false;
+    if(!isSinglesEvent(d.get('participantType'))||d.get('active')!==index||d.get('revision')!==revision)return false;
     const row=ref.collection('rounds').doc(String(index)),snapshot=await tx.get(row),s=state(snapshot);
     const r=(d.get('plan') as Plan).rounds[index],m=matches(r,s.results,s.manual).find(v=>v.key===key);
     if(!m?.a||!m.b)return false;
@@ -173,7 +185,7 @@ export async function reviseCompleted(id:string,revision:number,index:number,cha
   const ref=event(id),rows=ref.collection('rounds');
   return services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
-    if(!doc.exists||doc.get('revision')!==revision)return 'This event changed. Reload before editing.';
+    if(!doc.exists||doc.get('revision')!==revision||!isSinglesEvent(doc.get('participantType')))return 'This event changed. Reload before editing.';
     if(doc.get('deleting')||doc.get('active')>=0)return 'Finish the live round first.';
     const plan:Plan=structuredClone(doc.get('plan')),original=plan.rounds[index];
     const row=await tx.get(rows.doc(String(index)));
@@ -270,7 +282,9 @@ type MatchChange=
 export async function matchVisits(id:string,index:number,key:string){
   await requireAdmin();
   if(!Number.isInteger(index)||!/^([0-9]+-[0-9]+|[pk][0-9]+)$/.test(key))return [];
-  const ref=event(id),doc=await ref.get(),row=await ref.collection('rounds').doc(String(index)).get();
+  const ref=event(id),doc=await ref.get();
+  if(!doc.exists||!isSinglesEvent(doc.get('participantType')))return [];
+  const row=await ref.collection('rounds').doc(String(index)).get();
   const r:Round=doc.get('plan').rounds[index],s=state(row);
   const match=matches(r,s.results,s.manual).find(m=>m.key===key);
   if(!match||!s.results[key])return [];
@@ -286,7 +300,7 @@ export async function manageMatch(id:string,index:number,key:string,revision:num
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
-    if(!doc.exists||doc.get('deleting')||doc.get('revision')!==revision)return 'Reload this fixture before making changes.';
+    if(!doc.exists||doc.get('deleting')||doc.get('revision')!==revision||!isSinglesEvent(doc.get('participantType')))return 'Reload this fixture before making changes.';
     const round:Round=doc.get('plan').rounds[index],row=await tx.get(ref.collection('rounds').doc(String(index)));
     if(!round||!row.exists)return 'Round unavailable.';
     const s=state(row),list=matches(round,s.results,s.manual),m=list.find(m=>m.key===key);
@@ -358,7 +372,7 @@ export async function publishFixture(id:string,published:boolean){
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
-    if(doc.get('status')!=='Draft'||doc.get('deleting'))return false;
+    if(doc.get('status')!=='Draft'||doc.get('deleting')||!isSinglesEvent(doc.get('participantType')))return false;
     tx.update(ref,{published,updatedBy:admin.uid});
     return true;
   });

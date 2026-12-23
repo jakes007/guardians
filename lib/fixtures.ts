@@ -17,6 +17,7 @@ export const kinds:Kind[]=['Round robin','Knockout','Double elimination'];
 export const fixtureFormats=['Round robin','Knockout','Double elimination','Both'] as const;
 export type FixtureFormat=typeof fixtureFormats[number];
 export const isFixtureFormat=(value:unknown):value is FixtureFormat=>fixtureFormats.some(format=>format===value);
+export const isSinglesEvent=(value:unknown)=>value===undefined||value===null||value==='Singles';
 export const sizeFor=(count:number)=>2**Math.ceil(Math.log2(count));
 export function stageNames(kind:Kind,count:number,third:boolean){
   const n=Math.log2(sizeFor(count));
