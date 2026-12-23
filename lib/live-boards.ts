@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
 import {plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
-import {newGame,routes,tally,liveFixtureScore,type Game} from './scoring';
+import {newGame,routes,tally,liveFixtureScore,fromVisits,replayVisits,type Game,type Leg,type Command} from './scoring';
+import {legFrame,combineFrames,type StatsFrame} from './match-stats';
 
 function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
   return !!station&&!!salt&&station.get('seen')>now-45000&&station.get('expires')>now&&station.get('salt')===salt;
@@ -25,7 +26,7 @@ export function boardFeed(){
 }
 export type PlayerNameParts={firstName:string;surname:string};
 const playerLabels=new Map<string,{name:string;parts:PlayerNameParts;until:number}>();
-function roundPrefix(id:string,index:number,started:unknown){
+export function roundPrefix(id:string,index:number,started:unknown){
   return createHash('sha256').update(id+'-'+index+'-'+started).digest('hex').slice(0,20)+'-';
 }
 async function fillNames(ids:string[],names:Names,parts?:Record<string,PlayerNameParts>){
@@ -94,13 +95,13 @@ export async function publicRound(id:string){
   }
   const sheets=active?[...history,active]:history.slice();
   const stages=plan.rounds.map((r,index)=>({index,kind:r.kind,layout:sheets.some(v=>v.index===index)?undefined:plannedLayout(r)}));
-  return {name:plan.name,active:active?.roundId,stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
+  return {name:plan.name,revision,active:active?.roundId,stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
 }
 export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
 
 async function readFeed(){
   const db=services().db;
-  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt').get();
+  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision').get();
   return Promise.all(events.docs.map(async doc=>{
     const plan:Plan=doc.get('plan'),index=doc.get('active');
     const r=plan.rounds[index];
@@ -134,9 +135,9 @@ async function readFeed(){
       const score=match&&game?tally(game,r,match):null;
       const final=results[last[board]];
       const previous=list.find(m=>m.key===last[board]);
-      const lastGame=final&&previous?{players:[names[previous.a],names[previous.b]],playerNames:[partsFor(previous.a),partsFor(previous.b)],id:prefix+last[board],legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
+      const lastGame=final&&previous?{players:[names[previous.a],names[previous.b]],playerNames:[partsFor(previous.a),partsFor(previous.b)],id:prefix+last[board],roundIndex:index,historyKey:String(doc.get('revision')??0),legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
       const detail=match&&game&&score?{
-        paused:!!claims[match.key].paused,roundId:prefix,id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
+        paused:!!claims[match.key].paused,roundId:prefix,roundIndex:index,id:prefix+match.key,currentLeg:game.legs[0]+game.legs[1]+1,historyKey:[doc.get('revision'),...game.legs,...game.points,...game.darts,game.starter].join('-'),game:r.game,best:score.rule.best,limit:score.rule.legs,
         turn:score.winner<0?(game.starter+score.rows.length)%2:-1,
         averages:score.averages,rows:score.rows,checkout:game.checkout,
         finish:score.left.map(left=>Object.values(routes(left,r.doubleIn&&left===r.game))[0]?.join('  ·  ')||''),
@@ -159,3 +160,43 @@ export async function spectatorFeed(){
 }
 
 export type Feed=Awaited<ReturnType<typeof spectatorFeed>>;
+
+// A spectator history request is scoped to one public event, one round and one match.
+// No visit-log reads in the regular live feed or bracket polling.
+export async function publicMatchHistory(id:string,index:number,gameId:string){
+  if(!/^[a-f0-9]{64}$/.test(id)||!Number.isInteger(index)||index<0||index>99||!/^([a-f0-9]{20})-(\d+-\d+|[pk]\d+)$/.test(gameId))return null;
+  const ref=services().db.doc('events/'+id);
+  const [doc,row]=await Promise.all([ref.get(),ref.collection('rounds').doc(String(index)).get()]);
+  if(!doc.exists||!row.exists||doc.get('deleting')||!['Live','Round complete'].includes(doc.get('status')))return null;
+  const plan:Plan=doc.get('plan'),r=plan.rounds[index],started=row.get('started');
+  if(!r||!started)return null;
+  const prefix=roundPrefix(id,index,started);
+  if(!gameId.startsWith(prefix))return null;
+  const key=gameId.slice(prefix.length),results:Results=row.get('results')||{},manual=row.get('manual')||{};
+  const m=matches(r,results,manual).find(m=>m.key===key&&m.a&&m.b);
+  const result=results[key],claim=row.get('claims')?.[key] as {board:number;game?:Game}|undefined;
+  if(!m||(!result&&(doc.get('active')!==index||row.get('finished')||!claim?.board)))return null;
+  const names:Names={...plan.guests},parts:Record<string,PlayerNameParts>={};
+  await fillNames([m.a,m.b].filter(v=>!names[v]),names,parts);
+  const game=claim?.game||newGame(),prior=game.legs[0]+game.legs[1],completed=!!result;
+  const header={players:[names[m.a],names[m.b]],playerNames:[parts[m.a]??null,parts[m.b]??null],completed,prior,
+    legs:result?[result.a,result.b]:tally(game,r,m).legs,averages:result?[result.avgA??null,result.avgB??null]:null};
+  if(!completed&&!prior)return {...header,frames:[] as StatsFrame[]};
+  const log=await ref.collection('games').doc(started+'_'+key).get();
+  if(!log.exists)return {...header,frames:null};
+  try{
+    const raw=log.get('legs') as Leg[]|undefined;
+    const actions=log.get('actions') as Record<string,Command&{at:number;version:number}>|undefined;
+    if(!raw&&!actions)return {...header,frames:null};
+    const legs=raw??replayVisits(Object.values(actions||{}),r,m);
+    if(completed){
+      const {score}=fromVisits(legs,r,m);
+      if(!score.finished||score.legs[0]!==result.a||score.legs[1]!==result.b)return {...header,frames:null};
+      return {...header,frames:legs.map(l=>legFrame(l,r,m))};
+    }
+    const frames=legs.slice(0,prior).map(l=>legFrame(l,r,m)),total=combineFrames(frames);
+    if(frames.length!==prior||!total||total.points.some((v,i)=>v!==game.points[i])||total.darts.some((v,i)=>v!==game.darts[i]))return {...header,frames:null};
+    return {...header,frames};
+  }catch{return {...header,frames:null}}
+}
+export type PublicMatchHistory=NonNullable<Awaited<ReturnType<typeof publicMatchHistory>>>;

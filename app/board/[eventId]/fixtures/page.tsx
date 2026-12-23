@@ -6,7 +6,7 @@ import {ArrowLeft,ArrowRight,Radio,X,MonitorPlay,LockKeyhole} from 'lucide-react
 import type {PublicEvent,Feed} from '@/lib/live-boards';
 import {previewDraw} from '@/lib/fixtures';
 import {Tables} from '../../../admin/fixtures/table';
-import {LegStats,FixtureLegHeader} from '../../../watch/leg-stats';
+import {LegStats} from '../../../watch/leg-stats';
 import '../../../admin/dashboard.css';
 import '../../../admin/fixtures/fixtures.css';
 import '../../board.css';
@@ -42,31 +42,28 @@ function usePublicData<T>(url:string,interval:number,paused=false){
   return {data,failed};
 }
 
-function Options({event,game,board,close}:{event:string;game:string;board:number;close:()=>void}){
+function Options({event,game,board,roundIndex,completed,revision,close}:{event:string;game:string;board?:number;roundIndex:number;completed:boolean;revision:number;close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{dialog.current?.showModal()},[]);
-  const {data,failed}=usePublicData<Feed>('/api/watch',2500);
+  const {data,failed}=usePublicData<Feed>('/api/watch',2500,completed);
   const b=data?.find(e=>e.id===event)?.boards.find(v=>v.detail?.id===game);
   const final=data?.find(e=>e.id===event)?.boards.find(v=>v.lastGame?.id===game)?.lastGame;
-  const station=b?.board??board;
-  return <dialog ref={dialog} className="fixture-options" aria-labelledby="station-title" onClose={close}
-    onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+  const done=completed||!!final,station=b?.board??board;
+  return <dialog ref={dialog} className="fixture-options" aria-labelledby="station-title" onClose={close} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
     <section>
-      <header><h2 id="station-title">Board {station}</h2>
-        <button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
-      {failed&&<p role="status">Reconnecting…</p>}
-      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?final?<><p role="status">Final</p><div className="leg-stats shared-leg-stats"><FixtureLegHeader players={final.players} legs={final.legs} playerNames={final.playerNames}/></div></>:<p>This match is no longer live.</p>:<>
+      <header><h2 id="station-title">{done?'Match stats':station?'Board '+station:'Match stats'}</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
+      {failed&&!done&&<p role="status">Reconnecting.</p>}
+      {done?<><p className="match-status" role="status">Completed</p><LegStats eventId={event} roundIndex={roundIndex} gameId={game} completed revision={revision}/></>:!data?<div className="skeleton" aria-label="Loading stats"/>:!b?<p>This match is no longer live.</p>:<>
         <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
-        <LegStats board={b}/>
+        <LegStats board={b} eventId={event} roundIndex={roundIndex} gameId={game}/>
         <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>
       </>}
     </section>
   </dialog>
 }
-
 export default function PublicFixtures({params}:{params:Promise<{eventId:string}>}){
   const {eventId}=use(params);
-  const [selected,select]=useState<{game:string;board:number}>();
+  const [selected,select]=useState<{game:string;key:string;board?:number;roundIndex:number}>();
   const [round,setRound]=useState<number>();
   const {data:event,failed}=usePublicData<PublicEvent|null>('/api/public-round?event='+encodeURIComponent(eventId),2500);
   const current=event?.rounds.find(v=>v.roundId===event.active)??event?.rounds.at(-1);
@@ -87,9 +84,9 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
         </button>)}</div>
       {!data?stage.layout&&<Tables key={stage.index} spectator planned {...previewDraw(stage.layout)}/>:<Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
         const board=data.claims[m.key]?.board;
-        if(board)select({game:data.roundId+m.key,board});
+        if(board||data.results[m.key])select({game:data.roundId+m.key,key:m.key,board,roundIndex:data.index});
       }}/> }
     </>}
-    {selected&&<Options event={eventId} {...selected} close={()=>select(undefined)}/>}
+    {selected&&<Options event={eventId} {...selected} completed={!!event?.rounds.find(r=>r.index===selected.roundIndex)?.results[selected.key]} revision={event?.revision??0} close={()=>select(undefined)}/>}
   </main>
 }

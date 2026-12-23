@@ -84,7 +84,7 @@ export default function Watch(){
       setDirection(step);
       select({...next,eventId:current.eventId});
     }
-    return <Follow eventId={selected.eventId} key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left}:selected} status={status} close={()=>{
+    return <Follow eventId={selected.eventId} key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left,lastGame:final}:selected} status={status} close={()=>{
       select(undefined);
       if(new URLSearchParams(window.location.search).has('game'))window.history.replaceState(null,'','/watch');
     }}/>;
@@ -127,6 +127,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
   eventId?:string;board:Board;status:string;close:()=>void;direction:number;switchBoard:(step:number)=>void
 }){
   const stats=useRef<HTMLDialogElement>(null);
+  const [statsOpen,setStatsOpen]=useState(false);
   const outsidePress=useRef(false);
   function outsideStats(e:{currentTarget:HTMLDialogElement;target:EventTarget;clientX:number;clientY:number}){
     if(e.target!==e.currentTarget)return false;
@@ -203,6 +204,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
         const dialog=stats.current!;
         outsidePress.current=false;
         dialog.setAttribute('closedby','any');
+        setStatsOpen(true);
         dialog.showModal();
         dialog.scrollTop=0;
       }}><ChartNoAxesColumn/><span>Stats</span></button>
@@ -232,12 +234,12 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       {status==='Live'&&d.rows.length%2===0&&<div className="row visit">{visit(d.rows.length,0)}<span/>{visit(d.rows.length,1)}</div>}
 
     </section>
-    <dialog ref={stats} className="watch-stats-dialog" tabIndex={-1} aria-label="Leg stats"
+    <dialog ref={stats} className="watch-stats-dialog" tabIndex={-1} aria-label="Match and leg stats" onClose={()=>setStatsOpen(false)}
       onPointerDown={e=>{outsidePress.current=outsideStats(e)}}
       onPointerCancel={()=>{outsidePress.current=false}}
       onPointerUp={e=>{const dismiss=outsidePress.current&&outsideStats(e);outsidePress.current=false;if(dismiss&&e.currentTarget.open)e.currentTarget.close()}}>
-      <h2>Leg stats</h2>
-      <LegStats board={b}/>
+      <h2>Match and leg stats</h2>
+      {statsOpen&&<LegStats board={b} eventId={eventId} completed={status.startsWith('Final')} revision={b.lastGame?.historyKey}/>}
       <div className="choices"><button onClick={()=>stats.current?.close()}>Close</button></div>
     </dialog>
   </main></div>;

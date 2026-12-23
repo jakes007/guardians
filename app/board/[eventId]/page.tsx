@@ -176,7 +176,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         'Score changed or board unavailable. Check the latest visit.',preview);
     }
     return <Scorer key={current.token} version={current.version} game={current.game} match={match} round={data.r} names={data.names}
-      board={data.board} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
+      board={data.board} statsEvent={{id,roundIndex:data.index,gameId:data.roundId+match.key,revision:data.revision}} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
   }
   return <div className="guardian-admin fx board-page">
     <div className="board-heading">

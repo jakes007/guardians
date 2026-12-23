@@ -5,10 +5,11 @@ import {makeRound} from '../lib/fixtures.ts';
 
 registerHooks({resolve(name,ctx,next){
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.testServices'};
-  if(ctx.parentURL?.endsWith('live-boards.ts')&&['./fixtures','./scoring'].includes(name))return next(name+'.ts',ctx);
+  if(ctx.parentURL?.endsWith('live-boards.ts')&&['./fixtures','./scoring','./match-stats'].includes(name))return next(name+'.ts',ctx);
+  if(ctx.parentURL?.endsWith('match-stats.ts')&&name==='./scoring')return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
-const {publicRound,spectatorFeed}=await import('../lib/live-boards.ts');
+const {publicRound,spectatorFeed,publicMatchHistory,roundPrefix}=await import('../lib/live-boards.ts');
 test('Public event retains completed rounds, skips drafts and reuses history until revision changes',async()=>{
   const order=['privateA','privateB'];
   const plan={name:'Test',guests:{privateA:'Alpha',privateB:'Bravo'},rounds:[makeRound(order),makeRound(order),makeRound(order,'Knockout')]};
@@ -60,4 +61,30 @@ test('public watch feed retains registered first names and whole surnames, inclu
     assert.doesNotMatch(JSON.stringify(feed),/private-email|secret-token|secret-salt|registry-/);
   }
   assert.equal(reads,1);
+});
+
+test('on-demand public match history reads no game log for the first leg and only one later',async()=>{
+  const {newGame,applyCommand,tally}=await import('../lib/scoring.ts');
+  const {combineFrames,frameAverage}=await import('../lib/match-stats.ts');
+  const {matches}=await import('../lib/fixtures.ts');
+  const id='a'.repeat(64),index=0,started=123,r={...makeRound(['a','b']),game:101,legs:2,best:false};
+  const m=matches(r)[0],gameId=roundPrefix(id,index,started)+m.key;
+  const plan={name:'Sample',guests:{a:'Sample A',b:'Sample B'},rounds:[r]};
+  const meta={status:'Live',active:index,plan};let logReads=0;
+  let game=newGame(),legs=[],result=null,privateLog=true;
+  const visit=(value,darts=0)=>{game=applyCommand(game,{type:'visit',index:game.visits.length,value,darts},r,m)};
+  const row=()=>({exists:true,get:k=>({started,claims:result?{}:{[m.key]:{board:1,token:'secret-token',game}},results:result?{[m.key]:result}:{},manual:{}}[k])});
+  const ref={get:async()=>({exists:true,get:k=>meta[k]}),collection:n=>({doc:()=>n==='rounds'?{get:async()=>row()}:{get:async()=>{logReads++;return {exists:privateLog,get:k=>k==='legs'?legs:undefined}}}})};
+  globalThis.testServices={db:{doc:()=>ref}};
+  const first=await publicMatchHistory(id,index,gameId);assert.deepEqual(first.frames,[]);assert.equal(logReads,0);
+  visit(60);visit(20);visit(41,2);legs.push({starter:game.starter,visits:game.visits,checkout:game.checkout});game=applyCommand(game,{type:'next'},r,m);
+  visit(60);visit(101,3);
+  const second=await publicMatchHistory(id,index,gameId);assert.equal(logReads,1);assert.equal(second.prior,1);assert.equal(second.frames[0].points[0],101);assert.equal(frameAverage(second.frames[0],0),60.6);
+  const score=tally(game,r,m);legs.push({starter:game.starter,visits:game.visits,checkout:game.checkout});
+  result={a:score.legs[0],b:score.legs[1],avgA:score.averages[0],avgB:score.averages[1]};
+  const final=await publicMatchHistory(id,index,gameId);assert.equal(logReads,2);assert.equal(final.completed,true);assert.equal(final.frames.length,2);
+  const combined=combineFrames(final.frames);assert.deepEqual(combined.darts,[8,6]);assert.deepEqual(combined.points,[202,80]);assert.equal(frameAverage(combined,0),75.75);assert.equal(combined.tons[0],1);assert.equal(combined.highest[0],101);
+  assert.doesNotMatch(JSON.stringify(final),/secret-token|actions/);
+  privateLog=false;const manual=await publicMatchHistory(id,index,gameId);assert.equal(manual.frames,null);assert.deepEqual(manual.averages,[75.75,40]);
+  meta.status='Draft';const blocked=await publicMatchHistory(id,index,gameId);assert.equal(blocked,null);assert.equal(logReads,3);
 });

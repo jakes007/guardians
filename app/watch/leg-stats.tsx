@@ -1,4 +1,7 @@
-import type {Feed,PlayerNameParts} from '@/lib/live-boards';
+'use client';
+import {useEffect,useState} from 'react';
+import type {Feed,PlayerNameParts,PublicMatchHistory} from '@/lib/live-boards';
+import {frameFromRows,combineFrames,frameAverage,type StatsFrame} from '@/lib/match-stats';
 import './leg-stats.css';
 
 function StackedName({name,parts}:{name:string;parts?:PlayerNameParts|null}){
@@ -15,16 +18,63 @@ export function FixtureLegHeader({players,legs,playerNames}:{players:string[];le
   </div>;
 }
 
-export function LegStats({board:b}:{board:Feed[number]['boards'][number]}){
-  const d=b.detail!;
-  return (<div className="leg-stats shared-leg-stats">
-        <FixtureLegHeader players={b.players} legs={b.legs} playerNames={b.playerNames}/>
-        {['Remaining','Darts','Match average','Highest visit','100+','140+','180s'].map((label,i)=>{
-          const values=b.players.map((_,p)=>{
-            const hits=d.rows.filter(row=>row.player===p);
-            return [b.left[p],hits.at(-1)?.count||0,d.averages[p].toFixed(2),Math.max(0,...hits.map(h=>h.value)),...[100,140,180].map((n,j)=>hits.filter(h=>h.value>=n&&h.value<[140,180,181][j]).length)][i];
-          });
-          return <div key={label}><b>{values[0]}</b><span>{label}</span><b>{values[1]}</b></div>
-        })}
-      </div>);
+type FeedBoard=Feed[number]['boards'][number];
+type Board=Pick<FeedBoard,'players'|'playerNames'|'left'|'legs'>&{detail:Pick<NonNullable<FeedBoard['detail']>,'rows'|'currentLeg'|'roundIndex'|'historyKey'|'id'|'game'|'checkout'|'averages'>|null;lastGame?:Pick<NonNullable<FeedBoard['lastGame']>,'historyKey'>|null};
+type Props={board?:Board;eventId?:string;roundIndex?:number;gameId?:string;completed?:boolean;revision?:string|number};
+export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revision}:Props){
+  const d=b?.detail;
+  const prior=d?Math.max(0,(d.currentLeg??((b!.legs[0]+b!.legs[1])-(d.checkout?1:0)+1))-1):0;
+  const current=d&&b?frameFromRows(d.rows,b.left,d.game):null;
+  const [choice,select]=useState<'auto'|'match'|number>('auto');
+  const [history,setHistory]=useState<{url:string;data:PublicMatchHistory|null}>();
+  const [failed,setFailed]=useState('');
+  const [retry,setRetry]=useState(0);
+  const round=roundIndex??d?.roundIndex,game=gameId??d?.id;
+  const stamp=completed?'final-'+(revision??b?.lastGame?.historyKey??d?.historyKey??''):d?.historyKey??String(prior);
+  const url=(completed||prior>0)&&eventId&&round!=null&&game?'/api/public-match?'+new URLSearchParams({event:eventId,round:String(round),game,at:stamp}):'';
+  useEffect(()=>{
+    if(!url)return;
+    const controller=new AbortController();
+    setFailed('');
+    fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])}).then(async res=>{
+      if(!res.ok)throw Error();
+      const value:PublicMatchHistory|null=await res.json();
+      if(!controller.signal.aborted)setHistory({url,data:value});
+    }).catch(()=>{if(!controller.signal.aborted)setFailed(url)});
+    return ()=>controller.abort();
+  },[url,retry]);
+  const data=history?.url===url?history.data:undefined;
+  const error=!!url&&failed===url,loading=!!url&&data===undefined&&!error;
+  const players=completed?data?.players??b?.players:b?.players??data?.players;
+  const legs=completed?data?.legs??b?.legs:b?.legs??data?.legs;
+  const playerNames=completed?data?.playerNames??b?.playerNames:b?.playerNames??data?.playerNames;
+  const past=data?.frames;
+  const frames=completed?(past??[]):(prior===0?[]:past?.length===prior?past:[]);
+  const all:StatsFrame[]|null=completed?(past??null):prior===0?(current?[current]:null):frames.length===prior&&current?[...frames,current]:null;
+  const count=completed?(past?.length??0):prior+1;
+  const selected=choice==='auto'?(completed?'match':prior):typeof choice==='number'&&choice>=count?(completed?'match':prior):choice;
+  const match=selected==='match';
+  const frame=match?(all?combineFrames(all):null):completed?frames[selected]??null:selected===prior?current:frames[selected]??null;
+  const saved=completed&&match?data?.averages:null;
+  const averages=match&&!completed?d?.averages:saved??(frame?[0,1].map(p=>frameAverage(frame,p)):null);
+  const winner=completed&&legs&&legs[0]!==legs[1]?players?.[legs[0]>legs[1]?0:1]:null;
+  if(!players||!legs)return <div className="leg-stats shared-leg-stats">{loading?<p role="status">Loading match stats.</p>:<p role="status">Match stats unavailable.</p>}{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry</button>}</div>;
+  const labels=[match?(completed?'Last leg remaining':'Current leg remaining'):'Remaining','Darts',match?'Match average':'Leg average','Highest visit','100+','140+','180s'];
+  const values=[0,1].map(p=>[frame?.remaining[p],frame?.darts[p],averages?.[p]?.toFixed(2),frame?.highest[p],frame?.tons[p],frame?.big[p],frame?.max[p]]);
+  return <div className="stats-modal-content">
+    <div className="stats-scope" role="group" aria-label="Statistics scope">
+      <button type="button" aria-pressed={match} onClick={()=>select('match')}>Match</button>
+      {Array.from({length:count},(_,i)=><button type="button" key={i} aria-pressed={selected===i} onClick={()=>select(i)}>Leg {i+1}{!completed&&i===prior&&<span className="stats-live-dot" aria-label="Current leg"/>}</button>)}
+    </div>
+    {winner&&<p className="stats-result" role="status">{winner} | Winner</p>}
+    {completed&&legs[0]===legs[1]&&<p className="stats-result">Draw</p>}
+    <div className="leg-stats shared-leg-stats">
+      <FixtureLegHeader players={players} legs={legs} playerNames={playerNames}/>
+      {labels.map((label,i)=><div key={label}><b>{values[0][i]??'-'}</b><span>{label}</span><b>{values[1][i]??'-'}</b></div>)}
+    </div>
+    {loading&&!frame&&<p role="status">Loading recorded legs.</p>}
+    {!frame&&!loading&&<p role="status">{error?'Could not load visit details.':'Recorded visit details unavailable for this selection.'}</p>}
+    {error&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button>}
+    {!match&&frame&&frame.rows.length>0&&<div className="stats-visits"><h3>Visit history</h3><table><thead><tr><th>Player</th><th>Scored</th><th>Left</th></tr></thead><tbody>{frame.rows.map((row,i)=><tr key={i}><td>{players[row.player]}</td><td>{row.value}</td><td>{row.remaining}</td></tr>)}</tbody></table></div>}
+  </div>;
 }

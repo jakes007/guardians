@@ -4,6 +4,7 @@ import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
 import {cookies,headers} from 'next/headers';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin,digest,secureCookie} from '@/lib/admin-security';
+import {roundPrefix} from '@/lib/live-boards';
 import {matches,validScore,type Plan,type Names,type Results} from '@/lib/fixtures';
 import {applyCommand,newGame,tally,type Game,type Command} from '@/lib/scoring';
 
@@ -87,7 +88,7 @@ export async function liveRound(id:string,knownRevision?:number){
     if(station.get('seen')<Date.now()-15000)tx.update(station.ref,{seen:Date.now()});
     const plan:Plan=doc.get('plan'),claims:Claims=row.get('claims')||{};
     const mine=Object.entries(claims).find(([,c])=>c.board===session.board);
-    return {name:plan.name,index,revision:Number(doc.get('revision')),plan,board:session.board,
+    return {name:plan.name,index,roundId:roundPrefix(id,index,row.get('started')),revision:Number(doc.get('revision')),plan,board:session.board,
       results:row.get('results') as Results,manual:row.get('manual') as Names,
       claims:Object.fromEntries(Object.entries(claims).map(([key,c])=>[key,{board:c.board,mine:c.board===session.board}])),
       current:mine?{key:mine[0],paused:!!mine[1].paused,token:mine[1].token||'legacy',version:mine[1].version||0,game:mine[1].game||newGame()}:null};

@@ -4,14 +4,16 @@ import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Pencil,Undo2} from 
 import type {Round,Names,Match} from '@/lib/fixtures';
 import {applyCommand,routes,tally,matchWinner,type Game,type Command} from '@/lib/scoring';
 import {DartCount} from './dart-count';
+import {LegStats} from '../watch/leg-stats';
 import './scorer.css';
 
 type Props={
   version:number;game:Game;match:Match;round:Round;names:Names;board:number;
   send:(command:Command)=>Promise<boolean>;busy:boolean;message:string;recovery:React.ReactNode;
+  statsEvent?:{id:string;roundIndex:number;gameId:string;revision:number};
 };
 
-export function Scorer({version,game,match,round,names,board,send,busy,message,recovery}:Props){
+export function Scorer({version,game,match,round,names,board,send,busy,message,recovery,statsEvent}:Props){
   const [digits,input]=useState(''),[editing,edit]=useState<number|null>(null);
   const [panel,show]=useState<'menu'|'swap'|'stats'|'checkout'|''>('');
   const [pending,setPending]=useState('');
@@ -28,7 +30,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const hint=Object.values(paths)[0];
   const result=winner>=0;
   const title=panel==='swap'?'Swap all scores':result?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
-    panel==='checkout'?'Checkout':panel==='stats'?'Leg stats':'Match options';
+    panel==='checkout'?'Checkout':panel==='stats'?'Match and leg stats':'Match options';
 
   useEffect(()=>{
     const el=dialog.current;
@@ -170,16 +172,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         <div className="choices">{[1,2,3].map(n=><button className="dart" disabled={busy||!paths[n]} key={n} onClick={()=>submit(remaining,n)}>{n} {n===1?'dart':'darts'}</button>)}
         <button className="cancel" disabled={busy} onClick={()=>show('')}>Cancel</button></div>
       </>:panel==='stats'?<>
-        <div className="leg-stats">
-          <div><strong>{players[0]}</strong><span/><strong>{players[1]}</strong></div>
-          {['Remaining','Darts','Average','Highest visit','100+','140+','180s'].map((label,i)=>{
-            const values=players.map((_,p)=>{
-              const hits=rows.filter(row=>row.player===p).map(row=>row.value);
-              return [left[p],score.darts[p],score.darts[p]?((round.game-left[p])*3/score.darts[p]).toFixed(2):'0.00',Math.max(0,...hits),...[100,140,180].map((n,j)=>hits.filter(v=>v>=n&&v<[140,180,181][j]).length)][i];
-            });
-            return <div key={label}><b>{values[0]}</b><span>{label}</span><b>{values[1]}</b></div>
-          })}
-        </div>
+        <LegStats eventId={statsEvent?.id} roundIndex={statsEvent?.roundIndex} gameId={statsEvent?.gameId} board={{players,playerNames:[],legs,left,detail:{rows,currentLeg:game.legs[0]+game.legs[1]+1,roundIndex:statsEvent?.roundIndex??0,historyKey:[statsEvent?.revision,...game.legs,...game.points,...game.darts,game.starter].join('-'),id:statsEvent?.gameId??'',game:round.game,checkout:game.checkout,averages:score.averages}}}/>
         <div className="choices"><button onClick={()=>show('')}>Close</button></div>
       </>:<>
         <p>{players.join(' vs ')}<br/>{round.game} | {round.doubleIn?'Double in & out':'Double out'} | {match.label}</p>
