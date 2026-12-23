@@ -30,3 +30,13 @@
 .team-picker-pages{display:flex;justify-content:center;align-items:center;gap:12px}
 .guardian-admin.command .team-picker-shell>.orange{min-height:44px;justify-content:center;font-weight:var(--weight-control)}
 @media(max-width:420px){.guardian-admin.command dialog.team-roster-picker>div.team-picker-shell{padding:10px}}
+
+.team-picker-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.guardian-admin.command .team-picker-tabs>button{min-width:0;padding:9px 5px;justify-content:center;text-align:center;line-height:1.2;font-size:14px}
+.guardian-admin.command .team-picker-tabs>button[aria-pressed=true]{background:#203c83;border-color:#5985ff;color:white}
+.team-picker-lineup{display:flex;align-items:center;gap:7px;padding:10px;border:1px solid var(--edge);border-radius:12px;min-width:0}
+.team-picker-lineup>div{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.team-picker-lineup strong{white-space:normal!important}
+.team-picker-lineup small,.team-picker-lineup p{font-size:12px;line-height:1.4;color:#adbbd8;margin:0}
+.guardian-admin.command .team-picker-lineup>button{width:40px;min-height:42px;flex:none;justify-content:center;padding:0}
+.guardian-admin.command .team-picker-lineup>button svg{width:17px}

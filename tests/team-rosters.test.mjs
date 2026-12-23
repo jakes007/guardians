@@ -10,7 +10,7 @@ const hook=registerHooks({resolve(name,ctx,next){
 }});
 const {validRosterDraft,validRosterQuery,rosterSortKey,listTeamRosters,snapshotTeamLineup}=await import('../lib/team-rosters.ts');
 const {storeTeamRoster}=await import('../lib/team-roster-store.ts');
-const {saveTeam,readTeams}=await import('../app/admin/teams/actions.ts');
+const {saveTeam,readTeams,removeTeam}=await import('../app/admin/teams/actions.ts');
 hook.deregister();
 const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',c='33333333-3333-4333-8333-333333333333',g='guest-44444444-4444-4444-8444-444444444444',g2='guest-55555555-5555-4555-8555-555555555555',id='team-66666666-6666-4666-8666-666666666666';
 const base={id,name:'Sample Team',kind:'Teams',memberIds:[a,b,g],guests:{[g]:'Guest De Vos'},revision:0};
@@ -20,7 +20,7 @@ function mock(initial={}){
   const snapshot=r=>({id:r.id,exists:rows.has(r.path),get:k=>rows.get(r.path)?.[k]});
   const db={doc:ref,runTransaction:async fn=>{
     let writing=false;
-    const tx={get:async r=>{assert.ok(!writing);reads.push(r.path);return snapshot(r)},getAll:async(...refs)=>{assert.ok(!writing);reads.push(...refs.map(r=>r.path));return refs.map(snapshot)},create:(r,v)=>{writing=true;assert.ok(!rows.has(r.path));writes.push(r.path);rows.set(r.path,v)},update:(r,v)=>{writing=true;assert.ok(rows.has(r.path));writes.push(r.path);rows.set(r.path,{...rows.get(r.path),...v})}};
+    const tx={get:async r=>{assert.ok(!writing);reads.push(r.path);return snapshot(r)},getAll:async(...refs)=>{assert.ok(!writing);reads.push(...refs.map(r=>r.path));return refs.map(snapshot)},create:(r,v)=>{writing=true;assert.ok(!rows.has(r.path));writes.push(r.path);rows.set(r.path,v)},update:(r,v)=>{writing=true;assert.ok(rows.has(r.path));writes.push(r.path);rows.set(r.path,{...rows.get(r.path),...v})},delete:r=>{writing=true;writes.push(r.path);rows.delete(r.path)}};
     return fn(tx);
   },collection:collection=>{
     let start='',strict=false,end='\uffff',limit=Infinity;
@@ -92,4 +92,16 @@ test('name-prefix pagination reads a limited page plus one, with stable cursor e
   const last=await listTeamRosters(m.db,'Al',second.next);assert.equal(last.rows.length,1);assert.equal(m.reads.length,1);assert.equal(last.next,null);
   assert.ok([...first.rows,...second.rows,...last.rows].every(r=>r.name==='Alpha'));
   assert.ok(m.queries.some(([op])=>op==='startAfter'));assert.ok(m.queries.every(([op,v])=>op!=='limit'||v===13));
+});
+
+test('register deletion requires admin, same origin and a matching revision; never touches other records',async()=>{
+  const m=mock(people);globalThis.rosterTestDb=m.db;globalThis.rosterTestAdmin=true;globalThis.rosterTestOrigin=true;
+  const saved=await saveTeam(base);assert.equal(saved.ok,true);
+  m.reads.length=m.writes.length=0;
+  globalThis.rosterTestAdmin=false;await assert.rejects(removeTeam(id,1));assert.deepEqual(m.reads,[]);
+  globalThis.rosterTestAdmin=true;globalThis.rosterTestOrigin=false;assert.equal((await removeTeam(id,1)).ok,false);assert.deepEqual(m.reads,[]);
+  globalThis.rosterTestOrigin=true;assert.equal((await removeTeam('../events',1)).ok,false);assert.deepEqual(m.reads,[]);
+  assert.equal((await removeTeam(id,2)).ok,false);assert.deepEqual(m.writes,[]);
+  m.reads.length=0;
+  assert.equal((await removeTeam(id,1)).ok,true);assert.deepEqual(m.reads,['teamRosters/'+id]);assert.deepEqual(m.writes,['teamRosters/'+id]);assert.equal(m.rows.has('teamRosters/'+id),false);assert.ok(m.rows.has('guestPlayers/'+g));assert.ok(m.rows.has('players/'+a));
 });

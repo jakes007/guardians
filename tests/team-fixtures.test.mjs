@@ -13,6 +13,7 @@ const hook=registerHooks({resolve(name,ctx,next){
 const {defaultTeamSettings,validTeamSettings,makeTeamDraftRounds,isTeamType,lineupIssue}=await import('../lib/team-fixtures.ts');
 const {storeTeamFixture,updateTeamFixture}=await import('../lib/team-fixture-store.ts');
 const {snapshotTeamLineup}=await import('../lib/team-rosters.ts');
+const {deleteTeamRoster}=await import('../lib/team-roster-store.ts');
 const {matches,makeRound}=await import('../lib/fixtures.ts');
 const {createTeamFixture,saveTeamFixture}=await import('../app/admin/team-fixture-actions.ts');
 const {loadFixturePage,loadEditor,saveEditor,publishFixture,finishRound,changeMatch}=await import('../app/admin/fixtures/actions.ts');
@@ -30,7 +31,7 @@ function mock(rosters){
     get:async r=>{reads.push(r.path);return snap(r.path)},
     getAll:async(...refs)=>{reads.push(...refs.map(r=>r.path));return refs.map(r=>snap(r.path))},
     create:(r,v)=>{assert.ok(!rows.has(r.path));writes.push(r.path);rows.set(r.path,v)},
-    update:(r,v)=>{assert.ok(rows.has(r.path));writes.push(r.path);rows.set(r.path,{...rows.get(r.path),...v})}
+    update:(r,v)=>{assert.ok(rows.has(r.path));writes.push(r.path);rows.set(r.path,{...rows.get(r.path),...v})},delete:r=>{writes.push(r.path);rows.delete(r.path)}
   })};
   return {rows,reads,writes,db};
 }
@@ -97,4 +98,59 @@ test('server routes read draft once and old singles activation and public public
   assert.deepEqual(m.writes,[]);assert.ok(m.reads.every(x=>x==='events/'+id));
   assert.equal((await saveTeamFixture(id,1,settings)).ok,true);
   assert.deepEqual(m.writes,[]);
+});
+
+function local(n,kind='Doubles',saveForFuture=false){
+  const r=roster(n,kind);return {...snapshotTeamLineup({...r,revision:0}),saveForFuture};
+}
+function seedPlayers(m,lineups){
+  for(const l of lineups)for(const member of l.members)if(!member.id.startsWith('guest-'))m.rows.set('players/'+member.id,{firstName:'Canonical',surname:member.id.slice(0,8)});
+}
+test('competition-only lineups create a single event document without any register reads or writes',async()=>{
+  const a=local(1),b=local(2),m=mock([]);seedPlayers(m,[a,b]);
+  const settings=defaultTeamSettings('Knockout',[a,b],[1]);
+  const result=await storeTeamFixture(m.db,id,'admin','Event',start,'Doubles',settings);
+  assert.equal(result.ok,true);assert.deepEqual(m.reads,['events/'+id,...[a,b].flatMap(r=>r.members.map(m=>'players/'+m.id))]);
+  assert.deepEqual(m.writes,['events/'+id]);assert.equal(result.draft.rosters[0].rosterRevision,0);
+  assert.ok(result.draft.rosters[0].members.every(m=>m.name.startsWith('Canonical')));
+  const next=defaultTeamSettings('Knockout',result.draft.rosters,[1]);
+  m.reads.length=m.writes.length=0;
+  assert.equal((await updateTeamFixture(m.db,id,'admin',1,next)).changed,false);
+  assert.deepEqual(m.reads,['events/'+id]);assert.deepEqual(m.writes,[]);
+});
+test('optional reusable registration is saved atomically with competition and guest, only once',async()=>{
+  const a=local(1,'Doubles',true),b=local(2),g='guest-'+member(9999);
+  a.members[1]={id:g,name:'Guest Example'};
+  const m=mock([]);seedPlayers(m,[a,b]);
+  const settings=defaultTeamSettings('Knockout',[a,b],[1]);
+  let result=await storeTeamFixture(m.db,id,'admin','Event',start,'Doubles',settings);
+  assert.equal(result.ok,true);assert.deepEqual(m.writes,['guestPlayers/'+g,'teamRosters/'+a.rosterId,'events/'+id]);
+  assert.equal(m.rows.get('teamRosters/'+a.rosterId).revision,1);assert.equal(result.draft.rosters[0].rosterRevision,1);assert.equal(result.draft.rosters[1].rosterRevision,0);
+  assert.equal(result.draft.rosters[0].saveForFuture,undefined);
+  const snapshot=structuredClone(m.rows.get('events/'+id));
+  m.reads.length=m.writes.length=0;
+  assert.equal((await deleteTeamRoster(m.db,a.rosterId,2)).ok,false);assert.deepEqual(m.writes,[]);
+  m.reads.length=0;
+  assert.equal((await deleteTeamRoster(m.db,a.rosterId,1)).ok,true);assert.deepEqual(m.reads,['teamRosters/'+a.rosterId]);assert.deepEqual(m.writes,['teamRosters/'+a.rosterId]);
+  assert.equal(m.rows.has('teamRosters/'+a.rosterId),false);assert.deepEqual(m.rows.get('events/'+id),snapshot);assert.ok(m.rows.has('guestPlayers/'+g));
+  m.reads.length=m.writes.length=0;
+  result=await updateTeamFixture(m.db,id,'admin',1,{...defaultTeamSettings('Knockout',result.draft.rosters,[1,2])});
+  assert.equal(result.ok,true);assert.deepEqual(m.reads,['events/'+id]);assert.deepEqual(m.writes,['events/'+id]);assert.deepEqual(result.draft.rosters,snapshot.teamDraft.rosters);
+});
+test('local lineup edits reuse known members, validate new identities and reject forged guests or duplicate players before writes',async()=>{
+  const a=local(1),b=local(2),m=mock([]);seedPlayers(m,[a,b]);
+  let result=await storeTeamFixture(m.db,id,'admin','Event',start,'Doubles',defaultTeamSettings('Both',[a,b],[1]));
+  assert.equal(result.ok,true);const lineups=result.draft.rosters;
+  const edited={...lineups[0],name:'Renamed',members:[lineups[0].members[0],{id:member(20000),name:'Fake client name'}]};
+  m.rows.set('players/'+member(20000),{firstName:'Real',surname:'Name'});
+  m.reads.length=m.writes.length=0;
+  result=await updateTeamFixture(m.db,id,'admin',1,defaultTeamSettings('Both',[edited,lineups[1]],[1]));
+  assert.equal(result.ok,true);assert.deepEqual(m.reads,['events/'+id,'players/'+member(20000)]);assert.deepEqual(m.writes,['events/'+id]);assert.equal(result.draft.rosters[0].members[1].name,'Real Name');
+  const overlap={...edited,members:[lineups[1].members[0],edited.members[1]]};
+  m.reads.length=m.writes.length=0;
+  assert.equal((await updateTeamFixture(m.db,id,'admin',2,defaultTeamSettings('Both',[overlap,lineups[1]],[1]))).ok,false);assert.deepEqual(m.writes,[]);
+  const bad={...edited,members:[{id:member(99999),name:'Forged'},edited.members[1]]};
+  assert.equal((await updateTeamFixture(m.db,id,'admin',2,defaultTeamSettings('Both',[bad,lineups[1]],[1]))).ok,false);assert.deepEqual(m.writes,[]);
+  const foreign={...defaultTeamSettings('Both',[edited,lineups[1]],[1])};foreign.rosters[0].temporary.id=rosterId(123);
+  assert.equal(validTeamSettings(foreign),false);
 });

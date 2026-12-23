@@ -46,7 +46,7 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
     setBusy(true);setFailed(false);setNotice('');
     try{const result=await saveTeamFixture(saved.id,saved.revision,settings);
       if(!result.ok){setFailed(true);setNotice(result.error);return}
-      setSaved(result.draft);setRosters(result.draft.rosters);setNotice(result.changed?'Draft saved.':'Draft is already up to date.');
+      if(rosters.some(r=>r.saveForFuture))cache.current.clear();setSaved(result.draft);setRosters(result.draft.rosters);setNotice(result.changed?'Draft saved.':'Draft is already up to date.');
     }catch{setFailed(true);setNotice('Could not save the draft. Try again.')}
     finally{setBusy(false)}
   }
@@ -79,7 +79,7 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
         <article className="glass team-draft-lineups"><div className="team-preview-head"><h2>Lineups</h2><span>{rosters.length}</span></div>
           <div className="team-draft-lineup-actions"><button disabled={busy} onClick={()=>setPicker(true)}><Users/>Select rosters</button><button disabled={busy||rosters.length<2} onClick={shuffle}><Shuffle/>Shuffle</button></div>
           {rosters.map((r,i)=><div className="team-draft-roster" key={r.rosterId}><details><summary><span>{i+1} | {r.name}<small>{r.members.length} players</small></span><ChevronDown/></summary><ol>{r.members.map(m=><li key={m.id}>{m.name}</li>)}</ol></details><button aria-label={'Move '+r.name+' up'} disabled={busy||i===0} onClick={()=>move(i,-1)}><ArrowUp/></button><button aria-label={'Move '+r.name+' down'} disabled={busy||i===rosters.length-1} onClick={()=>move(i,1)}><ArrowDown/></button></div>)}
-          <p className="team-draft-note">Lineups are saved with the event. Later changes in the register will not change this draft.</p>
+          <p className="team-draft-note">Lineups belong to this event. Only lineups marked to save for future competitions are added to the Team register. Later register changes will not change this draft.</p>
         </article>
         <button className="team-draft-delete" disabled={busy||dirty} onClick={()=>{setDeleteError('');deleteDialog.current?.showModal();deleteDialog.current?.querySelector<HTMLButtonElement>('.delete-confirm-cancel')?.focus({preventScroll:true})}}><Trash2/>Delete draft</button>
       </div>

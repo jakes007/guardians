@@ -10,7 +10,7 @@ Agreed with Basil on 23 December 2026 (South Africa). Implement and test each ph
 
 ## Phase 2: participant rosters
 
-- Team register implemented independently of live scoring: create/edit named Doubles and Teams rosters with ordered member slots. A snapshot helper copies a lineup and roster revision before future fixture integration. No new mode is active in the scorer yet.
+- Team register implemented independently of live scoring: create/edit/delete reusable named Doubles and Teams rosters with ordered member slots. A snapshot helper copies a lineup and roster revision before future fixture integration. No new mode is active in the scorer yet.
 
 - Doubles: exactly two players.
 - Teams: flexible sizes (e.g. four or six), not hard-coded. Registered and guest players; reusable named team rosters and event-specific lineup snapshots. Preserve past results if a roster changes.
@@ -18,9 +18,9 @@ Agreed with Basil on 23 December 2026 (South Africa). Implement and test each ph
 
 ## Phase 2b: draft fixture setup
 
-- Singles, Doubles and Teams are selectable participant types in Create fixtures. Choose any of the four tournament formats and at least two saved rosters of the matching type. Roster lookup is lazy, cursor-paginated and briefly cached; overlap between opposing lineups is rejected.
+- Singles, Doubles and Teams are selectable participant types in Create fixtures. Choose any of the four tournament formats and at least two lineups of the matching type. New lineups default to competition-only and stay local until the draft is saved. An optional checkbox saves them as reusable Team register templates in the same event transaction. Edit/remove temporary lineups in the competition picker. Saved rosters are a separate lazy, cursor-paginated, briefly cached tab; overlap between opposing lineups is rejected.
 - Save a private draft with immutable copies of ordered roster membership and the roster revision. Preview round-robin groups or knockout stages, change group count/qualifiers, shuffle/reorder lineups, and select boards. A combined knockout uses undecided qualifier placeholders. The team draft is stored separately from the singles scoring plan.
-- Enforce the draft-only boundary server-side: no publishing, live board access, start or public results/rankings until the scoring phase is implemented. Edits reuse existing lineup snapshots; newly selected roster revisions are batched in one read.
+- Enforce the draft-only boundary server-side: no publishing, live board access, start or public results/rankings until the scoring phase is implemented. Edits reuse existing lineup snapshots; newly selected roster revisions and new temporary registered member IDs are batched. Revision zero denotes a competition-only lineup, positive revisions denote saved templates. New guests are registered only on fixture save, once per identity. No registry writes for a temporary lineup, and no player/guest rereads for unchanged snapshots. Optional saved rosters, guests and the event are committed atomically. Deleting a reusable roster removes only its Firestore teamRosters document after checking its revision; saved event snapshots, player/guest accounts, and match history remain untouched.
 
 ## Phase 3: shared-score games
 

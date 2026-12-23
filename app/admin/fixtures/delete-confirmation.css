@@ -1,0 +1,8 @@
+/* Same compact destructive confirmation in singles and protected drafts. */
+.guardian-admin.command dialog:is(.fixture-delete-confirm,.roster-delete-confirm){width:min(460px,calc(100vw - 24px));margin:auto;background:#111328;border-radius:18px;max-height:88dvh;overflow:auto;font-size:16px}
+.guardian-admin.command dialog:is(.fixture-delete-confirm,.roster-delete-confirm)>div{padding:0 22px 22px;gap:14px}
+.guardian-admin.command dialog:is(.fixture-delete-confirm,.roster-delete-confirm) :is(.orange,.delete-confirm-cancel){width:100%;justify-content:center;text-align:center;min-height:44px}
+.guardian-admin.command dialog:is(.fixture-delete-confirm,.roster-delete-confirm) p{line-height:1.5;overflow-wrap:anywhere}
+
+.guardian-admin.command dialog:is(.fixture-delete-confirm,.roster-delete-confirm) .line:first-child{padding:10px 0;position:sticky;top:0;background:#111328;z-index:2}
+.guardian-admin.command dialog.roster-delete-confirm h2{font-size:clamp(24px,2.35vw,46px);margin-right:auto}

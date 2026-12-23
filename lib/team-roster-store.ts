@@ -1,4 +1,4 @@
-import {isGuestMember,rosterDraftName,rosterFromDoc,rosterSortKey,validRosterDraft,type RosterDraft,type SaveRosterResult,type TeamRoster} from './team-rosters';
+import {isGuestMember,teamIdPattern,rosterDraftName,rosterFromDoc,rosterSortKey,validRosterDraft,type RosterDraft,type SaveRosterResult,type TeamRoster} from './team-rosters';
 import {syncGuestRegistry} from './guest-registry';
 import {guestNameKey} from './event-guests';
 
@@ -29,5 +29,19 @@ export async function storeTeamRoster(db:FirebaseFirestore.Firestore,draft:Roste
     if(previous)tx.update(ref,{...data,updatedBy:actor,updatedAt:Date.now()});
     else tx.create(ref,{...data,createdBy:actor,createdAt:Date.now()});
     return {ok:true,roster,changed:true};
+  });
+}
+
+// A register entry is only a reusable template. Event snapshots are independent;
+// deleting the template never scans, alters or deletes historical fixture records.
+export async function deleteTeamRoster(db:FirebaseFirestore.Firestore,id:string,revision:number):Promise<{ok:true}|{ok:false;error:string}>{
+  if(typeof id!=='string'||!teamIdPattern.test(id)||!Number.isSafeInteger(revision)||revision<1)return {ok:false,error:'Invalid roster.'};
+  const ref=db.doc('teamRosters/'+id);
+  return db.runTransaction(async tx=>{
+    const doc=await tx.get(ref);
+    if(!doc.exists)return {ok:true};
+    if(doc.get('revision')!==revision)return {ok:false,error:'This roster changed. Refresh the register and try again.'};
+    tx.delete(ref);
+    return {ok:true};
   });
 }

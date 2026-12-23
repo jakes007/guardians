@@ -1,24 +1,26 @@
 import {makeRound,isFixtureFormat,stageNames,type FixtureFormat,type Round,type Names} from './fixtures';
-import {teamIdPattern,snapshotTeamLineup,rosterFromDoc,type RosterKind} from './team-rosters';
+import {teamIdPattern,snapshotTeamLineup,rosterFromDoc,isGuestMember,rosterDraftName,rosterSortKey,validRosterDraft,type RosterKind,type RosterDraft,type TeamRoster} from './team-rosters';
+import {guestNameKey} from './event-guests';
 
 export type ParticipantType='Singles'|RosterKind;
 export const participantTypes=['Singles','Doubles','Teams'] as const;
 export const isTeamType=(value:unknown):value is RosterKind=>value==='Doubles'||value==='Teams';
 export {isSinglesEvent} from './fixtures';
-export type TeamLineup=NonNullable<ReturnType<typeof snapshotTeamLineup>>;
-export type RosterRef={rosterId:string;rosterRevision:number};
+export type TeamLineup=NonNullable<ReturnType<typeof snapshotTeamLineup>>&{saveForFuture?:boolean};
+export type RosterRef={rosterId:string;rosterRevision:number;temporary?:RosterDraft;saveForFuture?:boolean};
 export type TeamDraftSettings={format:FixtureFormat;rosters:RosterRef[];boards:number[];groups:number;qualifiers:number;third:boolean};
 export type TeamFixtureDraft={id:string;name:string;start:string;participantType:RosterKind;revision:number;rosters:TeamLineup[];format:FixtureFormat;boards:number[];groups:number;qualifiers:number;third:boolean};
 export const formatLabel=(f:FixtureFormat)=>f==='Both'?'Round robin | Knockout':f;
 
 export function defaultTeamSettings(format:FixtureFormat,rosters:TeamLineup[],boards:number[]):TeamDraftSettings{
-  return {format,rosters:rosters.map(({rosterId,rosterRevision})=>({rosterId,rosterRevision})),boards,groups:Math.max(1,Math.ceil(rosters.length/6)),qualifiers:rosters.length,third:false};
+  return {format,rosters:rosters.map(r=>r.rosterRevision===0?{rosterId:r.rosterId,rosterRevision:0,temporary:{id:r.rosterId,revision:0,name:r.name,kind:r.kind,memberIds:r.members.map(m=>m.id),guests:Object.fromEntries(r.members.filter(m=>isGuestMember(m.id)).map(m=>[m.id,m.name]))},...(r.saveForFuture?{saveForFuture:true}:{})}:{rosterId:r.rosterId,rosterRevision:r.rosterRevision}),boards,groups:Math.max(1,Math.ceil(rosters.length/6)),qualifiers:rosters.length,third:false};
 }
 export function validTeamSettings(s:unknown):s is TeamDraftSettings{
   if(!s||typeof s!=='object')return false;
   const d=s as TeamDraftSettings;
   if(!isFixtureFormat(d.format)||!Array.isArray(d.rosters)||d.rosters.length<2||d.rosters.length>64||
-    d.rosters.some(r=>!r||typeof r.rosterId!=='string'||!teamIdPattern.test(r.rosterId)||!Number.isSafeInteger(r.rosterRevision)||r.rosterRevision<1)||
+    d.rosters.some(r=>!r||typeof r.rosterId!=='string'||!teamIdPattern.test(r.rosterId)||!Number.isSafeInteger(r.rosterRevision)||r.rosterRevision<0||
+      (r.rosterRevision===0?(!validRosterDraft(r.temporary)||r.temporary.id!==r.rosterId||r.temporary.revision!==0||r.saveForFuture!==undefined&&typeof r.saveForFuture!=='boolean'):(r.temporary!==undefined||r.saveForFuture!==undefined)))||
     new Set(d.rosters.map(r=>r.rosterId)).size!==d.rosters.length||!Array.isArray(d.boards)||!d.boards.length||
     d.boards.some(b=>![1,2,3].includes(b))||new Set(d.boards).size!==d.boards.length||
     !Number.isInteger(d.groups)||d.groups<1||d.groups>Math.max(1,Math.floor(d.rosters.length/2))||
@@ -30,35 +32,57 @@ export function validTeamEventFields(name:unknown,start:unknown,kind:unknown){
   const date=new Date(start+'Z');return Number.isFinite(+date)&&date.toISOString().slice(0,16)===start;
 }
 export function lineupIssue(lineups:TeamLineup[],kind:RosterKind){
-  const ids=new Set<string>();
+  const ids=new Set<string>(),guestNames=new Set<string>();
   for(const team of lineups){
     if(team.kind!==kind||team.members.length<(kind==='Doubles'?2:3)||team.members.length>(kind==='Doubles'?2:64))return 'Check the selected roster types and sizes.';
     for(const member of team.members){
       if(ids.has(member.id))return member.name+' appears in more than one roster. Choose non-overlapping lineups.';
+      if(isGuestMember(member.id)){const key=guestNameKey(member.name);if(guestNames.has(key))return member.name+' appears in more than one roster. Choose non-overlapping lineups.';guestNames.add(key)}
       ids.add(member.id);
     }
   }
   return '';
 }
-// Roster snapshots are copied once at draft creation. Editing settings or order
-// reuses existing snapshots and only loads new or explicitly updated rosters.
-export async function resolveTeamLineups(tx:FirebaseFirestore.Transaction,db:FirebaseFirestore.Firestore,refs:RosterRef[],kind:RosterKind,previous:TeamLineup[]=[]):Promise<{ok:true;lineups:TeamLineup[]}|{ok:false;error:string}>{
+// Revision zero identifies a competition-only lineup. Read the durable register only
+// for new saved references and resolve all new registered members in one batch.
+type Resolved={ok:true;lineups:TeamLineup[];registrations:TeamRoster[];guests:Names;knownGuests:Names}|{ok:false;error:string};
+export async function resolveTeamLineups(tx:FirebaseFirestore.Transaction,db:FirebaseFirestore.Firestore,refs:RosterRef[],kind:RosterKind,previous:TeamLineup[]=[]):Promise<Resolved>{
   const old=new Map(previous.map(r=>[r.rosterId,r]));
-  const missing=refs.filter(r=>old.get(r.rosterId)?.rosterRevision!==r.rosterRevision);
-  const fresh=new Map<string,TeamLineup>();
-  if(missing.length){
-    const docs=await tx.getAll(...missing.map(r=>db.doc('teamRosters/'+r.rosterId)));
-    for(let i=0;i<docs.length;i++){
-      const doc=docs[i];
-      if(!doc.exists)return {ok:false,error:'A selected roster no longer exists. Refresh and choose it again.'};
-      const roster=rosterFromDoc(doc),lineup=snapshotTeamLineup(roster);
-      if(!lineup||roster.revision!==missing[i].rosterRevision||roster.kind!==kind)return {ok:false,error:'A selected roster changed. Refresh and choose it again.'};
-      fresh.set(roster.id,lineup);
-    }
+  const existingMembers=new Map(previous.flatMap(r=>r.members.map(m=>[m.id,m.name] as const)));
+  const knownGuests:Names=Object.fromEntries([...existingMembers].filter(([id])=>isGuestMember(id)));
+  const missingSaved=refs.filter(r=>r.rosterRevision>0&&old.get(r.rosterId)?.rosterRevision!==r.rosterRevision);
+  const temporary=refs.filter(r=>r.rosterRevision===0);
+  if(temporary.some(r=>r.temporary?.kind!==kind||old.has(r.rosterId)&&old.get(r.rosterId)!.rosterRevision!==0))return {ok:false,error:'Check the selected roster types.'};
+  const newIds=[...new Set(temporary.flatMap(r=>r.temporary!.memberIds.filter(id=>!isGuestMember(id)&&!existingMembers.has(id))))];
+  const guestIds=new Set(temporary.flatMap(r=>Object.keys(r.temporary!.guests).filter(id=>!Object.hasOwn(knownGuests,id))));
+  // Leave room for the event plus at most 64 optional register writes in one transaction.
+  if(guestIds.size>400)return {ok:false,error:'Too many new guests for one competition. Reduce the lineups.'};
+  const fresh=new Map<string,TeamLineup>(),registrations:TeamRoster[]=[],guests:Names={};
+  const docs=missingSaved.length||newIds.length?await tx.getAll(...missingSaved.map(r=>db.doc('teamRosters/'+r.rosterId)),...newIds.map(id=>db.doc('players/'+id))):[];
+  for(let i=0;i<missingSaved.length;i++){
+    const doc=docs[i];
+    if(!doc.exists)return {ok:false,error:'A selected roster no longer exists. Refresh and choose it again.'};
+    const roster=rosterFromDoc(doc),lineup=snapshotTeamLineup(roster);
+    if(!lineup||roster.revision!==missingSaved[i].rosterRevision||roster.kind!==kind)return {ok:false,error:'A selected roster changed. Refresh and choose it again.'};
+    fresh.set(roster.id,lineup);
+    for(const m of lineup.members)if(isGuestMember(m.id))knownGuests[m.id]=m.name;
+  }
+  for(const doc of docs.slice(missingSaved.length)){
+    if(!doc.exists||typeof doc.get('firstName')!=='string'||typeof doc.get('surname')!=='string')return {ok:false,error:'A selected registered player is no longer available.'};
+    existingMembers.set(doc.id,doc.get('firstName')+' '+doc.get('surname'));
+  }
+  for(const ref of temporary){
+    const draft=ref.temporary!;
+    const members=draft.memberIds.map(id=>({id,name:isGuestMember(id)?knownGuests[id]||draft.guests[id]:existingMembers.get(id)!}));
+    if(members.some(m=>!m.name||isGuestMember(m.id)&&guestNameKey(m.name)!==guestNameKey(draft.guests[m.id])))return {ok:false,error:'A guest changed. Refresh and select the guest again.'};
+    for(const m of members)if(isGuestMember(m.id))guests[m.id]=m.name;
+    const roster:TeamRoster={id:ref.rosterId,name:rosterDraftName(draft),kind,members,revision:ref.saveForFuture?1:0,sortKey:rosterSortKey(rosterDraftName(draft),ref.rosterId)};
+    if(ref.saveForFuture)registrations.push(roster);
+    fresh.set(ref.rosterId,snapshotTeamLineup(roster)!);
   }
   const lineups=refs.map(r=>fresh.get(r.rosterId)||old.get(r.rosterId)!);
   const error=lineupIssue(lineups,kind);
-  return error?{ok:false,error}:{ok:true,lineups};
+  return error?{ok:false,error}:{ok:true,lineups,registrations,guests,knownGuests};
 }
 export function teamDraftFromDoc(doc:FirebaseFirestore.DocumentSnapshot):TeamFixtureDraft|null{
   const kind=doc.get('participantType'),draft=doc.get('teamDraft');

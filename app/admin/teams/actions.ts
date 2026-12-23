@@ -1,8 +1,8 @@
 'use server';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin} from '@/lib/admin-security';
-import {listTeamRosters,validRosterDraft,validRosterQuery,type RosterDraft,type SaveRosterResult} from '@/lib/team-rosters';
-import {storeTeamRoster} from '@/lib/team-roster-store';
+import {listTeamRosters,teamIdPattern,validRosterDraft,validRosterQuery,type RosterDraft,type SaveRosterResult} from '@/lib/team-rosters';
+import {storeTeamRoster,deleteTeamRoster} from '@/lib/team-roster-store';
 
 export async function readTeams(query:string,cursor:string|null){
   await requireAdmin();
@@ -14,4 +14,10 @@ export async function saveTeam(draft:RosterDraft):Promise<SaveRosterResult>{
   if(!validRosterDraft(draft)||!await sameOrigin())return {ok:false,error:'Check the name and selected players.'};
   if(!await allowAttempt('teams:'+admin.uid,60))return {ok:false,error:'Too many changes. Please try again shortly.'};
   return storeTeamRoster(services().db,draft,admin.uid);
+}
+
+export async function removeTeam(id:string,revision:number){
+  const admin=await requireAdmin();
+  if(typeof id!=='string'||!teamIdPattern.test(id)||!Number.isSafeInteger(revision)||revision<1||!await sameOrigin()||!await allowAttempt('teams:'+admin.uid,60))return {ok:false as const,error:'Cannot delete this roster.'};
+  return deleteTeamRoster(services().db,id,revision);
 }
