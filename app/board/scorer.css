@@ -341,3 +341,7 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 }
 
 .leg-stats .stats-leg-count{display:inline-block;min-width:1.5em;text-align:center;color:var(--orange)}
+
+.club-scorer .player.won{box-shadow:inset 0 0 0 3px var(--orange)}
+.club-scorer .player.won .turn{display:flex;color:var(--orange);font-weight:800}
+.club-scorer .player.won .turn svg{display:none}

@@ -186,9 +186,6 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .queue-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .queue-title small{font:500 14px var(--font-body);color:#b2bdd6}
 .final-row b{font:700 25px var(--font-number)}
-.following .player.won{box-shadow:inset 0 0 0 3px #ff7a1a}
-.following .player.won .turn{display:flex;color:var(--orange)}
-.following .player.won svg{display:none}
 .score-display h1 small,.final-row small{color:var(--orange);font-weight:700}
 .following dialog{margin:max(12px,env(safe-area-inset-top),3dvh) auto auto;max-height:90dvh;overflow:auto}
 .watch-line>:nth-child(2){text-align:center}
@@ -223,3 +220,7 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .following .match-signal[data-live=true]{color:var(--broadcast-red)}
 
 .following .watch-stats-dialog{scrollbar-width:thin;scrollbar-color:#41517b #090a10;overscroll-behavior:contain}
+
+.watch-line.won .winner-label{display:block;color:var(--orange);font-size:.8em;font-weight:800}
+.watch-line.won strong,.watch-line.won b{color:var(--orange)}
+.score-display section.won{box-shadow:inset 0 0 0 4px var(--orange)}

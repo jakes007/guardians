@@ -83,6 +83,11 @@ export function tally(game:Game,r:Round,m:Match){
   return {rows,legs,left,winner,draw,finished,points,totalDarts,averages,darts,rule};
 }
 
+// A leg lead alone is not a match win, and drawn games have no winner.
+export function matchWinner(legs:number[],finished:boolean){
+  return finished&&legs[0]!==legs[1]?(legs[0]>legs[1]?0:1):-1;
+}
+
 export function liveFixtureScore(game:Game,r:Round,m:Match){
   const score=tally(game,r,m);
   return {a:score.legs[0],b:score.legs[1],avgA:score.averages[0],avgB:score.averages[1]};

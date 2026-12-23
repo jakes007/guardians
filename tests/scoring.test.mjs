@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fromVisits,replayVisits,applyCommand,newGame,routes,tally} from '../lib/scoring.ts';
+import {fromVisits,replayVisits,applyCommand,newGame,routes,tally,matchWinner} from '../lib/scoring.ts';
 import {makeRound,matches} from '../lib/fixtures.ts';
 
 const round={...makeRound(['a','b']),game:101};
@@ -53,4 +53,16 @@ test('score swap and visit correction preserve both legs and recalculate totals'
   assert.equal(fromVisits(legs,r,match).score.averages[0],60);
   legs[1].visits[0]=181;
   assert.throws(()=>fromVisits(legs,r,match));
+});
+
+test('only a completed non-drawn match shows a winner, including corrections',()=>{
+  assert.equal(matchWinner([2,0],false),-1);
+  assert.equal(matchWinner([2,2],true),-1);
+  assert.equal(matchWinner([3,1],true),0);
+  assert.equal(matchWinner([1,3],true),1);
+  const r={...round,legs:1},game=visit(newGame(),101,2,r);
+  const won=tally(game,r,match);
+  assert.equal(matchWinner(won.legs,won.finished),0);
+  const undone=tally(applyCommand(game,{type:'undo'},r,match),r,match);
+  assert.equal(matchWinner(undone.legs,undone.finished),-1);
 });
