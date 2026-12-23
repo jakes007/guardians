@@ -6,7 +6,7 @@ import {ArrowLeft,ArrowRight,Radio,X,MonitorPlay,LockKeyhole} from 'lucide-react
 import type {PublicEvent,Feed} from '@/lib/live-boards';
 import {previewDraw} from '@/lib/fixtures';
 import {Tables} from '../../../admin/fixtures/table';
-import {LegStats} from '../../../watch/leg-stats';
+import {LegStats,FixtureLegHeader} from '../../../watch/leg-stats';
 import '../../../admin/dashboard.css';
 import '../../../admin/fixtures/fixtures.css';
 import '../../board.css';
@@ -55,9 +55,9 @@ function Options({event,game,board,close}:{event:string;game:string;board:number
       <header><h2 id="station-title">Board {station}</h2>
         <button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
       {failed&&<p role="status">Reconnecting…</p>}
-      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?final?<><p role="status">Final</p><div className="leg-stats"><div><strong>{final.players[0]} {final.legs[0]}</strong><span>Legs</span><strong>{final.legs[1]} {final.players[1]}</strong></div></div></>:<p>This match is no longer live.</p>:<>
+      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?final?<><p role="status">Final</p><div className="leg-stats"><FixtureLegHeader players={final.players} legs={final.legs}/></div></>:<p>This match is no longer live.</p>:<>
         <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
-        <LegStats board={b}/>
+        <LegStats board={b} fixture/>
         <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>
       </>}
     </section>
