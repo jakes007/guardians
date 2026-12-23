@@ -32,8 +32,22 @@ export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[strin
   }catch{return null}
 }
 export type Sheet={reports?:Record<string,string>;totals?:Record<string,Throws[]|null>;logs?:Record<string,Log>;results:Results;manual:Names;finished:boolean};
-export type EventData={name:string;start:string;plan:Plan;history:Record<number,Sheet>};
-type Player={stats:Throws;recorded:number;name:string;played:number;wins:number;draws:number;lost:number;diff:number;points:number;rank:number};
+export type EventData={id?:string;name:string;start:string;plan:Plan;history:Record<number,Sheet>};
+export type Player={stats:Throws;recorded:number;name:string;played:number;wins:number;draws:number;lost:number;diff:number;points:number;rank:number};
+export const rankPlayer=(name:string):Player=>({stats:empty(),recorded:0,name,played:0,wins:0,draws:0,lost:0,diff:0,points:0,rank:0});
+export function recordRankMatch(p:Player,diff:number,visit:Throws|undefined){
+  if(visit){
+    p.recorded++;
+    p.stats.firstPoints+=visit.firstPoints;p.stats.firstDarts+=visit.firstDarts;
+    p.stats.visits+=visit.visits;p.stats.sixties+=visit.sixties;p.stats.finishes+=visit.finishes;
+    if(visit.fastest&&(!p.stats.fastest||visit.fastest<p.stats.fastest))p.stats.fastest=visit.fastest;
+    p.stats.darts+=visit.darts;p.stats.total+=visit.total;
+    p.stats.tons+=visit.tons;p.stats.big+=visit.big;p.stats.max+=visit.max;
+    p.stats.high=Math.max(p.stats.high,visit.high);p.stats.best=Math.max(p.stats.best,visit.best);
+  }
+  p.played++;p.diff+=diff;
+  if(diff>0)p.wins++;else if(diff===0)p.draws++;else p.lost++;
+}
 
 function placements(r:Round,list:Match[],results:Results){
   if(r.kind==='Round robin'){
@@ -79,20 +93,10 @@ export function clubResults(events:EventData[],names:Names){
           const score=sheet.results[m.key];
           for(const id of [m.a,m.b]){
             if(!included(id))continue;
-            const p=players.get(id)||{stats:empty(),recorded:0,name:display(id),played:0,wins:0,draws:0,lost:0,diff:0,points:0,rank:0};
+            const p=players.get(id)||rankPlayer(display(id));
             const diff=(score.a-score.b)*(id===m.a?1:-1);
             const visit=details.get(m.key)?.[id===m.a?0:1];
-            if(visit){
-              p.recorded++;
-              p.stats.firstPoints+=visit.firstPoints;p.stats.firstDarts+=visit.firstDarts;
-              p.stats.visits+=visit.visits;p.stats.sixties+=visit.sixties;p.stats.finishes+=visit.finishes;
-              if(visit.fastest&&(!p.stats.fastest||visit.fastest<p.stats.fastest))p.stats.fastest=visit.fastest;
-              p.stats.darts+=visit.darts;p.stats.total+=visit.total;
-              p.stats.tons+=visit.tons;p.stats.big+=visit.big;p.stats.max+=visit.max;
-              p.stats.high=Math.max(p.stats.high,visit.high);p.stats.best=Math.max(p.stats.best,visit.best);
-            }
-            p.played++;p.diff+=diff;
-            if(diff>0)p.wins++;else if(diff===0)p.draws++;else p.lost++;
+            recordRankMatch(p,diff,visit);
             players.set(id,p);
           }
         }

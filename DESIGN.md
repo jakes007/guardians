@@ -88,7 +88,7 @@ Design for the three club boards and their companion tablets. Make player names,
 
 ### Fixtures, groups, and rankings
 
-Keep round-robin pairings, match order, group identity, completion, and rank legible. Preserve a way to inspect the full table on narrow screens; do not shrink names or scores until they are hard to read. Keep live state and completed results visually distinct.
+Keep round-robin pairings, match order, group identity, completion, and rank legible. Preserve a way to inspect the full table on narrow screens; do not shrink names or scores until they are hard to read. Keep live state and completed results visually distinct. The public Rankings page has equal-width Club rankings and Competition rankings tabs. Preserve existing annual club eligibility and season points. Competition rankings include all event participants, including guests and league-excluded rounds, with year/event/round/group or stage filters. Group positions must match official group standings; knockout places reflect actual finishing order and tied elimination stages, never aggregate win count. Do not assign final places to an incomplete knockout or invent a cross-group ranking for earlier-round players. Overall event statistics combine completed games across rounds, while standings come from the latest played phase. Reuse cached match totals and read only the selected competition's visit logs; filtering rounds/stages does not fetch or write data.
 
 ## Anti-generic review
 

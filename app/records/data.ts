@@ -2,6 +2,7 @@ import 'server-only';
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
 import {clubResults,type EventData,type Sheet} from '@/lib/club-results';
+import {competitionRanking,type CompetitionView} from '@/lib/competition-rankings';
 import {matches,type Names,type Plan} from '@/lib/fixtures';
 import {readTotals,type Requests} from '@/lib/match-totals';
 
@@ -16,7 +17,7 @@ async function catalog(){
   return snapshot.docs.filter(d=>!d.get('deleting')&&d.get('plan')&&/^\d{4}-/.test(d.get('start')))
     .sort((a,b)=>b.get('start').localeCompare(a.get('start')));
 }
-async function season(requested:string){
+async function seasonListing(requested:string){
   if(!listing||listing.until<Date.now()){
     const value=catalog().catch(error=>{if(listing?.value===value)listing=undefined;throw error});
     listing={until:Date.now()+10000,value};
@@ -24,10 +25,14 @@ async function season(requested:string){
   const docs=await listing.value;
   const years=[...new Set(docs.map(d=>String(d.get('start')).slice(0,4)))];
   const year=years.includes(requested)?requested:years[0]||'';
+  return {docs:docs.filter(d=>d.get('start').startsWith(year)),year,years};
+}
+async function season(requested:string){
+  const {docs,year,years}=await seasonListing(requested);
   const key=year;
   let hit=cache.get(key);
   if(!hit||hit.until<=Date.now()){
-    const value=readSeason(docs.filter(d=>d.get('start').startsWith(year))).catch(error=>{
+    const value=readSeason(docs).catch(error=>{
       if(cache.get(key)?.value===value)cache.delete(key);
       throw error;
     });
@@ -38,7 +43,7 @@ async function season(requested:string){
   return {years,year,...await hit.value};
 }
 
-async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[]){
+async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[],includeParticipants=false){
   const {db}=services();
   const names:Names={},ids=new Set<string>(),records:EventData[]=[];
   const reports=new Map<string,Requests[number]>();
@@ -58,6 +63,7 @@ async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[]){
       if(!r||!Object.keys(results).length)continue;
       const sheet:Sheet={results,manual:row.get('manual')||{},finished:!!row.get('finished'),reports:{}};
       history[Number(row.id)]=sheet;
+      if(includeParticipants)for(const id of (r.kind==='Round robin'?r.order:r.order.slice(0,r.count)))if(/^[a-f0-9-]{36}$/.test(id))ids.add(id);
       const started=row.get('started');
       for(const m of matches(r,results,sheet.manual)){
         const key=m.key;
@@ -70,7 +76,7 @@ async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[]){
         reports.set(report,{ref:doc.ref.collection('games').doc(started+'_'+key),sheet,key,m,r,cacheKey});
       }
     }
-    records.push({name:doc.get('name'),start:doc.get('start'),plan,history});
+    records.push({id:doc.id,name:doc.get('name'),start:doc.get('start'),plan,history});
   }
   if(ids.size){
     const people=await db.getAll(...Array.from(ids,id=>db.collection('players').doc(id)),{fieldMask:['firstName','surname']});
@@ -81,8 +87,59 @@ async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[]){
 
 export async function records(requested:string,ranking:boolean){
   const {years,year,records,names,reports}=await season(requested);
-  if(ranking)await readTotals(services().db,[...reports.values()].filter(q=>q.r.stats));
+  if(ranking){
+    const excluded=new Map(records.map(e=>[e.id,new Set(e.plan.excluded)]));
+    // Do not read visit logs for guest-only games or games between league-excluded players.
+    await readTotals(services().db,[...reports.entries()].filter(([report,q])=>q.r.stats&&[q.m.a,q.m.b].some(id=>!!names[id]&&!excluded.get(report.split('.')[0])?.has(id))).map(([,q])=>q));
+  }
   return {years,year,...clubResults(records,names)};
+}
+
+// Competition views only fetch the selected event's history/totals on a cold request.
+// Reuse the current annual snapshot if the club/results view already loaded it.
+const competitionCache=new Map<string,{until:number;value:Promise<{event:EventData;names:Names;requests:Requests}>}>();
+async function competitionSnapshot(doc:FirebaseFirestore.QueryDocumentSnapshot,year:string){
+  const id=doc.id;
+  let hit=competitionCache.get(id);
+  if(!hit||hit.until<=Date.now()){
+    const value=(async()=>{
+      const warmed=cache.get(year);
+      const reuse=!!warmed&&warmed.until>Date.now();
+      const all=reuse?await warmed!.value:await readSeason([doc],true);
+      // The catalog is current; a cached annual snapshot might precede a newly created event.
+      const data=all.records.some(e=>e.id===id)?all:await readSeason([doc],true);
+      const event=data.records.find(e=>e.id===id)!;
+      const names={...data.names};
+      if(reuse&&data===all){
+        const ids=[...new Set(Object.keys(event.history).flatMap(k=>{
+          const r=event.plan.rounds[Number(k)];
+          return r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
+        }))].filter(id=>/^[a-f0-9-]{36}$/.test(id)&&!Object.hasOwn(names,id));
+        if(ids.length){
+          const db=services().db,players=await db.getAll(...ids.map(id=>db.collection('players').doc(id)),{fieldMask:['firstName','surname']});
+          for(const p of players)if(p.exists)names[p.id]=p.get('firstName')+' '+p.get('surname');
+        }
+      }
+      const requests=[...data.reports.entries()].filter(([report])=>report.startsWith(id+'.')).map(([,q])=>q);
+      return {event,names,requests};
+    })().catch(error=>{if(competitionCache.get(id)?.value===value)competitionCache.delete(id);throw error});
+    if(competitionCache.size>=16)competitionCache.delete(competitionCache.keys().next().value!);
+    hit={until:listing?.until??Date.now(),value};competitionCache.set(id,hit);
+  }
+  return hit.value;
+}
+export async function competitionRecords(requested:string,eventId:string){
+  const {docs,year,years}=await seasonListing(requested);
+  const events=docs.map(d=>({id:d.id,name:String(d.get('name')),start:String(d.get('start'))}));
+  const chosen=docs.find(d=>d.id===eventId)??docs[0];
+  const competition:CompetitionView={events,selected:null};
+  if(chosen){
+    const {event,names,requests}=await competitionSnapshot(chosen,year);
+    // Include league-excluded rounds here: the flag applies only to annual club statistics.
+    await readTotals(services().db,requests);
+    competition.selected=competitionRanking(event,names);
+  }
+  return {years,year,competition};
 }
 
 // Resolve only published results. Validate identifiers before constructing references.

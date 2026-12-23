@@ -6,11 +6,13 @@ import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState,useTransition} from 'react';
 import {ArrowDown,ArrowUp,ArrowUpDown,Check,ChevronDown,ChevronLeft,ChevronRight,House,RefreshCw,Search,ClipboardList,X,ChartNoAxesColumn} from 'lucide-react';
 import type {clubResults} from '@/lib/club-results';
+import type {CompetitionView,CompetitionRow} from '@/lib/competition-rankings';
 import './records.css';
 
 type Data=ReturnType<typeof clubResults>;
 type Game=NonNullable<Data['results']>[number]['rounds'][number]['games'][number];
-type Player=Data['rankings'][number]['rows'][number];
+type Player=Data['rankings'][number]['rows'][number]|CompetitionRow;
+type Sort={column:number;ascending:boolean};
 const columns=['#','Player','Played','W','D','L','Leg ±','100+','140+','180s','D/U','H/C','Ave','Pts'];
 const labels=['Rank','Player','Played','Wins','Draws','Losses','Leg difference','100 plus','140 plus','180s','Darts used','Highest close','Average','Points'];
 function metric(p:Player,column:number){
@@ -18,10 +20,10 @@ function metric(p:Player,column:number){
   return [p.rank,p.name,p.played,p.wins,p.draws,p.lost,p.diff,p.stats.tons,p.stats.big,p.stats.max,p.stats.darts,p.stats.high,
     p.stats.darts?Math.round(p.stats.total*300/p.stats.darts):null,p.points][column];
 }
-function Picker({title,value,options,change}:{title:string;value:string;options:[string,string][];change:(next:string)=>void}){
+function Picker({title,value,options,change,disabled=false}:{title:string;value:string;options:[string,string][];change:(next:string)=>void;disabled?:boolean}){
   const dialog=useRef<HTMLDialogElement>(null);
   return <div className="result-picker">
-    <button aria-label={title} aria-haspopup="dialog" onClick={()=>{
+    <button aria-label={title} aria-haspopup="dialog" disabled={disabled} onClick={()=>{
       const el=dialog.current!;
       el.showModal();
       el.querySelector<HTMLButtonElement>('button[aria-pressed=true]')?.focus();
@@ -69,23 +71,55 @@ function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
   </dialog>;
 }
 
-export function Records({results,rankings,year,years}:{year:string;years:string[];results?:Data['results'];rankings?:Data['rankings']}){
+function sortedPlayers(rows:Player[],sort:Sort,term:string){
+  const search=term.trim().toLowerCase();
+  return rows.filter(p=>p.name.toLowerCase().includes(search)).sort((a,b)=>{
+    const x=metric(a,sort.column),y=metric(b,sort.column);
+    if(x===null||y===null)return Number(x===null)-Number(y===null);
+    const diff=typeof x==='string'?x.localeCompare(String(y)):x-Number(y);
+    return (sort.ascending?diff:-diff)||(a.rank??Number.MAX_SAFE_INTEGER)-(b.rank??Number.MAX_SAFE_INTEGER);
+  });
+}
+function RankingTable({players,points,sort,orderBy}:{players:Player[];points:boolean;sort:Sort;orderBy:(next:Sort)=>void}){
+  return <div className="ranking-wrap"><table><thead><tr>
+    {columns.slice(0,points?14:13).map((title,i)=>{
+      const active=sort.column===i;
+      const Icon=active?(sort.ascending?ArrowUp:ArrowDown):ArrowUpDown;
+      return <th key={title} aria-sort={active?(sort.ascending?'ascending':'descending'):undefined}>
+        <button aria-label={'Sort by '+labels[i]} onClick={()=>orderBy({column:i,ascending:active?!sort.ascending:i<2})}>
+          {i===2?<><span className="played-label">Played</span><span className="played-short">P</span></>:title}<Icon/>
+        </button>
+      </th>;
+    })}
+  </tr></thead><tbody>{players.map((p,i)=><tr key={i} data-first={p.rank===1}>
+    <td>{p.rank??'–'}</td><th>{p.name}{'guest' in p&&(p.guest||p.status)&&<small className="ranking-player-meta">{[p.guest?'Guest':'',p.status].filter(Boolean).join(' | ')}</small>}</th>
+    <td>{p.played}</td><td>{p.wins}</td><td>{p.draws}</td><td>{p.lost}</td><td>{p.diff>0?'+':''}{p.diff}</td>
+    {[p.stats.tons,p.stats.big,p.stats.max,p.stats.darts,p.stats.high,p.stats.darts?(3*p.stats.total/p.stats.darts).toFixed(2):'-'].map((v,j)=><td key={j}>{p.recorded?v:'-'}</td>)}{points&&<td>{p.points}</td>}
+  </tr>)}</tbody></table></div>;
+}
+
+export function Records({results,rankings,competition,year,years}:{year:string;years:string[];results?:Data['results'];rankings?:Data['rankings'];competition?:CompetitionView}){
   const [game,selectGame]=useState<Game>();
   useEffect(()=>{selectGame(undefined)},[results]);
   const router=useRouter(),[pending,start]=useTransition();
   const [term,filter]=useState(''),[night,chooseNight]=useState(''),[stage,chooseStage]=useState(''),[group,chooseGroup]=useState('');
   const [offset,go]=useState(0),size=12;
   const index=years.indexOf(year);
-  const choose=(y:string)=>start(()=>router.push((rankings?'/rankings':'/results')+'?year='+y));
+  const rankingView=rankings!==undefined||competition!==undefined;
+  const isCompetition=competition!==undefined;
+  const competitionEvent=competition?.selected;
+  const rankingURL=(targetYear:string,view:'club'|'competition',event?:string)=>'/rankings?'+new URLSearchParams({year:targetYear,...(view==='competition'?{view,...(event?{event}:{})}:{})}).toString();
+  const choose=(y:string)=>start(()=>router.push(rankingView?rankingURL(y,isCompetition?'competition':'club'):'/results?year='+encodeURIComponent(y)));
+  const chooseRanking=(mode:'club'|'competition')=>{if((mode==='competition')!==isCompetition)start(()=>router.push(rankingURL(year,mode)))};
   const league=rankings?.find(s=>s.year===year);
   const match=(value:string)=>value.toLowerCase().includes(term.toLowerCase().trim());
   const [sort,orderBy]=useState({column:0,ascending:true});
-  const players=league?.rows.filter(p=>match(p.name)).sort((a,b)=>{
-    const x=metric(a,sort.column),y=metric(b,sort.column);
-    if(x===null||y===null)return Number(x===null)-Number(y===null);
-    const diff=typeof x==='string'?x.localeCompare(String(y)):x-Number(y);
-    return (sort.ascending?diff:-diff)||a.rank-b.rank;
-  });
+  const players=league?sortedPlayers(league.rows,sort,term):undefined;
+  const competitionRound=competitionEvent?.rounds.find(r=>r.key===stage);
+  const competitionTables=competitionRound?(group?competitionRound.filters.filter(t=>t.key===group):competitionRound.tables):competitionEvent?.overall||[];
+  const visibleCompetition=competitionTables.map(table=>({...table,players:sortedPlayers(table.rows,sort,term)})).filter(table=>table.players.length);
+  const changeCompetitionRound=(value:string)=>{chooseStage(value);chooseGroup('');orderBy({column:0,ascending:true})};
+  const changeCompetitionGroup=(value:string)=>{chooseGroup(value);orderBy({column:0,ascending:true})};
   const selected=results?.filter(e=>!night||e.start+'|'+e.name===night);
   const rounds=selected?.flatMap(e=>e.rounds)||[];
   const stages=Array.from(new Set(rounds.map(r=>r.title)));
@@ -101,22 +135,35 @@ export function Records({results,rankings,year,years}:{year:string;years:string[
     cursor+=r.games.length;
     return {...r,games:r.games.slice(Math.max(0,from),Math.max(0,from+size))};
   }).filter(r=>r.games.length)})).filter(e=>e.rounds.length);
-  return <main className="club-records" data-view={rankings?"rankings":"results"}><div>
+  return <main className="club-records" data-view={rankingView?"rankings":"results"} data-ranking-scope={isCompetition?"competition":undefined}><div>
     <header><Link href="/home" aria-label="Home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
-      <nav><Link prefetch={false} aria-current={results?'page':undefined} href="/results">Results</Link><Link prefetch={false} aria-current={rankings?'page':undefined} href="/rankings">Rankings</Link></nav>
+      <nav><Link prefetch={false} aria-current={results?'page':undefined} href="/results">Results</Link><Link prefetch={false} aria-current={rankingView?'page':undefined} href="/rankings">Rankings</Link></nav>
       <Link href="/home" aria-label="Return home"><House/></Link>
     </header>
     <div className="record-banner"><section className="record-hero">
-      <h1>{rankings?'Club':'Match'} <em>{rankings?'Rankings':'Results'}</em></h1>
-      <img src={'/guardians/guardian-'+(rankings?'folded':'slotted')+'.webp'} alt=""/>
+      <h1>{rankingView?<em>Rankings</em>:<>Match <em>Results</em></>}</h1>
+      <img src={'/guardians/guardian-'+(rankingView?'folded':'slotted')+'.webp'} alt=""/>
     </section>
     <div className="record-filters">
       {year&&<div><button disabled={index>=years.length-1} aria-label="Previous year" onClick={()=>choose(years[index+1])}><ChevronLeft/></button>
         <strong>{year}</strong><button disabled={index===0} aria-label="Next year" onClick={()=>choose(years[index-1])}><ChevronRight/></button></div>}
-      <label><Search/><input value={term} onChange={e=>{filter(e.target.value);go(0)}} placeholder={rankings?'Find a player':'Event or player'} aria-label="Search"/></label>
+      <label><Search/><input value={term} onChange={e=>{filter(e.target.value);go(0)}} placeholder={rankingView?'Find a player':'Event or player'} aria-label="Search"/></label>
       <button disabled={pending} aria-label="Refresh" onClick={()=>start(()=>router.refresh())}><RefreshCw className={pending?'turning':''}/></button>
     </div>
     </div>
+    {rankingView&&<div className="rankings-tabs" role="group" aria-label="Rankings type">
+      <button aria-pressed={!isCompetition} disabled={pending} onClick={()=>chooseRanking('club')}>Club rankings</button>
+      <button aria-pressed={isCompetition} disabled={pending} onClick={()=>chooseRanking('competition')}>Competition rankings</button>
+    </div>}
+    {isCompetition&&!!competition.events.length&&<div className="game-filters competition-filters">
+      <Picker title="Event date" value={competitionEvent?.id||''} disabled={pending} change={id=>start(()=>router.push(rankingURL(year,'competition',id)))}
+        options={competition.events.map((e):[string,string]=>[e.id,e.start.slice(0,10).split('-').reverse().join('/')+' | '+e.name+' | '+e.start.slice(11,16)])}/>
+      <Picker title="Round" value={stage} change={changeCompetitionRound} disabled={pending||!competitionEvent?.rounds.length}
+        options={[['','All rounds'],...(competitionEvent?.rounds.map((r):[string,string]=>[r.key,r.title])||[])]}/>
+      <Picker title="Group or stage" value={group} change={changeCompetitionGroup} disabled={pending||!competitionRound?.filters.length}
+        options={[['',competitionRound?'All groups & stages':'Select a round first'],...(competitionRound?.filters.map((t):[string,string]=>[t.key,t.title])||[])]}/>
+    </div>}
+    {competitionEvent&&<div className="competition-context"><h2>{competitionEvent.name}</h2><span>{competitionEvent.start.slice(0,10).split('-').reverse().join('/')} | {competitionEvent.complete?'Complete':'In progress'}</span></div>}
     {!!results?.length&&<div className="game-filters">
       <Picker title="Event date" value={night} change={v=>{chooseNight(v);chooseStage('');chooseGroup('');go(0)}}
         options={[['','All events'],...results.map((e):[string,string]=>[e.start+'|'+e.name,e.start.slice(0,10).split('-').reverse().join('/')+' | '+e.name+' | '+e.start.slice(11,16)])]}/>
@@ -130,24 +177,14 @@ export function Records({results,rankings,year,years}:{year:string;years:string[
         <button disabled={(page+1)*size>=total} aria-label="More matches" onClick={()=>go(page+1)}><ChevronRight/></button>
       </div>
     </div>}
-    {!players?.length&&!events?.length&&<section className="records-empty"><ClipboardList/>
-      <p>{term||night||stage||group?'No matches found':rankings?'No ranked matches yet':'No completed games yet'}</p></section>}
-    {!!players?.length&&<div className="ranking-wrap"><table><thead><tr>
-      {columns.slice(0,league?.points?14:13).map((title,i)=>{
-        const active=sort.column===i;
-        const Icon=active?(sort.ascending?ArrowUp:ArrowDown):ArrowUpDown;
-        return <th key={title} aria-sort={active?(sort.ascending?'ascending':'descending'):undefined}>
-          <button aria-label={'Sort by '+labels[i]} onClick={()=>orderBy({column:i,ascending:active?!sort.ascending:i<2})}>
-            {i===2?<><span className="played-label">Played</span><span className="played-short">P</span></>:title}<Icon/>
-          </button>
-        </th>;
-      })}
-    </tr></thead><tbody>{players.map((p,i)=><tr key={i} data-first={p.rank===1}>
-      <td>{p.rank}</td><th>{p.name}</th>
-      <td>{p.played}</td><td>{p.wins}</td><td>{p.draws}</td><td>{p.lost}</td><td>{p.diff>0?'+':''}{p.diff}</td>
-      {[p.stats.tons,p.stats.big,p.stats.max,p.stats.darts,p.stats.high,p.stats.darts?(3*p.stats.total/p.stats.darts).toFixed(2):'—'].map((v,j)=><td key={j}>{p.recorded?v:'—'}</td>)}{league?.points&&<td>{p.points}</td>}
-    </tr>)}</tbody></table></div>}
-    {players?.some(p=>p.recorded<p.played)&&<p className="coverage">Throw statistics include only games with recorded visits.</p>}
+    {!players?.length&&!events?.length&&!visibleCompetition.length&&<section className="records-empty"><ClipboardList/>
+      <p>{rankingView?(term?'No players found':isCompetition?'No completed games in this competition yet':'No ranked matches yet'):term||night||stage||group?'No matches found':'No completed games yet'}</p></section>}
+    {!!players?.length&&<RankingTable players={players} points={!!league?.points} sort={sort} orderBy={orderBy}/>}
+    {visibleCompetition.map(table=><section key={table.key} className="competition-table">
+      <h3>{table.title}</h3>{table.note&&<p className="competition-note">{table.note}</p>}
+      <RankingTable players={table.players} points={table.points} sort={sort} orderBy={orderBy}/>
+    </section>)}
+    {(players?.some(p=>p.recorded<p.played)||visibleCompetition.some(t=>t.players.some(p=>p.recorded<p.played)))&&<p className="coverage">Throw statistics include only games with recorded visits.</p>}
     {events?.map(e=><details className="record-event" key={e.start+e.name} open>
       <summary><div><small>{new Date(e.start.slice(0,10)+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</small>
         <h2>{e.name}</h2></div><ChevronDown/></summary>
