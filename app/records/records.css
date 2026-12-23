@@ -36,6 +36,7 @@
  & summary{justify-content:space-between;list-style:none;padding:22px;cursor:pointer}
  & summary::-webkit-details-marker{display:none}
  & summary svg{color:var(--orange)}
+ & .record-event summary small{margin:6px 0 0}
  & details[open] summary svg{transform:rotate(180deg)}
  & small{color:#b1bfde;font-weight:500;display:block;margin-bottom:6px}
  & h3{margin:0;padding:14px 22px;font-size:16px;justify-content:space-between}

@@ -17,6 +17,11 @@
 .guardian-admin.fx.spectator :is(.fixture,.bracket) button.occupied:enabled:hover{background:#812840}
 .spectator .skeleton{display:block;height:40vh}
 .spectator .bracket{overflow-x:auto}
+.guardian-admin.fx.spectator .round-history button{flex:1 1 210px;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;text-align:left}
+.spectator .round-state{display:inline-flex;align-items:center;gap:4px;color:#b4c5df;font-size:12px;white-space:nowrap}
+.spectator .round-state[data-state=Live]{color:var(--orange)}
+.spectator .round-state[data-state=Complete]{color:#a9e4c4}
+.guardian-admin.fx.spectator .upcoming-round-note{font-size:14px;color:#b4c5df;margin:0 0 16px}
 .spectator dialog.fixture-options{position:fixed;inset:0;margin:auto;border-radius:20px;padding:0;width:min(94vw,500px);max-height:92dvh;overflow:auto;background:#101224f5;color:var(--white);border:1px solid #7387ae80;box-shadow:0 22px 80px #0008;backdrop-filter:blur(22px)}
 .spectator dialog.fixture-options::backdrop{background:#030311b5;backdrop-filter:blur(7px)}
 .fixture-options section{padding:clamp(16px,4vw,26px)}

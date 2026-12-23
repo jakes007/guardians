@@ -14,6 +14,7 @@ type Game=NonNullable<Data['results']>[number]['rounds'][number]['games'][number
 type Player=Data['rankings'][number]['rows'][number]|CompetitionRow;
 type Sort={column:number;ascending:boolean};
 const columns=['#','Player','Played','W','D','L','Leg ±','100+','140+','180s','D/U','H/C','Ave','Pts'];
+const eventLabel=(e:{name:string;start:string})=>e.name+' | '+e.start.slice(0,10).split('-').reverse().join('/');
 const labels=['Rank','Player','Played','Wins','Draws','Losses','Leg difference','100 plus','140 plus','180s','Darts used','Highest close','Average','Points'];
 function metric(p:Player,column:number){
   if(column>=7&&column<=12&&!p.recorded)return null;
@@ -157,7 +158,7 @@ export function Records({results,rankings,competition,year,years}:{year:string;y
     </div>}
     {isCompetition&&!!competition.events.length&&<div className="game-filters competition-filters">
       <Picker title="Event date" value={competitionEvent?.id||''} disabled={pending} change={id=>start(()=>router.push(rankingURL(year,'competition',id)))}
-        options={competition.events.map((e):[string,string]=>[e.id,e.start.slice(0,10).split('-').reverse().join('/')+' | '+e.name+' | '+e.start.slice(11,16)])}/>
+        options={competition.events.map((e):[string,string]=>[e.id,eventLabel(e)])}/>
       <Picker title="Round" value={stage} change={changeCompetitionRound} disabled={pending||!competitionEvent?.rounds.length}
         options={[['','All rounds'],...(competitionEvent?.rounds.map((r):[string,string]=>[r.key,r.title])||[])]}/>
       <Picker title="Group or stage" value={group} change={changeCompetitionGroup} disabled={pending||!competitionRound?.filters.length}
@@ -166,7 +167,7 @@ export function Records({results,rankings,competition,year,years}:{year:string;y
     {competitionEvent&&<div className="competition-context"><h2>{competitionEvent.name}</h2><span>{competitionEvent.start.slice(0,10).split('-').reverse().join('/')} | {competitionEvent.complete?'Complete':'In progress'}</span></div>}
     {!!results?.length&&<div className="game-filters">
       <Picker title="Event date" value={night} change={v=>{chooseNight(v);chooseStage('');chooseGroup('');go(0)}}
-        options={[['','All events'],...results.map((e):[string,string]=>[e.start+'|'+e.name,e.start.slice(0,10).split('-').reverse().join('/')+' | '+e.name+' | '+e.start.slice(11,16)])]}/>
+        options={[['','All events'],...results.map((e):[string,string]=>[e.start+'|'+e.name,eventLabel(e)])]}/>
       <Picker title="Round" value={stage} change={v=>{chooseStage(v);chooseGroup('');go(0)}}
         options={[['','All rounds'],...stages.map((s):[string,string]=>[s,s])]}/>
       <Picker title="Group or stage" value={group} change={v=>{chooseGroup(v);go(0)}}
@@ -186,8 +187,7 @@ export function Records({results,rankings,competition,year,years}:{year:string;y
     </section>)}
     {(players?.some(p=>p.recorded<p.played)||visibleCompetition.some(t=>t.players.some(p=>p.recorded<p.played)))&&<p className="coverage">Throw statistics include only games with recorded visits.</p>}
     {events?.map(e=><details className="record-event" key={e.start+e.name} open>
-      <summary><div><small>{new Date(e.start.slice(0,10)+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</small>
-        <h2>{e.name}</h2></div><ChevronDown/></summary>
+      <summary><div><h2>{e.name}</h2><small>{new Date(e.start.slice(0,10)+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</small></div><ChevronDown/></summary>
       {e.rounds.map(r=><section key={r.title}><h3>{r.title} | {r.kind} <span>{r.done?'Complete':'In progress'}</span></h3>
         {r.games.map((g,j)=><button key={j} className="record-game" aria-haspopup="dialog" onClick={()=>selectGame(g)}>
           <small>{g.label}</small><div data-win={g.a>g.b}>{g.left}{g.avgA!=null&&<small>{g.avgA.toFixed(2)} avg</small>}</div>

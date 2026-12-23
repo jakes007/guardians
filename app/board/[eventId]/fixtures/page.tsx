@@ -80,11 +80,14 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
         <div><h1>{event.name}</h1><span>{data?.complete?'Complete | ':data?<Radio size={18}/>:'Upcoming | '}Round {stage.index+1} | {stage.kind}{data&&' | '+data.r.game}</span></div>
         {event.active&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
       </div>
-      <div className="air-tabs round-history" aria-label="Event rounds">{event.stages.map(v=>
-        <button key={v.index} aria-pressed={v===stage} onClick={()=>setRound(v.index)}>
-          Round {v.index+1} | {v.kind}{event.active&&current?.index===v.index&&<Radio size={16} aria-label="Live"/>}
-        </button>)}</div>
-      {!data?stage.layout&&<Tables key={stage.index} spectator planned {...previewDraw(stage.layout)}/>:<Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
+      <div className="air-tabs round-history" aria-label="Event rounds">{event.stages.map(v=>{
+        const sheet=event.rounds.find(r=>r.index===v.index);
+        const status=sheet?.complete?'Complete':sheet?'Live':'Upcoming';
+        return <button key={v.index} aria-pressed={v===stage} onClick={()=>setRound(v.index)}>
+          <span>Round {v.index+1} | {v.kind}</span><span className="round-state" data-state={status}>{status==='Live'&&<Radio size={14} aria-hidden="true"/>}{status}</span>
+        </button>;
+      })}</div>
+      {!data?stage.layout&&<> <p className="upcoming-round-note">{stage.kind==='Round robin'?'Players and fixtures will be confirmed when this round starts.':'This is the upcoming knockout bracket. Players and matchups will be confirmed when the round starts.'}</p><Tables key={stage.index} spectator planned {...previewDraw(stage.layout)}/></>:<Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
         const board=data.claims[m.key]?.board;
         if(board||data.results[m.key])select({game:data.roundId+m.key,key:m.key,board,roundIndex:data.index});
       }}/> }

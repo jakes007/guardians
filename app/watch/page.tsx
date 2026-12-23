@@ -98,7 +98,7 @@ export default function Watch(){
       null}
     {endedLink&&<p role="status">That match is no longer live. Choose another board below.</p>}
     {(events||offline)&&<div>
-      {sorted.length>1&&<div className="air-tabs">{sorted.map(e=><button key={e.roundId} aria-pressed={e===event} onClick={()=>choose(e.roundId)}>{e.name} | {e.start.slice(0,10).split('-').reverse().join('/')}</button>)}</div>}
+      {sorted.length>1&&<div className="air-tabs">{sorted.map(e=><button key={e.roundId} aria-pressed={e===event} onClick={()=>choose(e.roundId)}>{e.name}</button>)}</div>}
       <h2>{event?.name||'No games live right now'}</h2>
       <div className="watch-grid">{[1,2,3].map(board=>{
         const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],playerNames:[],legs:[],left:[]};
