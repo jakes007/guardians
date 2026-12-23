@@ -149,3 +149,20 @@
  .game-filters .result-picker:first-child,.game-filters>div[aria-live]{grid-column:1/-1}
  .club-records .result-picker>button{font-size:14px;padding-inline:9px;gap:4px}
 }
+
+/* Match reports reserve the same full-size shell for skeleton and data.
+   Fit the eight rows on tablets without scrolling unless content truly overflows. */
+.club-records dialog.report-data-modal{height:min(var(--dialog-content-height),calc(100dvh - 32px));max-height:calc(100dvh - 32px);--report-row-height:52px}
+.club-records dialog.report-data-modal .report-head{margin-bottom:12px}
+.club-records dialog.report-data-modal .stat-row,
+.club-records dialog.report-data-modal .placeholder-row{min-height:var(--report-row-height);padding:8px 0}
+.club-records dialog.report-data-modal .dialog-placeholder{margin:0}
+.club-records dialog.report-data-modal .placeholder-content{gap:0}
+.club-records dialog.report-data-modal .match-report-note{margin:12px 0 0}
+@media(max-height:720px){
+ .club-records dialog.report-data-modal{--report-row-height:44px}
+ .club-records dialog.report-data-modal>div{padding:14px clamp(14px,4vw,26px)}
+ .club-records dialog.report-data-modal .report-head{margin-bottom:10px}
+ .club-records dialog.report-data-modal .report-names{padding-block:8px}
+ .club-records dialog.report-data-modal :is(.stat-row,.placeholder-row){padding-block:5px}
+}

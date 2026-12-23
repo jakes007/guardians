@@ -1,6 +1,13 @@
 .spectator nav,.fixture-options header{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .spectator nav{margin-bottom:clamp(20px,4vh,48px)}
-.spectator nav img{width:110px}
+.spectator nav img{display:block;width:110px;height:auto}
+.spectator nav .event-nav-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.spectator nav .event-nav-home{width:46px;flex:none;border:1px solid #93acd94d;border-radius:12px;background:#131729;color:var(--orange)}
+.spectator nav .event-nav-home:hover{border-color:#7198ff}
+@media(min-width:1000px) and (pointer:fine){
+ .spectator nav{height:46px}
+ .spectator nav img{width:148px}
+}
 .spectator a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;text-decoration:none;color:var(--white);font-weight:700;transition:transform .2s,background-color .25s,color .25s}
 .spectator nav a:hover,.fixture-options a:hover{color:var(--orange)}
 .spectator a:active{transform:scale(.97)}

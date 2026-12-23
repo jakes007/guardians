@@ -1022,7 +1022,7 @@ main:is(.club-records,.board-lobby.schedule)::before{
 /* Keep async dialogs at their destination size; the content scrolls inside. */
 dialog.data-loading-modal{box-sizing:border-box;height:min(var(--dialog-content-height,640px),88dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#41517b #090a10}
 dialog.stats-data-modal{--dialog-content-height:720px}
-dialog.report-data-modal{--dialog-content-height:600px}
+dialog.report-data-modal{--dialog-content-height:660px}
 dialog.calendar-data-modal{--dialog-content-height:660px}
 dialog.roster-data-modal{--dialog-content-height:640px}
 dialog.visit-data-modal{--dialog-content-height:720px}

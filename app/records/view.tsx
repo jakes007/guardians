@@ -64,7 +64,7 @@ function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
       <div className="report-names"><strong>{game.left}</strong><ChartNoAxesColumn/><strong>{game.right}</strong></div>
       {loading?<DialogSkeleton label="Loading stats" variant="stats" rows={8} names={false}/>:['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
         <div key={label} className="stat-row"><b>{values[0][i]??'—'}</b><span>{label}</span><b>{values[1][i]??'—'}</b></div>)}
-      {!loading&&!stats&&<p>{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}
+      {!loading&&!stats&&<p className="match-report-note">{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}
     </div>
   </dialog>;
 }

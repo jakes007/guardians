@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {use,useState,useEffect,useRef} from 'react';
-import {ArrowLeft,ArrowRight,Radio,X,MonitorPlay,LockKeyhole} from 'lucide-react';
+import {ArrowLeft,ArrowRight,House,Radio,X,MonitorPlay,LockKeyhole} from 'lucide-react';
 import type {PublicEvent,Feed} from '@/lib/live-boards';
 import {previewDraw} from '@/lib/fixtures';
 import {Tables} from '../../../admin/fixtures/table';
@@ -71,8 +71,9 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
   const stage=event?.stages[round??-1]??event?.stages[current?.index??0];
   const data=event?.rounds.find(v=>v.index===stage?.index);
   return <main className="guardian-admin fx board-page spectator">
-    <nav><Link href="/board"><ArrowLeft size={18}/>Events</Link>
-      <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></nav>
+    <nav aria-label="Event navigation"><Link href="/board"><ArrowLeft size={18}/>Events</Link>
+      <div className="event-nav-brand"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
+        <Link href="/home" className="event-nav-home" aria-label="Home" title="Home"><House size={22}/></Link></div></nav>
     {failed&&<p role="status">Reconnecting to fixtures…</p>}
     {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>No active round</h1>:<>
       <div className="board-heading">

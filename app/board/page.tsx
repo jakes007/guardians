@@ -31,8 +31,8 @@ export default function Events(){
   },[archive]);
   return <main className="board-lobby schedule">
     <section>
-      <header><Link href="/home" aria-label="Home"><House/></Link>
-        <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
+      <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
+        <Link href="/home" aria-label="Home"><House/></Link>
       </header>
       <h1>Club <em>events</em></h1>
       <div className="event-view" aria-label="Event status">
