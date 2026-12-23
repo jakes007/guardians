@@ -90,8 +90,8 @@ export default function Watch(){
     }}/>;
   }
   return <main className="board-lobby watch"><section>
-    <header><Link href="/home" aria-label="Home"><House/></Link>
-      <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><Radio/></header>
+    <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
+      <Radio aria-hidden="true"/><Link href="/home" aria-label="Home" title="Home"><House/></Link></header>
     <h1>Watch <em>Live</em></h1>
     {offline?<p role="status">Reconnecting…</p>:!events?<div className="watch-loading" role="status" aria-label="Loading boards">
       <span className="skeleton"/><div className="watch-grid">{[1,2,3].map(n=><div key={n}><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/></div>)}</div></div>:

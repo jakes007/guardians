@@ -60,6 +60,12 @@
  & :is(td,th){padding:15px 8px;font-size:13px}
 }}
 
+/* The tablet logo is larger inside the existing header row, not a taller row. */
+@media(min-width:600px) and (max-width:1024px), (min-width:600px) and (max-width:1366px) and (pointer:coarse){
+ .club-records>div>header>a:first-child{height:44px;display:flex;align-items:center;flex:none}
+ .club-records>div>header>a:first-child img{width:140px;height:auto}
+}
+
 .club-records tbody td svg{vertical-align:middle;width:18px}
 .club-records .played-short{display:none}
 @media(max-width:710px){

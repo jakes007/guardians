@@ -72,8 +72,8 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
   const data=event?.rounds.find(v=>v.index===stage?.index);
   return <main className="guardian-admin fx board-page spectator">
     <nav aria-label="Event navigation"><Link href="/board"><ArrowLeft size={18}/>Events</Link>
-      <div className="event-nav-brand"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
-        <Link href="/home" className="event-nav-home" aria-label="Home" title="Home"><House size={22}/></Link></div></nav>
+      <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
+      <Link href="/home" className="event-nav-home" aria-label="Home" title="Home"><House size={22}/></Link></nav>
     {failed&&<p role="status">Reconnecting to fixtures…</p>}
     {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>No active round</h1>:<>
       <div className="board-heading">
