@@ -1,5 +1,6 @@
 'use client';
 import {matchStats} from './actions';
+import {DialogSkeleton} from '../modal-skeleton';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState,useTransition} from 'react';
@@ -58,10 +59,10 @@ function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
     const average=p?.darts?p.total*3/p.darts:i?game.avgB:game.avgA;
     return [i?game.b:game.a,p?.darts,average?.toFixed(2),p?.best,p?.tons,p?.big,p?.max,p?.high];
   });
-  return <dialog ref={modal} className="match-report" aria-label="Match stats" onCancel={close} onClick={e=>{if(e.target===modal.current)close()}}>
+  return <dialog ref={modal} className="match-report data-loading-modal report-data-modal" aria-label="Match stats" onCancel={close} onClick={e=>{if(e.target===modal.current)close()}}>
     <div><div className="report-head"><h2>Match stats</h2><button onClick={close} aria-label="Close"><X/></button></div>
       <div className="report-names"><strong>{game.left}</strong><ChartNoAxesColumn/><strong>{game.right}</strong></div>
-      {loading?<span className="skeleton" role="status" aria-label="Loading stats"/>:['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
+      {loading?<DialogSkeleton label="Loading stats" variant="stats" rows={8} names={false}/>:['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
         <div key={label} className="stat-row"><b>{values[0][i]??'—'}</b><span>{label}</span><b>{values[1][i]??'—'}</b></div>)}
       {!loading&&!stats&&<p>{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}
     </div>

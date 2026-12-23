@@ -234,7 +234,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       {status==='Live'&&d.rows.length%2===0&&<div className="row visit">{visit(d.rows.length,0)}<span/>{visit(d.rows.length,1)}</div>}
 
     </section>
-    <dialog ref={stats} className="watch-stats-dialog" tabIndex={-1} aria-label="Match and leg stats" onClose={()=>setStatsOpen(false)}
+    <dialog ref={stats} className="watch-stats-dialog data-loading-modal stats-data-modal" tabIndex={-1} aria-label="Match and leg stats" onClose={()=>setStatsOpen(false)}
       onPointerDown={e=>{outsidePress.current=outsideStats(e)}}
       onPointerCancel={()=>{outsidePress.current=false}}
       onPointerUp={e=>{const dismiss=outsidePress.current&&outsideStats(e);outsidePress.current=false;if(dismiss&&e.currentTarget.open)e.currentTarget.close()}}>

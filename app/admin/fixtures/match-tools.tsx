@@ -1,14 +1,15 @@
 'use client';
 import {useState} from 'react';
+import {DialogSkeleton} from '../../modal-skeleton';
 import {manageMatch,matchVisits,type loadEditor} from './actions';
 import {Score} from './table';
 import type {Match,Names,Round} from '@/lib/fixtures';
 import type {Leg} from '@/lib/scoring';
 
 type Sheet=NonNullable<Awaited<ReturnType<typeof loadEditor>>>['history'][string];
-export function MatchTools({id,index,m,r,s,names,revision,done,back}:{
+export function MatchTools({id,index,m,r,s,names,revision,done,back,onDetails}:{
   id:string;index:number;m:Match;r:Round;s:Sheet;names:Names;revision:number;
-  done:()=>Promise<void>;back:()=>void;
+  done:()=>Promise<void>;back:()=>void;onDetails:(expanded:boolean)=>void;
 }){
   const [mode,setMode]=useState(''),[error,say]=useState(''),[busy,wait]=useState('');
   const [legs,setLegs]=useState<Leg[]>([]);
@@ -27,7 +28,7 @@ export function MatchTools({id,index,m,r,s,names,revision,done,back}:{
     }finally{wait('')}
   }
   async function visits(){
-    wait('load');say('');
+    wait('load');say('');setLegs([]);setMode('visits');onDetails(true);
     try{
       const values=await matchVisits(id,index,m.key);
       if(!values.length)return say('No visits were recorded for this match. Use Change result.');
@@ -40,7 +41,7 @@ export function MatchTools({id,index,m,r,s,names,revision,done,back}:{
   return <div className="match-tools">
     <strong>{names[m.a]} vs {names[m.b]}</strong>
     {mode==='result'?<Score r={r} m={m} names={names} s={s} editing run={(_,score)=>score?apply({type:'result',score}):Promise.resolve(false)}/>:
-    mode==='visits'?<form onSubmit={e=>{e.preventDefault();void apply({type:'visits',legs})}}>
+    mode==='visits'&&busy==='load'?<DialogSkeleton label="Loading recorded visits" rows={9}/>:mode==='visits'&&!legs.length?null:mode==='visits'?<form onSubmit={e=>{e.preventDefault();void apply({type:'visits',legs})}}>
       {legs.map((leg,i)=><section key={i}>
         <h3>Leg {i+1}</h3>
         <div className="visit-edit">{leg.visits.map((v,j)=><label key={j}>
@@ -62,6 +63,6 @@ export function MatchTools({id,index,m,r,s,names,revision,done,back}:{
       <button disabled={!!busy} onClick={()=>setMode('reset')}>Reset game</button>
     </>}
     {mode!=='result'&&error&&<p role="alert">{error}</p>}
-    <button disabled={!!busy} onClick={()=>{if(mode){say('');setMode('')}else back()}}>Cancel</button>
+    <button disabled={!!busy} onClick={()=>{if(mode){say('');setMode('');onDetails(false)}else back()}}>Cancel</button>
   </div>
 }

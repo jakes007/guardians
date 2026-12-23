@@ -7,6 +7,7 @@ import type {PublicEvent,Feed} from '@/lib/live-boards';
 import {previewDraw} from '@/lib/fixtures';
 import {Tables} from '../../../admin/fixtures/table';
 import {LegStats} from '../../../watch/leg-stats';
+import {DialogSkeleton} from '../../../modal-skeleton';
 import '../../../admin/dashboard.css';
 import '../../../admin/fixtures/fixtures.css';
 import '../../board.css';
@@ -49,11 +50,11 @@ function Options({event,game,board,roundIndex,completed,revision,close}:{event:s
   const b=data?.find(e=>e.id===event)?.boards.find(v=>v.detail?.id===game);
   const final=data?.find(e=>e.id===event)?.boards.find(v=>v.lastGame?.id===game)?.lastGame;
   const done=completed||!!final,station=b?.board??board;
-  return <dialog ref={dialog} className="fixture-options" aria-labelledby="station-title" onClose={close} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+  return <dialog ref={dialog} className="fixture-options data-loading-modal stats-data-modal" aria-labelledby="station-title" onClose={close} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
     <section>
       <header><h2 id="station-title">{done?'Match stats':station?'Board '+station:'Match stats'}</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
       {failed&&!done&&<p role="status">Reconnecting.</p>}
-      {done?<><p className="match-status" role="status">Completed</p><LegStats eventId={event} roundIndex={roundIndex} gameId={game} completed revision={revision}/></>:!data?<div className="skeleton" aria-label="Loading stats"/>:!b?<p>This match is no longer live.</p>:<>
+      {done?<><p className="match-status" role="status">Completed</p><LegStats eventId={event} roundIndex={roundIndex} gameId={game} completed revision={revision}/></>:!data?<DialogSkeleton label="Loading stats" variant="stats" tabs/>:!b?<p>This match is no longer live.</p>:<>
         <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
         <LegStats board={b} eventId={event} roundIndex={roundIndex} gameId={game}/>
         <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>

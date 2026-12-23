@@ -4,6 +4,7 @@ import {clubDay} from '@/lib/ledger';
 import Link from 'next/link';
 import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork} from 'lucide-react';
 import {fixtureRoster,createFixtures} from './control-actions';
+import {DialogSkeleton} from '../modal-skeleton';
 
 const formats=['Round robin','Knockout','Both'];
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -66,7 +67,7 @@ export function Control(){
         const Icon=[Network,GitFork,Trophy][i];
         return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon/>{f}{format===f&&<Check/>}</button>
       })}</div></div>
-      <div>Players<button className="select-team" onClick={()=>open('Select players')}>{ids.length?<><Users/><span className="numeric-data">{ids.length}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
+      <div>Players<button className="select-team" onClick={()=>{setBusy(true);open('Select players')}}>{ids.length?<><Users/><span className="numeric-data">{ids.length}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
       <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board <span className="numeric-data">{b}</span></button>)}</div></div>
       {message&&<p role="status">{message}</p>}
       <button className="orange" disabled={busy} onClick={saveFixtures}>{busy&&!mode?'Creating fixture…':'Create fixtures'} <ArrowRight/></button>
@@ -80,7 +81,7 @@ export function Control(){
       <div className="pair"><button onClick={()=>location.assign('/admin/finance/bank?action=payment')}><Plus/>Record payment</button><button onClick={()=>location.assign('/admin/finance/bank?action=expense')}><Minus/>Add expense</button></div>
       {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link key={v} href={'/admin/finance/'+['subs','wine','bank'][i]}><Icon/>{v}<ChevronRight/></Link>})}
     </article>
-    <dialog ref={dialog} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
+    <dialog ref={dialog} className={mode==='Select players'?'data-loading-modal roster-data-modal':undefined} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
       <div className="line"><h2>{mode}</h2><button onClick={()=>open('')}>Close</button></div>
       {error&&<p role="alert">{error}</p>}
       {mode==='Date'&&<>
@@ -93,7 +94,7 @@ export function Control(){
         const digits=e.target.value.replace(/\D/g,'').slice(0,4);
         e.target.value=digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits;
       }} defaultValue={time} placeholder="19:30" maxLength={5}/></label><button className="orange">Set time</button></form>}
-      {busy?<span role="status" aria-label="Loading" className="skeleton"/>:mode==='Select players'?<>
+      {busy&&mode==='Select players'?<DialogSkeleton label="Loading player roster" rows={9}/>:mode==='Select players'?<>
         {!players.length&&!error&&<Link href="/admin/players?action=register">Register first player →</Link>}
         {!!players.length&&!error&&<button className="select-roster" onClick={()=>select(allSelected?[]:players.map(p=>p.id))}>
           {allSelected?'Clear all':'Select all'}<Users/>

@@ -62,6 +62,8 @@ Use blue and orange together with labels, shape, or position so colour is never 
 
 ## Motion and interaction
 
+- Data-loading modals must open at their intended responsive width and height immediately. Show a content-shaped skeleton inside that reserved space while reads are pending, then replace it in place; do not open a small dialog and expand it when data arrives. Keep header and close controls available, preserve scroll containment on small screens, respect reduced motion, and use the same reserved size for empty or error states. Use compact sizing for synchronous confirmation dialogs. Reuse the shared data-loading modal and DialogSkeleton styles.
+
 - Make interaction states feel immediate: claim, start, score, undo/correct, finish, and release should each visibly confirm what changed.
 - On touch screens, pressed controls should feel like they indent into the surface with a short inward movement and inset shading. Remove the browser's rectangular tap highlight; keep a clear focus indicator for keyboard navigation.
 - Choose one or two signature moments for a screen. Use short, purposeful movement for selection, transitions, and result confirmation; avoid perpetual movement and bounce effects.

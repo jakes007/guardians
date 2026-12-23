@@ -20,6 +20,7 @@ function Toggle({label,on,change}:{label:ReactNode;on:boolean;change:()=>void}){
 }
 export default function Editor({id,initial}:{id:string;initial:Data}){
   const [data,setData]=useState(initial),[p,set]=useState(initial.plan),[ids,roster]=useState(initial.ids);
+  const [matchDetails,setMatchDetails]=useState(false);
   const [i,tab]=useState(Math.max(initial.active,0)),[modal,show]=useState(''),[password,pass]=useState(''),[visible,see]=useState(false);
   const [task,setTask]=useState(''),[revealed,reveal]=useState(''),[group,chooseGroup]=useState(0);
   useEffect(()=>{
@@ -29,6 +30,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     document.addEventListener('visibilitychange',hide);
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',hide)};
   },[visible]);
+  useEffect(()=>{if(modal!=='Manage game')setMatchDetails(false)},[modal]);
   const [busy,wait]=useState(false),[notice,say]=useState(''),[guest,input]=useState(''),[match,pick]=useState<Match>();
   const [dispatchError,setDispatchError]=useState('');
   const [options,menu]=useState<{values:string[];choose:(v:string)=>void;current:string}>();
@@ -377,14 +379,14 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         </article>
       </div>
     </div>
-    <dialog ref={dialog} className={modal==='Choose player'||modal==='Edit groups'||modal==='Players and guests'||modal==='Replace player'?'roster-dialog':''} onCancel={e=>{e.preventDefault();if(!busy)show(modal==='Replace player'?'Edit groups':'')}} aria-label={modal}><div key={modal}>
+    <dialog ref={dialog} className={modal==='Choose player'||modal==='Edit groups'||modal==='Players and guests'||modal==='Replace player'?'roster-dialog data-loading-modal roster-data-modal':modal==='Manage game'&&matchDetails?'data-loading-modal visit-data-modal':''} onCancel={e=>{e.preventDefault();if(!busy)show(modal==='Replace player'?'Edit groups':'')}} aria-label={modal}><div key={modal}>
       <div className="line"><h2>{ko&&modal==='Edit groups'?'Edit seeds':modal}</h2><button aria-label="Close" disabled={busy} onClick={()=>show(modal==='Replace player'?'Edit groups':'')}><X/></button></div>
       {modal==='Delete fixture'?<>
         <p>Delete {p.name} permanently? All rounds, live games, results, visits, guests, board sessions and event settings will be erased. Club player accounts stay intact.</p>
         {dispatchError&&<p role="alert">{dispatchError}</p>}
         <button disabled={busy} className="orange" onClick={erase}>{busy?'Deleting…':'Delete fixture permanently'}</button>
         <button disabled={busy} onClick={()=>show('')}>Cancel</button>
-      </>:modal==='Manage game'&&match?<>{ko&&!r.auto&&live&&s.results[match.key]&&!s.manual[match.key]&&<button disabled={busy} onClick={async()=>{wait(true);setTask('Advancing…');try{if(await changeMatch(id,i,match.key,'advance',data.revision))await reloadMatch()}finally{wait(false)}}}>{busy?'Advancing…':'Advance winner'}</button>}<MatchTools id={id} index={i} revision={data.revision} s={s} m={match} names={names} r={r} done={reloadMatch} back={()=>show('')}/></>:
+      </>:modal==='Manage game'&&match?<>{ko&&!r.auto&&live&&s.results[match.key]&&!s.manual[match.key]&&<button disabled={busy} onClick={async()=>{wait(true);setTask('Advancing…');try{if(await changeMatch(id,i,match.key,'advance',data.revision))await reloadMatch()}finally{wait(false)}}}>{busy?'Advancing…':'Advance winner'}</button>}<MatchTools id={id} index={i} revision={data.revision} s={s} m={match} names={names} r={r} done={reloadMatch} back={()=>show('')} onDetails={setMatchDetails}/></>:
       modal==='Choose player'?<div className="replacement-list">{Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b],undefined,{sensitivity:'base'})).map(v=>{
         const position=draw.indexOf(v);
         const group=groups(r).findIndex(g=>g.includes(r.order[position]));

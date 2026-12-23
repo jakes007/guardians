@@ -152,7 +152,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <button disabled={busy} onClick={()=>submit(0)}><Ban/>Bust</button><i/>
       <button disabled={busy||!rows.length} onClick={()=>correct(rows.length-1)}><Pencil/>Edit visit</button>
     </div>
-    <dialog ref={dialog} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy)show('')}}>
+    <dialog ref={dialog} className={panel==='stats'&&!result?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy)show('')}}>
       <h2 id="score-title">{title}</h2>
       {(panel||result)&&recovery}
       {message&&<p role="alert">{message}</p>}

@@ -9,6 +9,7 @@ import './control.css';
 import {liveBoards} from './fixtures/actions';
 import {ClubCalendar} from './calendar';
 import {Control} from './control';
+import {DialogSkeleton} from '../modal-skeleton';
 
 const pages = {Overview:House, Fixtures:CalendarDays, 'Live boards':Radio, Players:Users, Rankings:Trophy, Finance:Wallet, Settings};
 type Page = keyof typeof pages;
@@ -32,7 +33,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   const [saving,setSaving]=useState(false);
   const modal=useRef<HTMLDialogElement>(null);
   const latest=useRef(0);
-  const empty=data?'No data available':<span className="skeleton" role="status" aria-label="Loading"/>;
+  const empty=error?<p role="status">Calendar unavailable.</p>:<DialogSkeleton label="Loading calendar" variant="calendar"/>;
   async function refresh(){
     const request=++latest.current;
     try {
@@ -109,7 +110,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     return ()=>{active=false;clearInterval(timer)};
   },[panel]);
   const boards=boardError?<p role="alert">Unable to refresh boards. Retrying…</p>:
-    !liveEvents?<span className="skeleton" role="status" aria-label="Loading boards"/>:!liveEvents.length?<p>No live fixtures.</p>:
+    !liveEvents?<DialogSkeleton label="Loading boards" rows={5}/>:!liveEvents.length?<p>No live fixtures.</p>:
     liveEvents.map(event=><section key={event.id} className="live-event">
       <Link className="nav-page-link" href={'/admin/fixtures/'+event.id} onClick={()=>setPanel('')}>
         {event.name}<ArrowRight/>
@@ -156,11 +157,12 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
       </>}
     </main>
     <nav className="dock">{navigation.slice(0,3).map(nav)}<button onClick={()=>setPanel('More')}><Menu/>More</button></nav>
-    <dialog aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
+    <dialog aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar data-loading-modal calendar-data-modal':panel==='Search'||panel==='Live boards'?'panel-dialog data-loading-modal':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
       {panel==='More'&&<div className="more-links">{navigation.slice(3).map(page=>nav(page))}</div>}
       {panel==='Search'&&<><input aria-label="Search" placeholder="Search pages and events" autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
         {navigation.filter(p=>p.toLowerCase().includes(search.toLowerCase())).map(nav)}
+        {!data&&!error&&<DialogSkeleton label="Loading fixtures" rows={3}/>}
         {data?.events.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())).map(e=><Link className="nav-page-link" key={e.id} href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>{e.name}<ChevronRight/></Link>)}{newEvent}</>}
       {panel==='Live boards'&&boards}
       {panel==='Notifications'&&<p>No notifications</p>}

@@ -1018,3 +1018,26 @@ main:is(.club-records,.board-lobby.schedule)::before{
 .code-setup button:disabled {opacity:.65}
 .auth-panel .edit-setup:not(:disabled):hover {color:var(--white)}
 .auth-panel .edit-setup:not(:disabled):active {transform:scale(.97)}
+
+/* Keep async dialogs at their destination size; the content scrolls inside. */
+dialog.data-loading-modal{box-sizing:border-box;height:min(var(--dialog-content-height,640px),88dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#41517b #090a10}
+dialog.stats-data-modal{--dialog-content-height:720px}
+dialog.report-data-modal{--dialog-content-height:600px}
+dialog.calendar-data-modal{--dialog-content-height:660px}
+dialog.roster-data-modal{--dialog-content-height:640px}
+dialog.visit-data-modal{--dialog-content-height:720px}
+.dialog-placeholder{display:block;width:100%;min-width:0;margin:12px 0}
+.dialog-placeholder .placeholder-content{display:grid;gap:10px}
+.dialog-placeholder .placeholder-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,28%);align-items:center;gap:12px;min-height:42px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.dialog-placeholder.placeholder-stats .placeholder-row,.dialog-placeholder .placeholder-names{grid-template-columns:minmax(0,1fr) minmax(96px,36%) minmax(0,1fr);display:grid;gap:8px;align-items:center;text-align:center}
+.dialog-placeholder .placeholder-names{min-height:58px;padding:6px;background:#19284d;border-radius:10px}
+.dialog-placeholder .placeholder-tabs{display:flex;gap:6px;min-height:44px}
+.dialog-placeholder .placeholder-tabs i{flex:1;min-height:42px}
+.dialog-placeholder .placeholder-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dialog-placeholder .placeholder-days i{height:clamp(24px,5vh,42px)}
+.dialog-placeholder i,.modal-value-placeholder{display:block;min-width:0;width:100%;height:16px;border-radius:6px;background:#2a3047;animation:club-pulse 1.45s ease-in-out infinite alternate}
+.dialog-placeholder.placeholder-stats .placeholder-row i:first-child,.dialog-placeholder.placeholder-stats .placeholder-row i:last-child{width:48%;justify-self:center;height:22px}
+.dialog-placeholder.placeholder-stats .placeholder-row i:nth-child(2){width:80%;justify-self:center}
+.dialog-placeholder .placeholder-names i{height:22px}
+.modal-value-placeholder{width:44px;max-width:100%;height:22px;justify-self:center}
+@media(prefers-reduced-motion:reduce){.dialog-placeholder i,.modal-value-placeholder{animation:none}}

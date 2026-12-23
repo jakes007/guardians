@@ -248,3 +248,4 @@
 }
 
 .guardian-admin.fx .ko-player small.numeric-data{flex:none;font:600 .75em var(--font-number);color:#b4c5df}.guardian-admin.fx .matrix .fixture button .live-board-label{font-size:.7em;line-height:1.1}
+:is(.guardian-admin .fx,.guardian-admin.fx) dialog.roster-dialog.data-loading-modal>div{max-height:100%;overflow:auto;overscroll-behavior:contain}

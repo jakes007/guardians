@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import type {Feed,PlayerNameParts,PublicMatchHistory} from '@/lib/live-boards';
 import {frameFromRows,combineFrames,frameAverage,type StatsFrame} from '@/lib/match-stats';
 import './leg-stats.css';
+import {DialogSkeleton} from '../modal-skeleton';
 
 function StackedName({name,parts}:{name:string;parts?:PlayerNameParts|null}){
   const [first,...rest]=name.trim().split(/\s+/);
@@ -58,7 +59,7 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
   const saved=completed&&match?data?.averages:null;
   const averages=match&&!completed?d?.averages:saved??(frame?[0,1].map(p=>frameAverage(frame,p)):null);
   const winner=completed&&legs&&legs[0]!==legs[1]?players?.[legs[0]>legs[1]?0:1]:null;
-  if(!players||!legs)return <div className="leg-stats shared-leg-stats">{loading?<p role="status">Loading match stats.</p>:<p role="status">Match stats unavailable.</p>}{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry</button>}</div>;
+  if(!players||!legs)return <div className="stats-modal-content">{loading?<DialogSkeleton label="Loading match stats" variant="stats" tabs/>:<p role="status">Match stats unavailable.</p>}{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry</button>}</div>;
   const labels=[match?(completed?'Last leg remaining':'Current leg remaining'):'Remaining','Darts',match?'Match average':'Leg average','Highest visit','100+','140+','180s'];
   const values=[0,1].map(p=>[frame?.remaining[p],frame?.darts[p],averages?.[p]?.toFixed(2),frame?.highest[p],frame?.tons[p],frame?.big[p],frame?.max[p]]);
   return <div className="stats-modal-content">
@@ -68,9 +69,9 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
     </div>
     {winner&&<p className="stats-result" role="status">{winner} | Winner</p>}
     {completed&&legs[0]===legs[1]&&<p className="stats-result">Draw</p>}
-    <div className="leg-stats shared-leg-stats">
+    <div className="leg-stats shared-leg-stats" aria-busy={loading&&!frame}>
       <FixtureLegHeader players={players} legs={legs} playerNames={playerNames}/>
-      {labels.map((label,i)=><div key={label}><b>{values[0][i]??'-'}</b><span>{label}</span><b>{values[1][i]??'-'}</b></div>)}
+      {labels.map((label,i)=><div key={label}><b>{values[0][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b><span>{label}</span><b>{values[1][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b></div>)}
     </div>
     {loading&&!frame&&<p role="status">Loading recorded legs.</p>}
     {!frame&&!loading&&<p role="status">{error?'Could not load visit details.':'Recorded visit details unavailable for this selection.'}</p>}
