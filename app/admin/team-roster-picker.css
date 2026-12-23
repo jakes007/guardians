@@ -26,5 +26,5 @@
 .guardian-admin.command .team-roster-picker button:disabled{opacity:.45;cursor:default}
 .team-picker-empty{display:grid;gap:12px;place-items:center;color:#b7c5de;padding:26px 8px;text-align:center}
 .team-picker-pages{display:flex;justify-content:center;align-items:center;gap:12px}
-.guardian-admin.command .team-picker-shell>.orange{min-height:44px;justify-content:center;font-weight:750}
+.guardian-admin.command .team-picker-shell>.orange{min-height:44px;justify-content:center;font-weight:var(--weight-control)}
 @media(max-width:420px){.guardian-admin.command dialog.team-roster-picker>div.team-picker-shell{padding:10px}}

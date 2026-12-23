@@ -8,7 +8,7 @@
 @media(min-width:1000px) and (pointer:fine){
  .spectator nav img{width:148px}
 }
-.spectator a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;text-decoration:none;color:var(--white);font-weight:700;transition:transform .2s,background-color .25s,color .25s}
+.spectator a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;text-decoration:none;color:var(--white);font-weight:var(--weight-control);transition:transform .2s,background-color .25s,color .25s}
 .spectator nav a:hover,.fixture-options a:hover{color:var(--orange)}
 .spectator a:active{transform:scale(.97)}
 .spectator .join-station,.fixture-options a.go-live{padding:0 20px;border-radius:12px;background:var(--orange-action-fill,var(--orange));color:var(--midnight);min-height:52px}

@@ -6,7 +6,6 @@
   &::before{opacity:.48}
   & main{padding:0 clamp(16px,2vw,35px) 24px;gap:clamp(14px,2vh,26px);align-content:start}
   & header{padding:12px 0;border-bottom:1px solid var(--edge)}
-  & .new-link{font:400 clamp(17px,1.42vw,24px)/1.22 var(--font-title);text-transform:uppercase;letter-spacing:.02em}
   & header>div,& .calendar,& .tools,& .setup>label,& .setup>div,& .setup .orange{font:600 clamp(15px,1.25vw,19px)/1.3 var(--font-body);text-transform:none;letter-spacing:normal}
   & header strong{font-weight:600}
   & header>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -17,8 +16,8 @@
   & aside>*{flex-shrink:0}
   & aside .line{padding:0 4px 16px;border-bottom:1px solid var(--edge)}
   & aside nav{gap:6px}
-  & aside nav,& aside form{font:550 clamp(15px,1.18vw,18px)/1.3 var(--font-body);text-transform:none;letter-spacing:normal}
-  & aside :is(nav,form) :is(button,.nav-page-link){font:inherit;font-weight:550;text-transform:none}
+  & aside nav,& aside form{font:var(--weight-navigation) clamp(15px,1.18vw,18px)/1.3 var(--font-body);text-transform:none;letter-spacing:normal}
+  & aside :is(nav,form) :is(button,.nav-page-link){font:inherit;font-weight:var(--weight-navigation);text-transform:none}
   & aside :is(button,.nav-page-link),& .dock a,& dialog .nav-page-link,& .new-link{display:flex;align-items:center;gap:14px;padding:10px 13px;font:inherit;text-transform:inherit;border:1px solid transparent;border-radius:10px;background:transparent;min-height:46px;position:relative;overflow:hidden;isolation:isolate}
   & aside nav :is(button,a) svg:last-child{display:none}
   & aside nav :is(button,a) svg:first-child,& aside form svg{width:23px;height:23px}
@@ -49,9 +48,10 @@
   & .participant-types button[aria-pressed=true]{background:#203c83;border-color:#5985ff;color:white}
   & .setup p.draft-setup-note{font-size:12px;color:#b4c5df;line-height:1.35;margin-top:6px}
   & .boards-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
-  & .control-grid button,& .tools a{text-transform:inherit;font-weight:400;border-radius:9px;padding:10px;min-height:46px}
+  & .control-grid button,& .tools a{text-transform:none;font-weight:var(--weight-control);border-radius:9px;padding:10px;min-height:46px}
   & .control-grid .glass button,& .control-grid .tools a{font-family:var(--font-body);font-weight:600;text-transform:none;letter-spacing:normal}
   & .setup input,& .setup .pair button,& .setup .select-team{font:500 clamp(14px,1.15vw,20px) var(--font-body);text-transform:none;justify-content:flex-start;width:100%;min-width:0;background:#0b0e1dbd;border:1px solid #bad1ff85}
+  & .setup .pair button,& .setup .select-team{font-weight:var(--weight-control)}
   & .setup .pair button,& .select-team{margin-top:7px}
   & .select-team svg:last-child,& .tools :is(a,button)>svg:last-child:not(:only-child){margin-left:auto}
   & .setup .formats button{flex-direction:column;min-width:0;font-size:clamp(14px,1.22vw,18px);line-height:1.2;gap:7px;padding:14px 8px;text-align:center}
@@ -73,8 +73,8 @@
   & dialog{font:500 15px var(--font-body);text-transform:none}
   & dialog .line p{min-width:0}
   & dialog strong{white-space:nowrap}
-  & dialog .nav-page-link{border-color:var(--edge)}
-  & .new-link{color:#090A10;background:var(--orange-action-fill,var(--orange))}
+  & dialog .nav-page-link{border-color:var(--edge);font-weight:var(--weight-control)}
+  & .new-link{color:#090A10;background:var(--orange-action-fill,var(--orange));font:var(--weight-control) clamp(16px,1.45vw,22px)/1.25 var(--font-body);text-transform:none;letter-spacing:normal}
   & a:active{transform:scale(.98);box-shadow:inset 0 3px 10px #0007}
   @media(hover:hover){
     & aside nav :is(a,button):hover:not(.selected),& .tools>:is(a,button):hover:not(.register){background-color:#698fff19}
@@ -166,7 +166,7 @@
 .calendar-view .line button{width:40px}
 .day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:18px 0 12px}
 .day-grid small{color:#99addd;font-weight:700;padding-bottom:8px}
-.guardian-admin .day-grid button{background:transparent;border-color:transparent;font-variant-numeric:tabular-nums}
+.guardian-admin .day-grid button{background:transparent;border-color:transparent;font-variant-numeric:lining-nums proportional-nums}
 .guardian-admin .day-grid button[aria-current=date]{border-color:var(--orange)}
 .guardian-admin .day-grid button[aria-pressed=true]{background:var(--blue)}
 .day-grid i{position:absolute;bottom:3px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--orange)}
@@ -195,7 +195,7 @@
 @keyframes open-club-menu{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 
 .guardian-admin.command .control-grid dialog{
-  & .orange{font:800 17px/1.25 var(--font-body);justify-content:center}
+  & .orange{font:var(--weight-control) 17px/1.25 var(--font-body);justify-content:center}
   & .orange .numeric-data{font-weight:800}
   & .select-roster{justify-content:space-between;color:var(--orange);font-weight:700}
   & .days button[aria-current=date]{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange);font-weight:750}

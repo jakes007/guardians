@@ -46,7 +46,7 @@
 .directory .modal-heading > button svg { width: 19px; }
 .directory .player-modal form { display: grid; gap: 19px; }
 .directory .player-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.directory .player-form-grid label { display: grid; gap: 8px; color: #c9cedb; font-size: 13px; font-weight: 550; }
+.directory .player-form-grid label { display: grid; gap: 8px; color: #c9cedb; font-size: 13px; font-weight: var(--weight-control); }
 .directory .player-form-grid input { width: 100%; min-height: 47px; padding: 11px 13px; border: 1px solid rgba(213, 220, 244, .18); border-radius: 10px; background: #090a10; color: #f4f5f8; font-size: 15px; }
 .directory .player-form-grid input::placeholder { color: #747b8d; }
 .directory .link-change-note { margin: 0; padding: 12px 14px; border-left: 2px solid #FF7A1A; background: rgba(255, 122, 26, .07); color: #e1c0a8; font-size: 13px; line-height: 1.5; }
@@ -99,7 +99,7 @@
  & .member-card:hover{border-color:#6385d9}
  & .member-head{gap:15px}
  & .member-head h2{margin:0 0 6px;overflow-wrap:anywhere;text-transform:none;font:720 20px/1.25 var(--font-body);letter-spacing:-.03em}
- & .member-initials{display:grid;place-items:center;width:54px;height:60px;flex:none;font:400 22px var(--font-title);letter-spacing:.04em;background:#233e7f;color:#ccdcff;clip-path:polygon(50% 0,98% 12%,94% 68%,80% 83%,50% 100%,20% 83%,6% 68%,2% 12%)}
+ & .member-initials{display:grid;place-items:center;width:54px;height:60px;flex:none;font:700 22px var(--font-body);letter-spacing:normal;background:#233e7f;color:#ccdcff;clip-path:polygon(50% 0,98% 12%,94% 68%,80% 83%,50% 100%,20% 83%,6% 68%,2% 12%)}
  & .member-status{gap:6px;color:#ffac70;font-size:13px;font-weight:620}
  & .member-status[data-linked=true]{color:#74e4be}
  & .member-status svg{width:17px;height:17px}

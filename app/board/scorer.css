@@ -28,7 +28,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 }
 .player:nth-child(2) .name {justify-content:flex-end}
 .name {font-size:25px;font-weight:720;letter-spacing:-.7px}
-.score {font:400 143px/1.19 var(--font-title);letter-spacing:-3px;margin:2px 0 4px;text-shadow:0 2px 16px #07091626}
+.score {font:760 143px/1.19 var(--font-number);letter-spacing:-.06em;margin:2px 0 4px;text-shadow:0 2px 16px #07091626}
 .avg {font-size:26px;font-weight:780;color:#FF7A1A;letter-spacing:-.6px;text-shadow:0 1px 4px #090a1077}
 .avg small {font-size:18px;letter-spacing:0;font-weight:650}
 .turn {display:none;position:absolute;bottom:30px;right:20px;gap:7px;font-weight:750;font-size:19px}
@@ -45,7 +45,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .row span:nth-child(2),.row span:nth-child(4){color:#aeb3c6;font-weight:460}
 .row span:first-child,.row span:last-child{font-weight:680}
 .row.head{font-size:16px;height:51px;color:#aeb3c6}
-.row.head span{font-weight:550;font-size:16px}
+.row.head span{font-weight:var(--weight-control);font-size:16px}
 .row .ton{color:#8baeff}
 .row.visit .high-ton{color:#db9bff}
 .row.visit .max{color:var(--orange)}
@@ -63,7 +63,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .key{height:89px;border-radius:14px;background:#1b1d29;display:grid;place-items:center;font-size:37px;font-weight:630;box-shadow:inset 0 1px #ffffff10,0 3px #050609}
 .key svg{width:35px;height:35px}
-.key.enter{background:var(--orange-action-fill,var(--orange));color:#130c08;font-size:28px;font-weight:760;display:flex;align-items:center;justify-content:center;gap:12px}
+.key.enter{background:var(--orange-action-fill,var(--orange));color:#130c08;font-size:28px;font-weight:var(--weight-control);display:flex;align-items:center;justify-content:center;gap:12px}
 .enter svg{width:26px}
 .foot{height:78px;justify-content:space-around;color:#c6c9d6}
 .foot div{display:flex;align-items:center;gap:10px;flex:1;justify-content:center}
@@ -165,7 +165,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 @media (min-width:960px) and (pointer:fine) and (orientation:landscape) {
  .player:nth-child(2) .avg {right:2.4vw}.player {--baseline:2.6vh;--line:4.2vh}
 }
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .14s}
+button{font:inherit;font-family:var(--font-body);font-weight:var(--weight-control);text-transform:none;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s,background-color .14s}
 button:active{transform:scale(.955);box-shadow:inset 0 4px 9px #0005}
 button:focus-visible{outline:2px solid #83adff;outline-offset:-2px}
 button:disabled{opacity:.36;cursor:default}
@@ -185,7 +185,7 @@ dialog::backdrop{background:#03040ac9;backdrop-filter:blur(5px)}
 dialog h2{font:400 36px var(--font-title);text-transform:uppercase;margin:0}
 dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margin:12px 0 22px}
 .choices{display:flex;flex-wrap:wrap;gap:10px}
-.choices button{background:#262a3c;border-radius:12px;min-height:52px;width:100%;font-size:16px;font-weight:680}
+.choices button{background:#262a3c;border-radius:12px;min-height:52px;width:100%;font-size:16px;font-weight:var(--weight-control)}
 .choices .dart{flex:1;min-height:72px}
 .choices .cancel{background:none;color:#c8cede}
 .choices .primary{background:var(--orange-action-fill,var(--orange));color:#090A10}

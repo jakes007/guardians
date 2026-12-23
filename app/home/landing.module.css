@@ -157,9 +157,9 @@
 }
 .hero h1 span { display: block; color: var(--orange); }
 .actions { display: flex; align-items: center; gap: clamp(24px, 2.75vw, 50px); margin-top: clamp(26px, 6.8svh, 72px); }
-.page .create { background: var(--orange-action-fill,var(--orange)); color: var(--midnight); font-weight: 700; min-height: clamp(46px, 6.5svh, 66px); padding: 0 clamp(18px, 2.2vw, 38px); gap: 24px; }
+.page .create { background: var(--orange-action-fill,var(--orange)); color: var(--midnight); font-weight: var(--weight-control); min-height: clamp(46px, 6.5svh, 66px); padding: 0 clamp(18px, 2.2vw, 38px); gap: 24px; }
 .create svg { width: 19px; height: 19px; stroke-width: 2; }
-.page .watch { min-height: 44px; padding: 0 4px; font-weight: 550; }
+.page .watch { min-height: 44px; padding: 0 4px; font-weight: var(--weight-control); }
 .watch svg { width: 30px; height: 30px; stroke-width: 1.1; }
 .watch .play { fill: currentColor; stroke: none; }
 

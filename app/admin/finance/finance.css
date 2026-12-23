@@ -1,7 +1,7 @@
-.guardian-admin .ledger{display:grid;gap:20px;min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums;
+.guardian-admin .ledger{display:grid;gap:20px;min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:lining-nums proportional-nums;
  & :is(.book-title,.book-title>div,nav,nav a,.book-options){display:flex;gap:10px;align-items:center;flex-wrap:wrap}
  & nav{border-bottom:1px solid var(--line);gap:22px}
- & nav a{padding:10px 2px 16px;border-bottom:3px solid transparent;font-weight:650}
+ & nav a{padding:10px 2px 16px;border-bottom:3px solid transparent;font-weight:var(--weight-control)}
  & nav a[aria-current]{border-color:var(--blue);color:#a6bdff}
  & nav a:hover{color:var(--orange)}
  & nav svg{width:20px}
@@ -12,6 +12,7 @@
  & .book-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#0e1426d9;border:1px solid var(--edge);border-radius:16px;padding:20px 0}
  & .book-summary>div{padding:0 clamp(10px,2vw,32px);display:grid;gap:8px;color:var(--soft)}
  & .book-summary>div+div{border-left:1px solid var(--line)}
+ & .book-summary>div>span{font-weight:var(--weight-control)}
  & .book-summary strong{font-size:clamp(18px,2.1vw,38px);color:white;overflow-wrap:anywhere}
  & .book-summary>div:last-child strong,& .due{color:var(--orange)}
  & .books{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);gap:18px;align-items:start}
@@ -48,11 +49,11 @@
  & :is(.book-people,.entry-share) span{overflow-wrap:anywhere}
  & :is(.book-people,.entry-share) b{
    text-align:right;white-space:nowrap;font-weight:700;
-   font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"tnum" 1,"zero" 0;
+   font-variant-numeric:lining-nums proportional-nums;font-feature-settings:"tnum" 0,"zero" 0;
  }
  & dialog .book-fields input:not([type=date]){
    height:44px;padding:0 12px;font-size:16px;line-height:1.25;
-   font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"tnum" 1,"zero" 0;
+   font-variant-numeric:lining-nums proportional-nums;font-feature-settings:"tnum" 0,"zero" 0;
  }
  & [aria-pressed=true]{background:#20376b;border-color:#6895ff}
  & dialog .orange{justify-content:center}
@@ -80,7 +81,7 @@
 
 .guardian-admin .ledger{
  & dialog.statement{width:min(620px,95vw);max-height:90dvh;scrollbar-color:#41517b #090a10}
- & .statement-line{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0;font-variant-numeric:tabular-nums}
+ & .statement-line{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0;font-variant-numeric:lining-nums proportional-nums}
  & .statement-line>div{display:grid;gap:5px;overflow-wrap:anywhere}
  & .statement-line>div:last-child{text-align:right;flex-shrink:0}
  & .statement-line small{color:var(--soft)}

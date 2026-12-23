@@ -1,9 +1,9 @@
-.club-records{height:100dvh;overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#41517b #090a10;font-variant-numeric:tabular-nums;
+.club-records{height:100dvh;overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#41517b #090a10;font-variant-numeric:lining-nums proportional-nums;
  &>div{width:min(1120px,92%);margin:auto;padding-bottom:80px}
  & header,& nav,& .record-filters,& .record-filters>div,& label,& summary,& h3{display:flex;align-items:center;gap:14px}
  & header{justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0}
  & header img{display:block;width:106px}
- & nav a{padding:12px;border:1px solid transparent;border-radius:12px;font-weight:650}
+ & nav a{padding:12px;border:1px solid transparent;border-radius:12px;font-weight:var(--weight-control)}
  & nav a[aria-current]{border-color:var(--blue);background:#2f6bff24}
  & header>a:last-child,& button{display:grid;place-items:center;color:var(--orange);background:#16192bcc;width:44px;height:44px;border:1px solid #a4b6f34d;border-radius:12px;cursor:pointer}
  & :is(a,button,summary){transition:background .2s,transform .16s;-webkit-tap-highlight-color:transparent}
@@ -89,7 +89,7 @@
  & .ranking-wrap thead tr>:nth-child(-n+2){background:#182441}
  & .ranking-wrap tr[data-first=true]>:nth-child(-n+2){background:#131e40}
  & .coverage{font-size:13px;color:#b1bfde}
- & button.record-game{width:100%;height:auto;place-items:stretch;align-items:center;border:0;border-radius:0;border-top:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit}
+ & button.record-game{width:100%;height:auto;place-items:stretch;align-items:center;border:0;border-radius:0;border-top:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit;font-weight:var(--weight-control)}
  & button.record-game:hover{background:#2f6bff21}
  & button.record-game svg{position:absolute;right:22px;color:#85a5ff}
  & .match-report{width:min(94vw,540px);max-height:90dvh;overflow:hidden;margin:auto;background:#101427ed;color:var(--white);border:1px solid #52638b;border-radius:20px;padding:8px;backdrop-filter:blur(24px)}
@@ -125,7 +125,7 @@
  & .ranking-wrap tr>:nth-child(6){color:#ff8989}
  & .ranking-wrap tr>:nth-child(13){color:#ff994d;font-weight:780}
  & .ranking-wrap tr>:nth-child(10){color:#8db8ff}
- & .stat-row b{font-variant-numeric:tabular-nums}
+ & .stat-row b{font-variant-numeric:lining-nums proportional-nums}
 }
 @media(max-width:710px){
  .club-records{
@@ -139,9 +139,9 @@
 .club-records .record-filters:not(:has(>div)){grid-template-columns:minmax(0,1fr) 44px}
 
 .club-records .game-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(115px,1fr) minmax(165px,1fr) auto;gap:10px;align-items:center;margin:0 0 18px}
-.game-filters>div[aria-live]{display:flex;align-items:center;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums;font-size:14px}
+.game-filters>div[aria-live]{display:flex;align-items:center;justify-content:space-between;gap:10px;font-variant-numeric:lining-nums proportional-nums;font-size:14px}
 .result-picker{min-width:0}
-.club-records .result-picker>button,.club-records .result-options button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 14px;gap:10px;background:#101528;color:white;font:inherit;text-align:left}
+.club-records .result-picker>button,.club-records .result-options button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 14px;gap:10px;background:#101528;color:white;font:inherit;font-weight:var(--weight-control);text-align:left}
 .result-picker>button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .result-picker svg{color:var(--orange)}
 .result-options{display:grid;gap:8px;max-height:58dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:#41517b #090a10;margin-top:16px;padding-inline-end:4px}
@@ -149,7 +149,7 @@
 .club-records .result-options button[aria-pressed=true]{background:#1a3062;border-color:#467dff}
 .club-records .result-picker button:is(:hover,:focus-visible){border-color:#648add;background:#182548}
 .club-records .ranking-wrap thead th{padding-block:6px}
-.club-records .ranking-wrap thead button{display:flex;align-items:center;justify-content:center;gap:5px;background:none;border:none;width:100%;color:inherit;font:inherit}
+.club-records .ranking-wrap thead button{display:flex;align-items:center;justify-content:center;gap:5px;background:none;border:none;width:100%;color:inherit;font:inherit;font-weight:var(--weight-control)}
 .club-records .ranking-wrap thead th:nth-child(2) button{justify-content:flex-start}
 .club-records .ranking-wrap thead button svg{width:14px;height:14px;margin:0;color:#879bbe}
 .club-records .ranking-wrap thead :is([aria-sort] button,button:hover) svg{color:var(--orange)}
@@ -181,7 +181,7 @@
 }
 
 .club-records .rankings-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 18px}
-.club-records .rankings-tabs button{width:100%;height:auto;min-height:46px;min-width:0;padding:10px 8px;text-align:center;font:650 15px/1.2 var(--font-body);color:var(--white)}
+.club-records .rankings-tabs button{width:100%;height:auto;min-height:46px;min-width:0;padding:10px 8px;text-align:center;font:var(--weight-control) 15px/1.2 var(--font-body);color:var(--white)}
 .club-records .rankings-tabs button[aria-pressed=true]{border-color:#6f94ff;background:var(--blue);box-shadow:inset 0 1px 2px #ffffff26}
 .club-records .competition-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}
 .club-records .competition-context{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 18px}

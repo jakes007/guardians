@@ -3,7 +3,7 @@
  height:100dvh;overflow:auto;background:#090d1c url('/guardians/flight-lines.svg') center top/cover fixed;
  color:var(--white);scrollbar-color:#41517b #090a10;scrollbar-width:thin;
  & .shell{width:min(1120px,92%);margin:auto;padding-bottom:100px}
- & :is(button,a){color:inherit;display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;background:none;border:0;font:650 15px var(--font-body);cursor:pointer;transition:background .24s,transform .18s,color .25s;border-radius:10px;padding:0 10px;-webkit-tap-highlight-color:transparent}
+ & :is(button,a){color:inherit;display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;background:none;border:0;font:var(--weight-control) 15px var(--font-body);cursor:pointer;transition:background .24s,transform .18s,color .25s;border-radius:10px;padding:0 10px;-webkit-tap-highlight-color:transparent}
  & :is(button,a):active{transform:scale(.965)}
  & button:disabled{opacity:.48;cursor:default}
  & svg{width:20px;flex:none;color:#82abff}
