@@ -117,7 +117,7 @@ export default function Watch(){
       })}</div>
       {event&&<><h2 className="queue-title">Up next{event.remaining>event.upcoming.length&&<small>{event.remaining} matches remaining</small>}</h2>
         {event.upcoming.length?<ol className="queue">{event.upcoming.map((m,i)=><li key={i}>
-          <small>{m.label} | {m.number}</small><span>{m.players[0]}</span><em>vs</em><span>{m.players[1]}</span>
+          <small>{m.label} | Game {m.number}</small><span>{m.players[0]}</span><em>vs</em><span>{m.players[1]}</span>
         </li>)}</ol>:<p>{event.remaining?'Waiting for players to finish their current games.':'No remaining fixtures scheduled for this round.'}</p>}</>}
     </div>}
   </section></main>;
