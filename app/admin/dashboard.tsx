@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleUserRound, House, LogOut, Menu, Plus, Radio, Search, Settings, Trophy, Users, Wallet, X } from 'lucide-react';
+import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleUserRound, House, LogOut, Menu, Plus, Radio, Search, Settings, Shield, Trophy, Users, Wallet, X } from 'lucide-react';
 import { changePassword, logout, readDashboard } from './actions';
 import './dashboard.css';
 import './control.css';
@@ -11,7 +11,7 @@ import {ClubCalendar} from './calendar';
 import {Control} from './control';
 import {DialogSkeleton} from '../modal-skeleton';
 
-const pages = {Overview:House, Fixtures:CalendarDays, 'Live boards':Radio, Players:Users, Teams:Users, Rankings:Trophy, Finance:Wallet, Settings};
+const pages = {Overview:House, Fixtures:CalendarDays, 'Live boards':Radio, Players:Users, Teams:Shield, Rankings:Trophy, Finance:Wallet, Settings};
 type Page = keyof typeof pages;
 type Panel = Page | 'More' | 'Search' | 'Notifications' | 'Account' | 'Calendar' | '';
 

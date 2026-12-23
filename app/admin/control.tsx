@@ -2,7 +2,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {clubDay} from '@/lib/ledger';
 import Link from 'next/link';
-import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork,Repeat2} from 'lucide-react';
+import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Workflow,GitFork,Repeat2,Shield} from 'lucide-react';
 import {fixtureRoster,createFixtures} from './control-actions';
 import {DialogSkeleton} from '../modal-skeleton';
 import {GuestPicker,useGuestRoster} from './guest-picker';
@@ -11,7 +11,7 @@ import {participantTypes,defaultTeamSettings,type ParticipantType,type TeamLineu
 import TeamRosterPicker,{type TeamPickerCache} from './team-roster-picker';
 import {createTeamFixture} from './team-fixture-actions';
 
-const formatIcons={ 'Round robin':Network, 'Knockout':GitFork, 'Double elimination':Repeat2, Both:Trophy };
+const formatIcons={ 'Round robin':Network, 'Knockout':GitFork, 'Double elimination':Repeat2, Both:Workflow };
 const pad=(n:number)=>String(n).padStart(2,'0');
 export function Control(){
   const [mode,open]=useState('');
@@ -88,7 +88,7 @@ export function Control(){
         const Icon=formatIcons[f];
         return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon aria-hidden="true"/><span>{f==='Both'?'Round robin + knockout':f}</span>{format===f&&<Check aria-hidden="true"/>}</button>
       })}</div></div>
-      {participant==='Singles'?<div>Players<button className="select-team" onClick={()=>{setPlayerTab('registered');setBusy(Date.now()-rosterRead.current>=60000);open('Select players')}}>{total?<><Users/><span className="numeric-data">{total}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>:<div>{participant==='Doubles'?'Doubles pairs':'Teams'}<button className="select-team" onClick={()=>setTeamPicker(true)}><Users/>{teamSelection.length?teamSelection.length+' selected':participant==='Doubles'?'Select doubles pairs':'Select teams'}<ChevronRight/></button><p className="draft-setup-note">Draft setup only. Scoring will be enabled in a later update.</p></div>}
+      {participant==='Singles'?<div>Players<button className="select-team" onClick={()=>{setPlayerTab('registered');setBusy(Date.now()-rosterRead.current>=60000);open('Select players')}}>{total?<><Users/><span className="numeric-data">{total}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>:<div>{participant==='Doubles'?'Doubles pairs':'Teams'}<button className="select-team" onClick={()=>setTeamPicker(true)}><Shield/>{teamSelection.length?teamSelection.length+' selected':participant==='Doubles'?'Select doubles pairs':'Select teams'}<ChevronRight/></button><p className="draft-setup-note">Draft setup only. Scoring will be enabled in a later update.</p></div>}
       <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board <span className="numeric-data">{b}</span></button>)}</div></div>
       {message&&<p role="status">{message}</p>}
       <button className="orange" disabled={busy} onClick={saveFixtures}>{busy&&!mode?'Creating fixture…':participant==='Singles'?'Create fixtures':'Create draft'} <ArrowRight/></button>
@@ -96,11 +96,11 @@ export function Control(){
     <article className="glass tools"><h2>Players<Users/></h2>
       <Link className="register" href="/admin/players?action=register"><Plus/>Register player</Link>
       <Link href="/admin/players"><IdCard/>Player register<ChevronRight/></Link>
-      <Link href="/admin/teams"><Users/>Team register<ChevronRight/></Link>
+      <Link href="/admin/teams"><Shield/>Team register<ChevronRight/></Link>
       <Link href="/admin/players?action=links"><Link2/>Manage account links<ChevronRight/></Link>
     </article>
     <article className="glass tools" id="finance"><h2>Finance<Wallet/></h2>
-      <div className="pair"><button onClick={()=>location.assign('/admin/finance/bank?action=payment')}><Plus/>Record payment</button><button onClick={()=>location.assign('/admin/finance/bank?action=expense')}><Minus/>Add expense</button></div>
+      <div className="pair"><button onClick={()=>location.assign('/admin/finance/bank?action=payment')}><Plus/><span>Record payment</span></button><button onClick={()=>location.assign('/admin/finance/bank?action=expense')}><Minus/><span>Add expense</span></button></div>
       {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link key={v} href={'/admin/finance/'+['subs','wine','bank'][i]}><Icon/>{v}<ChevronRight/></Link>})}
     </article>
     <dialog ref={dialog} className={mode==='Select players'?'data-loading-modal roster-data-modal fixture-picker-modal':undefined} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>

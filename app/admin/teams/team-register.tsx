@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowDown,ArrowUp,Check,ChevronLeft,ChevronRight,Pencil,Plus,RefreshCw,Search,Users,X} from 'lucide-react';
+import {ArrowDown,ArrowUp,Check,ChevronLeft,ChevronRight,Pencil,Plus,RefreshCw,Search,Shield,X} from 'lucide-react';
 import {fixtureRoster} from '../control-actions';
 import {GuestPicker,useGuestRoster} from '../guest-picker';
 import {DialogSkeleton} from '../../modal-skeleton';
@@ -125,7 +125,7 @@ export default function TeamRegister({initial}:{initial:RosterPage|null}){
     {message&&<p role="status" className="team-register-message">{message}</p>}
     <div className="glass team-library">
       <div className="team-library-toolbar"><div className="team-search"><Search aria-hidden="true"/><input ref={search} aria-label="Search roster name" placeholder="Search by start of roster name" value={query} maxLength={80} onChange={e=>searchFor(e.target.value)}/>{query&&<button aria-label="Clear roster search" onClick={()=>{searchFor('');search.current?.focus()}}><X/></button>}</div><button aria-label="Refresh team register" title="Refresh team register" disabled={loading} onClick={()=>{setCursors([null]);reload()}}><RefreshCw/></button></div>
-      {loading?<DialogSkeleton label="Loading rosters" rows={6}/>:failed?<div role="alert" className="team-empty"><p>Unable to load the team register.</p><button onClick={reload}>Retry</button></div>:!page?.rows.length?<div className="team-empty"><Users/><h2>{query?'No matching rosters':'No rosters yet'}</h2>{!query&&<button onClick={()=>setEditor(null)}><Plus/>Create roster</button>}</div>:<>
+      {loading?<DialogSkeleton label="Loading rosters" rows={6}/>:failed?<div role="alert" className="team-empty"><p>Unable to load the team register.</p><button onClick={reload}>Retry</button></div>:!page?.rows.length?<div className="team-empty"><Shield/><h2>{query?'No matching rosters':'No rosters yet'}</h2>{!query&&<button onClick={()=>setEditor(null)}><Plus/>Create roster</button>}</div>:<>
         <div className="team-list">{page.rows.map(r=><article className="team-row" key={r.id}>
           <div><h2>{r.name}</h2><small>{r.kind} | {r.members.length} players</small><p>{r.members.slice(0,6).map(m=>m.name).join(' | ')}{r.members.length>6?' + '+(r.members.length-6)+' more':''}</p></div>
           <button aria-label={'Edit '+r.name} onClick={()=>setEditor(r)}><Pencil/>Edit</button>

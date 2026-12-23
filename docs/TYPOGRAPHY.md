@@ -15,7 +15,7 @@
 
 - Keep Anton for short titles where its condensed display style creates a clear heading.
 - Use Anton at its regular 400 weight. The design is already visually heavy. Avoid adding a synthetic bold weight.
-- Set subtitles and key interface labels in Mona Sans at medium or semibold weight when hierarchy needs emphasis.
+- Set subtitles and key interface labels in Mona Sans at medium or semibold weight when hierarchy needs emphasis. The admin overview uses Mona Sans SemiBold (600) in sentence case for form/format/participant/board labels, Calendar, breadcrumb, player and finance actions; keep main headings in Anton. Finance payment and expense buttons use at least 17px text and equal-sized controls.
 - Set body text and supporting descriptions in Mona Sans regular for comfortable reading on phones and tablets.
 - Keep numbers in titles in Anton. Use proportional Mona Sans for scores, tables and controls. Never override individual digit glyphs with another family.
 - Set numeric data to proportional lining figures. Mona Sans tabular figures introduce a slash even when the zero feature is off. The zero must remain open and unslashed. Explicitly disable the `zero` OpenType feature so a platform or font setting cannot introduce a slash.
