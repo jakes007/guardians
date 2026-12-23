@@ -225,10 +225,13 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .watch-line:is(.won,.leg-won),.final-row.won{background:color-mix(in srgb,var(--blue) 30%,var(--midnight));border-radius:8px;box-shadow:inset 0 0 0 1px var(--blue);padding:4px 12px;margin-inline:-12px}
 .watch-line:is(.won,.leg-won) strong,.watch-line:is(.won,.leg-won) b,.final-row.won b{color:#fff}
 .final-row.won small{color:#c8d7ff}
-/* Spectator view: keep the winner label and trophy, without the scorer's pill. */
-.club-scorer.following .player:is(.leg-won,.won) .turn{background:transparent;padding:0;border-radius:0;color:var(--orange);text-shadow:0 1px 1px var(--midnight),0 0 3px var(--midnight)}
-.club-scorer.following .player:is(.leg-won,.won) .turn svg{filter:drop-shadow(0 1px 1px var(--midnight)) drop-shadow(0 0 1px var(--midnight))}
 .score-display section.leg-won{background:var(--blue);box-shadow:inset 0 0 0 3px var(--orange)}
 .score-display section.won{background:#532810;box-shadow:inset 0 0 0 4px var(--orange),inset 0 0 80px #ff7a1a30}
 .score-display[data-outcome=match] section:not(.won){opacity:.66}
-.score-display section:is(.leg-won,.won) h1 small{display:inline-block;background:var(--orange);color:var(--midnight);border-radius:8px;padding:.12em .28em;margin-right:.12em}
+.score-display section:is(.leg-won,.won) h1 small{color:#fff}
+.score-display section:is(.throwing,.leg-won,.won) :is(h1,div){text-shadow:0 2px 5px #090a10b3,0 1px 1px #090a1080}
+@media(prefers-reduced-motion:no-preference){
+ .score-display section{scale:1;transition:scale .2s cubic-bezier(.2,.75,.25,1)}
+ .score-display section:is(.throwing,.leg-won,.won){scale:1.012;z-index:1}
+ .score-display button,.score-display strong{z-index:2}
+}
