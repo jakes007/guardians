@@ -126,3 +126,5 @@
 
 .guardian-admin .ledger .book-row[data-flow="in"] svg:first-child{color:#52e5a5}
 .guardian-admin .ledger .book-row[data-flow="out"] :is(svg:first-child,b){color:var(--orange)}
+
+.guardian-admin .book-row:not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius);box-shadow:var(--press-inset)}

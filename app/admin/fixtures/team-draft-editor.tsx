@@ -6,6 +6,7 @@ import {defaultTeamSettings,lineupIssue,makeTeamDraftRounds,validTeamSettings,ty
 import TeamRosterPicker,{type TeamPickerCache} from '../team-roster-picker';
 import {saveTeamFixture} from '../team-fixture-actions';
 import {removeFixture} from './actions';
+import {DeleteConfirmation} from './delete-confirmation';
 import {Tables} from './table';
 import './team-draft.css';
 
@@ -14,7 +15,7 @@ function CountControl({label,value,min,max,change}:{label:string;value:number;mi
 }
 export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
   const [saved,setSaved]=useState(initial),[rosters,setRosters]=useState(initial.rosters),[format,setFormat]=useState(initial.format),[boards,setBoards]=useState(initial.boards),[groups,setGroups]=useState(initial.groups),[qualifiers,setQualifiers]=useState(initial.qualifiers),[third,setThird]=useState(initial.third),[round,setRound]=useState(0);
-  const [picker,setPicker]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[failed,setFailed]=useState(false);
+  const [picker,setPicker]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[failed,setFailed]=useState(false),[deleteError,setDeleteError]=useState('');
   const cache=useRef<TeamPickerCache>(new Map()),deleteDialog=useRef<HTMLDialogElement>(null);
   const settings={...defaultTeamSettings(format,rosters,boards),groups,qualifiers:format==='Both'?qualifiers:rosters.length,third};
   const oldSettings={...defaultTeamSettings(saved.format,saved.rosters,saved.boards),groups:saved.groups,qualifiers:saved.qualifiers,third:saved.third};
@@ -50,10 +51,10 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
     finally{setBusy(false)}
   }
   async function erase(){
-    setBusy(true);setNotice('');setFailed(false);
-    try{if(await removeFixture(saved.id,saved.revision)===true){window.location.assign('/admin/fixtures');return}setFailed(true);setNotice('The draft could not be deleted. Refresh and retry.')}
-    catch{setFailed(true);setNotice('The draft could not be deleted.')}
-    finally{setBusy(false);deleteDialog.current?.close()}
+    setBusy(true);setDeleteError('');
+    try{const result=await removeFixture(saved.id,saved.revision);if(result===true){window.location.replace('/admin/fixtures');return}setDeleteError(result==='denied'?'Firestore blocked deletion. Check the Guardians server permissions.':result==='unavailable'?'Firestore could not complete deletion. Try again.':'The draft changed or your session expired. Reopen the fixture before deleting.')}
+    catch{setDeleteError('Connection lost. Check the fixtures list before trying again.')}
+    finally{setBusy(false)}
   }
   return <section className="fx team-draft">
     <div className="line team-draft-heading"><h1>{saved.name}</h1><div><button disabled={busy||!dirty||!valid} className="orange" onClick={save}>{busy?'Saving…':'Save draft'}</button><button disabled aria-describedby="team-draft-lock"><LockKeyhole/>Start round</button></div></div>
@@ -80,10 +81,10 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
           {rosters.map((r,i)=><div className="team-draft-roster" key={r.rosterId}><details><summary><span>{i+1} | {r.name}<small>{r.members.length} players</small></span><ChevronDown/></summary><ol>{r.members.map(m=><li key={m.id}>{m.name}</li>)}</ol></details><button aria-label={'Move '+r.name+' up'} disabled={busy||i===0} onClick={()=>move(i,-1)}><ArrowUp/></button><button aria-label={'Move '+r.name+' down'} disabled={busy||i===rosters.length-1} onClick={()=>move(i,1)}><ArrowDown/></button></div>)}
           <p className="team-draft-note">Lineups are saved with the event. Later changes in the register will not change this draft.</p>
         </article>
-        <button className="team-draft-delete" disabled={busy||dirty} onClick={()=>deleteDialog.current?.showModal()}><Trash2/>Delete draft</button>
+        <button className="team-draft-delete" disabled={busy||dirty} onClick={()=>{setDeleteError('');deleteDialog.current?.showModal();deleteDialog.current?.querySelector<HTMLButtonElement>('.delete-confirm-cancel')?.focus({preventScroll:true})}}><Trash2/>Delete draft</button>
       </div>
     </div>
     {picker&&<TeamRosterPicker kind={saved.participantType} initial={rosters} cache={cache} close={()=>setPicker(false)} done={changeRosters}/>}
-    <dialog ref={deleteDialog} className="team-draft-confirm" aria-label="Delete draft" onClick={e=>{if(e.target===deleteDialog.current&&!busy)deleteDialog.current?.close()}}><div><div className="line"><h2>Delete draft</h2><button disabled={busy} aria-label="Close" onClick={()=>deleteDialog.current?.close()}><X/></button></div><p>Delete {saved.name}? The saved draft will be removed; its team rosters will remain in the register.</p><button disabled={busy} onClick={erase}>Delete draft</button><button disabled={busy} onClick={()=>deleteDialog.current?.close()}>Cancel</button></div></dialog>
+    <dialog ref={deleteDialog} className="fixture-delete-confirm" aria-label="Delete draft" onCancel={e=>{e.preventDefault();if(!busy)deleteDialog.current?.close()}}><div><div className="line"><h2>Delete draft</h2><button disabled={busy} aria-label="Close" onClick={()=>deleteDialog.current?.close()}><X/></button></div><DeleteConfirmation message={'Delete '+saved.name+' permanently? The saved draft will be removed; its team rosters will remain in the register.'} error={deleteError} busy={busy} label="Delete draft permanently" erase={erase} cancel={()=>deleteDialog.current?.close()}/></div></dialog>
   </section>;
 }

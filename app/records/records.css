@@ -196,3 +196,5 @@
 
 /* Use the same two-line title geometry in all three records heroes. */
 @media(max-width:480px){.club-records .record-hero h1{font-size:clamp(30px,9vw,43px)}}
+
+button.record-game:not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius);box-shadow:var(--press-inset)}

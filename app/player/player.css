@@ -173,3 +173,5 @@
 .member .game-summary b+b{padding-left:12px;border-left:1px solid var(--edge)}
 .member .game-summary small{font-weight:500}
 .member .account-tabs button[aria-pressed=false]{background:#0e1426;border:1px solid #343e55;color:#bac6de}
+
+.member .row:not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius);box-shadow:var(--press-inset)}

@@ -3,6 +3,7 @@ import {useEffect,useState,useRef,type ReactNode} from 'react';
 import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
 import {emptyDraw,sourceRound,rankedDraw,preservePairs,kinds,makeRound,stageNames,groups,groupMatches,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
 import {MatchTools} from './match-tools';
+import {DeleteConfirmation} from './delete-confirmation';
 import {editorNames,editorPulse,removeFixture,showPassword,loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
 import {openMatch} from '../../board/actions';
 import {tally} from '@/lib/scoring';
@@ -86,7 +87,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const canRemoveRound=data.active<0&&!corrections&&!seats&&!busy&&p.rounds.length>1&&!Object.keys(data.history).some(k=>+k>=i);
   const names={...data.names,...p.guests},all=[...ids,...Object.keys(p.guests)];
   const dirty=!!corrections||!!seats||p!==data.plan||password!=='';
-  useEffect(()=>{const el=dialog.current;if(!el)return;if(modal&&!el.open)el.showModal();else if(!modal&&el.open)el.close()},[modal]);
+  useEffect(()=>{const el=dialog.current;if(!el)return;if(modal&&!el.open)el.showModal();else if(!modal&&el.open)el.close();if(modal==='Delete fixture')el.querySelector<HTMLButtonElement>('.delete-confirm-cancel')?.focus({preventScroll:true})},[modal]);
   useEffect(()=>{
     const selected=dialog.current?.querySelector<HTMLButtonElement>('.setting-options [aria-pressed=true]');
     selected?.focus({preventScroll:true});
@@ -384,14 +385,9 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         </article>
       </div>
     </div>
-    <dialog ref={dialog} className={modal==='Choose player'||modal==='Edit groups'||modal==='Players and guests'||modal==='Replace player'?'roster-dialog data-loading-modal roster-data-modal':modal==='Manage game'&&matchDetails?'data-loading-modal visit-data-modal':''} onCancel={e=>{e.preventDefault();if(!busy)show(modal==='Replace player'?'Edit groups':'')}} aria-label={modal}><div key={modal}>
+    <dialog ref={dialog} className={modal==='Delete fixture'?'fixture-delete-confirm':modal==='Choose player'||modal==='Edit groups'||modal==='Players and guests'||modal==='Replace player'?'roster-dialog data-loading-modal roster-data-modal':modal==='Manage game'&&matchDetails?'data-loading-modal visit-data-modal':''} onCancel={e=>{e.preventDefault();if(!busy)show(modal==='Replace player'?'Edit groups':'')}} aria-label={modal}><div key={modal}>
       <div className="line"><h2>{ko&&modal==='Edit groups'?'Edit seeds':modal}</h2><button aria-label="Close" disabled={busy} onClick={()=>show(modal==='Replace player'?'Edit groups':'')}><X/></button></div>
-      {modal==='Delete fixture'?<>
-        <p>Delete {p.name} permanently? All rounds, live games, results, visits, guests, board sessions and event settings will be erased. Club player accounts stay intact.</p>
-        {dispatchError&&<p role="alert">{dispatchError}</p>}
-        <button disabled={busy} className="orange" onClick={erase}>{busy?'Deleting…':'Delete fixture permanently'}</button>
-        <button disabled={busy} onClick={()=>show('')}>Cancel</button>
-      </>:modal==='Manage game'&&match?<>{ko&&!r.auto&&live&&s.results[match.key]&&!s.manual[match.key]&&<button disabled={busy} onClick={async()=>{wait(true);setTask('Advancing…');try{if(await changeMatch(id,i,match.key,'advance',data.revision))await reloadMatch()}finally{wait(false)}}}>{busy?'Advancing…':'Advance winner'}</button>}<MatchTools id={id} index={i} revision={data.revision} s={s} m={match} names={names} r={r} done={reloadMatch} back={()=>show('')} onDetails={setMatchDetails}/></>:
+      {modal==='Delete fixture'?<DeleteConfirmation message={'Delete '+p.name+' permanently? All rounds, live games, results, visits, guests, board sessions and event settings will be erased. Club player accounts stay intact.'} error={dispatchError} busy={busy} label="Delete fixture permanently" erase={erase} cancel={()=>show('')}/>:modal==='Manage game'&&match?<>{ko&&!r.auto&&live&&s.results[match.key]&&!s.manual[match.key]&&<button disabled={busy} onClick={async()=>{wait(true);setTask('Advancing…');try{if(await changeMatch(id,i,match.key,'advance',data.revision))await reloadMatch()}finally{wait(false)}}}>{busy?'Advancing…':'Advance winner'}</button>}<MatchTools id={id} index={i} revision={data.revision} s={s} m={match} names={names} r={r} done={reloadMatch} back={()=>show('')} onDetails={setMatchDetails}/></>:
       modal==='Choose player'?<div className="replacement-list">{Object.keys(names).sort((a,b)=>names[a].localeCompare(names[b],undefined,{sensitivity:'base'})).map(v=>{
         const position=draw.indexOf(v);
         const group=groups(r).findIndex(g=>g.includes(r.order[position]));

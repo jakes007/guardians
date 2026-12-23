@@ -252,3 +252,11 @@
 
 /* Retain the selected fixture outline in both orange interaction states. */
 .guardian-admin :is(.fixture,.bracket) button[data-picked=true]:enabled:is(:hover,:active){box-shadow:inset 0 0 0 2px #ffd3ac,var(--orange-action-shadow,0 0 0 transparent)}
+
+/* Same compact destructive confirmation in singles and protected drafts. */
+.guardian-admin.command .fx dialog.fixture-delete-confirm{width:min(460px,calc(100vw - 24px));margin:auto;background:#111328;border-radius:18px;max-height:88dvh;overflow:auto}
+.guardian-admin.command .fx dialog.fixture-delete-confirm>div{padding:0 22px 22px;gap:14px}
+.guardian-admin.command .fx dialog.fixture-delete-confirm :is(.orange,.delete-confirm-cancel){width:100%;justify-content:center;text-align:center;min-height:44px}
+.guardian-admin.command .fx dialog.fixture-delete-confirm p{line-height:1.5;overflow-wrap:anywhere}
+
+.guardian-admin .fx :is(.round-tabs button,.fixture button,.bracket button):not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius)}

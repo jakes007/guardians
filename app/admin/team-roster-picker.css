@@ -12,8 +12,10 @@
 .guardian-admin.command .team-picker-tools>button,.guardian-admin.command .team-picker-pages>button{width:44px;padding:0;justify-content:center}
 .team-picker-count{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .team-picker-count strong{color:var(--orange)}
-.team-picker-count a{display:flex;align-items:center;gap:4px;color:#a2baff;min-height:44px;font-size:13px}
-.team-picker-count a svg{width:16px}
+.guardian-admin.command .team-picker-count .team-picker-register{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#a2baff;min-height:44px;font-size:14px;border:1px solid transparent;border-radius:10px;padding:8px 10px;background:transparent}
+.guardian-admin.command .team-picker-count .team-picker-register svg{width:16px}
+.guardian-admin.command .team-picker-count .team-picker-register:active{background:#080d1b;box-shadow:var(--press-inset);border-color:#405887}
+.team-picker-notice{font-size:13px;color:#a9e4c4;overflow-wrap:anywhere}
 .team-picker-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:#405887 #0c0f1b;scrollbar-gutter:stable;padding:4px 7px 4px 0;display:grid;align-content:start;gap:7px}
 .team-picker-selected{border:1px solid var(--edge);border-radius:10px;padding:8px}
 .team-picker-selected summary{cursor:pointer;padding:5px;font-weight:650}
