@@ -83,6 +83,7 @@ export function Control(){
     <article className="glass tools"><h2>Players<Users/></h2>
       <Link className="register" href="/admin/players?action=register"><Plus/>Register player</Link>
       <Link href="/admin/players"><IdCard/>Player register<ChevronRight/></Link>
+      <Link href="/admin/teams"><Users/>Team register<ChevronRight/></Link>
       <Link href="/admin/players?action=links"><Link2/>Manage account links<ChevronRight/></Link>
     </article>
     <article className="glass tools" id="finance"><h2>Finance<Wallet/></h2>

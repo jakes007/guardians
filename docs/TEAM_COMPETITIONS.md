@@ -10,6 +10,8 @@ Agreed with Basil on 23 December 2026 (South Africa). Implement and test each ph
 
 ## Phase 2: participant rosters
 
+- Team register implemented independently of live scoring: create/edit named Doubles and Teams rosters with ordered member slots. A snapshot helper copies a lineup and roster revision before future fixture integration. No new mode is active in the scorer yet.
+
 - Doubles: exactly two players.
 - Teams: flexible sizes (e.g. four or six), not hard-coded. Registered and guest players; reusable named team rosters and event-specific lineup snapshots. Preserve past results if a roster changes.
 - Any supported tournament format can eventually run with any supported participant type.
@@ -34,6 +36,6 @@ Agreed with Basil on 23 December 2026 (South Africa). Implement and test each ph
 ## Data and UI rules across all phases
 
 - Always optimize Firestore reads and writes. Use scoped queries, small projections, cache and reuse stable roster/event snapshots, and batch or perform atomic writes only when needed. Avoid duplicate polling or rewriting unchanged data. Preserve live responsiveness and scoring integrity.
-- For potentially large historical lists use database-level cursor pagination where appropriate; visual-only pagination does not reduce Firestore reads. Keep filtering/search correct across pages. Do not paginate live board updates in a way that loses current scores.
+- For potentially large historical lists use database-level cursor pagination where appropriate; visual-only pagination does not reduce Firestore reads. Keep filtering/search correct across pages. The Team register reads 12 rosters plus one lookahead using a name-prefix cursor; previous pages are cached within the register, no polling, and unchanged roster saves avoid record writes. Existing name-only player and guest picker reads are lazy and briefly cached; add paginated member lookup as those registries scale. Do not paginate live board updates in a way that loses current scores.
 - Preserve the Guardians palette and typography, rounded theme-consistent controls, responsive layouts, and full-size async modals with content-shaped skeletons. Test desktop, tablet and phone. Validate the server independently of the UI.
 - Synchronize upstream GitHub changes before editing, run focused regression tests and the production build, then commit and push completed work.

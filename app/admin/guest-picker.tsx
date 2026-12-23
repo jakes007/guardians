@@ -21,7 +21,7 @@ export function useGuestRoster(enabled:boolean){
   useEffect(()=>{if(enabled)void refresh()},[enabled]);
   return {rows,loading,error,retry:()=>void refresh(true)};
 }
-export function GuestPicker({roster,selected,change,text,setText,limit,blockedNames=[]}:{roster:ReturnType<typeof useGuestRoster>;selected:Names;change:(next:Names)=>void;text:string;setText:(v:string)=>void;limit:number;blockedNames?:string[]}){
+export function GuestPicker({roster,selected,change,text,setText,limit,blockedNames=[],saveContext='fixture'}:{roster:ReturnType<typeof useGuestRoster>;selected:Names;change:(next:Names)=>void;text:string;setText:(v:string)=>void;limit:number;blockedNames?:string[];saveContext?:'fixture'|'roster'}){
   const [query,setQuery]=useState(''),[notice,say]=useState('');
   const search=useRef<HTMLInputElement>(null);
   const count=Object.keys(selected).length,remaining=Math.max(0,limit-count);
@@ -51,7 +51,7 @@ export function GuestPicker({roster,selected,change,text,setText,limit,blockedNa
     <label>Guest names | one full name per line<textarea value={text} onChange={e=>{setText(e.target.value);say('')}} placeholder={'Jane De Vos\nJohn Van Wyk'} rows={4} maxLength={64*82}/></label>
     <button type="button" disabled={roster.loading||!!roster.error||!text.trim()||remaining===0} onClick={add}><Plus/>Add guests</button>
     {notice&&<p role={notice.endsWith('selected.')?'status':'alert'}>{notice}</p>}
-    <p className="guest-note">Guests stay separate from registered players and club rankings. New guests are saved to the guest register when the fixture is saved.</p>
+    <p className="guest-note">Guests stay separate from registered players and club rankings. New guests are saved to the guest register when the {saveContext==='roster'?'roster':'fixture'} is saved.</p>
     <div className="guest-search"><label><Search aria-hidden="true"/><input aria-label="Search guest register" ref={search} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search guest register"/></label>{query&&<button type="button" aria-label="Clear guest search" onClick={()=>{setQuery('');search.current?.focus()}}><X/></button>}</div>
     {roster.loading?<DialogSkeleton label="Loading guest register" rows={4}/>:roster.error?<div role="alert"><p>{roster.error}</p><button type="button" onClick={roster.retry}>Retry</button></div>:<div className="guest-list">
       {list.length?list.map(([id,name])=><div className="guest-list-row" key={id}><button type="button" aria-pressed={!!selected[id]} disabled={!selected[id]&&(remaining===0||blocked.has(guestNameKey(name))||Object.values(selected).some(v=>guestNameKey(v)===guestNameKey(name)))} onClick={()=>toggle(id,name)}>{selected[id]?<Check/>:<Plus/>}<span>{name}</span></button>{known.has(id)&&<a href={'/admin/players?action=register&guest='+encodeURIComponent(id)} target="_blank" rel="noopener noreferrer" aria-label={'Register '+name+' as a club player'} title={'Register '+name+' as a club player'}>Register</a>}</div>):<p>{query?'No matching guests.':'No guests saved yet. Add names above.'}</p>}

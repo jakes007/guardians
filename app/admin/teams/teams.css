@@ -1,0 +1,64 @@
+.guardian-admin.command .team-register{display:grid;gap:18px;min-width:0}
+.team-register-heading{flex-wrap:wrap}
+.team-register-heading h1{font:400 clamp(34px,4vw,64px)/1 var(--font-title);text-transform:uppercase}
+.team-register-heading .orange{min-height:48px;white-space:nowrap;font-weight:750}
+.team-library{display:grid;gap:12px;padding:clamp(14px,2vw,24px);min-width:0}
+.team-search{position:relative;display:flex;align-items:center;min-width:0;width:100%}
+.team-search>svg{position:absolute;left:12px;width:20px;height:20px;color:var(--soft);pointer-events:none}
+.guardian-admin.command .team-search input{width:100%;min-width:0;background:#090a10;padding:12px 46px;display:block}
+.guardian-admin.command .team-search button{position:absolute;right:4px;min-height:36px;width:36px;height:36px;padding:5px;border:0;background:transparent}
+.team-list{display:grid;gap:0}
+.team-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;border-top:1px solid var(--edge);padding:16px 0}
+.team-row>div{min-width:0}
+.team-row h2{font:700 clamp(17px,2vw,22px)/1.3 var(--font-body);text-transform:none;overflow-wrap:anywhere;margin-bottom:4px}
+.team-row small,.team-count span,.team-lineup-row small{color:#a9b7d3;font-size:13px}
+.team-row p{margin:7px 0 0;color:#c1c9dc;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.team-row button{white-space:nowrap}
+.team-empty{display:grid;place-items:center;gap:16px;text-align:center;padding:44px 12px;color:#c0cce7}
+.team-empty>svg{width:38px;height:38px;color:#719aff}
+.team-empty h2{font-size:26px}
+.team-paging{display:flex;align-items:center;justify-content:center;gap:12px;padding-top:10px;border-top:1px solid var(--edge)}
+.team-paging button{width:44px;padding:0}
+.team-register-message{color:#a9e4c4}
+.guardian-admin.command dialog.team-editor{width:min(680px,calc(100vw - 24px));height:min(780px,88dvh);max-height:88dvh;overflow:hidden;padding:0;border:1px solid #aebfff45;border-radius:20px;background:#101323;color:var(--white);margin:auto}
+.guardian-admin.command dialog.team-editor::backdrop{background:#03050fb5;backdrop-filter:blur(5px)}
+.guardian-admin.command .team-editor>div.team-editor-shell{height:100%;min-height:0;display:flex;flex-direction:column;padding:14px;gap:10px;box-sizing:border-box}
+.team-editor-heading{flex:none;border-bottom:1px solid var(--edge);padding:0 4px 10px}
+.team-editor-heading button{min-height:42px;width:42px;padding:0}
+.team-editor-heading h2{font:400 28px var(--font-title)}
+.team-editor-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:#405887 #0c0f1b;scrollbar-gutter:stable;padding:4px 8px 6px 4px;display:grid;align-content:start;gap:12px}
+.team-name{display:grid;gap:6px;color:#c9cedb;font-weight:550}
+.team-name input{width:100%;min-width:0;background:#090a10;font-size:16px}
+.team-kind,.team-member-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.team-member-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.guardian-admin.command .team-kind button,.guardian-admin.command .team-member-tabs button{min-width:0;padding:8px 4px;font-size:14px;overflow-wrap:anywhere;line-height:1.2}
+.guardian-admin.command .team-kind button[aria-pressed=true],.guardian-admin.command .team-member-tabs button[aria-pressed=true],.guardian-admin.command .team-registered button[aria-pressed=true]{background:#203c83;border-color:#5985ff;color:white}
+.team-count{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.team-count strong{color:var(--orange)}
+.team-lineup,.team-registered{display:grid;gap:7px;min-width:0}
+.team-lineup-row{display:grid;grid-template-columns:24px minmax(0,1fr) repeat(3,42px);align-items:center;gap:5px;border:1px solid var(--edge);border-radius:12px;padding:8px 6px}
+.team-lineup-row>div{min-width:0;display:grid;gap:3px}
+.team-lineup-row strong{overflow-wrap:anywhere}
+.lineup-position{color:#9bb5fc;text-align:center}
+.guardian-admin.command .team-lineup-row button{min-height:42px;padding:0;width:42px}
+.guardian-admin.command .team-registered>button{justify-content:flex-start;text-align:left;min-width:0;overflow-wrap:anywhere}
+.team-guests{margin:0;padding:0;border:0;min-width:0}
+.team-editor-footer{flex:none;padding:8px 4px 0;border-top:1px solid var(--edge);display:grid;gap:7px}
+.team-editor-footer>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.team-editor-footer button{min-height:44px;line-height:1.2;padding:7px 4px;white-space:normal}
+.team-editor-footer p{font-size:13px;color:#ffd0aa}
+@media(max-width:420px){
+ .team-register-heading h1{font-size:34px}
+ .team-register-heading .orange{flex:1}
+ .team-row{gap:8px}.team-row button{padding:8px}
+ .guardian-admin.command dialog.team-editor>div.team-editor-shell{padding:10px}
+ .team-lineup-row{grid-template-columns:18px minmax(0,1fr) repeat(3,34px);gap:3px}
+ .guardian-admin.command .team-lineup-row button{min-height:44px;width:34px}
+ .team-lineup-row button svg{width:17px}
+}
+/* Keep equal-width tab labels and modal actions optically centered. */
+.guardian-admin.command dialog.team-editor :is(.team-kind button,.team-member-tabs button,.team-editor-footer button,.team-lineup-row button,.team-editor-heading button){justify-content:center;text-align:center}
+.guardian-admin.command dialog.team-editor button:disabled{opacity:.42;cursor:default}
+.guardian-admin.command dialog.team-editor .team-kind button[aria-pressed=true]:disabled{opacity:.8}
+.team-library-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
+.guardian-admin.command .team-library-toolbar>button{height:44px;min-height:44px;width:44px;justify-content:center;padding:0}
