@@ -6,6 +6,7 @@
 
 - [Interactive scorer reference](mockups/scorer-interactive.html) runs as a standalone prototype with sample data.
 - Keep both remaining scores and the current turn visible. Mirror the player cards around the leg count. Place the turn indicator on the inner edge, aligned with the average, with the arrow mirrored between players. Use white for the active player's average and Sunset Orange for the other player's average.
+- On checkout, light the current leg winner in Electric Blue with an orange inner-edge Leg winner indicator. A non-drawn match winner gets a warm orange-lit card, a Winner indicator and a subdued opponent card. Keep both scores visible; the scorer result confirmation must open below the cards without blurring them. Clear the winner state on undo or when the next leg starts.
 - On touch layouts, keep the on-screen keypad below the scores. On desktop, use physical keyboard entry and give the visit history the full width.
 - Show what each player scored and had left on each visit. Highlight 100+ scores and distinguish 180s. Support corrections, undo, busts, checkout suggestions, and the dart-count prompt for a finish.
 

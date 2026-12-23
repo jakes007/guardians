@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fromVisits,replayVisits,applyCommand,newGame,routes,tally,matchWinner} from '../lib/scoring.ts';
+import {fromVisits,replayVisits,applyCommand,newGame,routes,tally,matchWinner,scoreboardWinner} from '../lib/scoring.ts';
 import {makeRound,matches} from '../lib/fixtures.ts';
 
 const round={...makeRound(['a','b']),game:101};
@@ -65,4 +65,22 @@ test('only a completed non-drawn match shows a winner, including corrections',()
   assert.equal(matchWinner(won.legs,won.finished),0);
   const undone=tally(applyCommand(game,{type:'undo'},r,match),r,match);
   assert.equal(matchWinner(undone.legs,undone.finished),-1);
+});
+
+test('scoreboard winner distinguishes checkout, match completion, undo, next leg and draw',()=>{
+  const r={...round,legs:2,best:false,draw:false};
+  const first=visit(newGame(),101,2,r);
+  const outcome=g=>{const s=tally(g,r,match);return scoreboardWinner(s.legs,s.left,g.checkout,s.finished)};
+  assert.deepEqual(outcome(first),{player:0,kind:'leg'});
+  assert.equal(outcome(applyCommand(first,{type:'undo'},r,match)),null);
+  const next=applyCommand(first,{type:'next'},r,match);
+  assert.equal(outcome(next),null);
+  const win=visit(visit(next,0,0,r),101,2,r);
+  assert.deepEqual(outcome(win),{player:0,kind:'match'});
+  assert.deepEqual(outcome(applyCommand(win,{type:'swap'},r,match)),{player:1,kind:'match'});
+  assert.deepEqual(scoreboardWinner([1,0],[0,80],2,false),{player:0,kind:'leg'});
+  assert.deepEqual(scoreboardWinner([1,1],[91,0],2,true),{player:1,kind:'leg'});
+  assert.equal(scoreboardWinner([1,1],[101,101],0,true),null);
+  assert.deepEqual(scoreboardWinner([2,0],[0,80],0,true),{player:0,kind:'match'});
+  assert.equal(scoreboardWinner([1,0],[101,101],0,false),null);
 });

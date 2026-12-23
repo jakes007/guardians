@@ -1,8 +1,8 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Pencil,Undo2} from 'lucide-react';
+import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Pencil,Trophy,Undo2} from 'lucide-react';
 import type {Round,Names,Match} from '@/lib/fixtures';
-import {applyCommand,routes,tally,matchWinner,type Game,type Command} from '@/lib/scoring';
+import {applyCommand,routes,tally,scoreboardWinner,type Game,type Command} from '@/lib/scoring';
 import {DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
 import './scorer.css';
@@ -22,7 +22,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const players=[names[match.a],names[match.b]];
   const score=tally(game,round,match);
   const {left,legs,winner,rows,finished,rule}=score;
-  const matchWon=matchWinner(legs,finished);
+  const outcome=scoreboardWinner(legs,left,game.checkout,finished);
   const index=editing??rows.length;
   const player=(game.starter+index)%2;
   const remaining=rows[index]?rows[index].remaining+rows[index].value:left[player];
@@ -120,14 +120,14 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         <button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button>
       </div>
     </header>
-    <section className="players">
-      {players.map((name,p)=><div key={p} className={'player'+(matchWon===p?' won':!result&&p===(game.starter+rows.length)%2?' active':'')}>
+    <section className="players" data-outcome={outcome?.kind}>
+      {players.map((name,p)=><div key={p} className={'player'+(outcome?.player===p?(outcome.kind==='match'?' won':' leg-won'):!result&&p===(game.starter+rows.length)%2?' active':'')}>
         <div className="name">{name}</div>
         <button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length}
           aria-label={rows.length?players[p]+' remaining '+left[p]:'Start with '+players[p]}
           onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button>
         <div className="avg">{score.averages[p].toFixed(2)} <small>avg</small></div>
-        <div className="turn">{matchWon===p?'Winner':'To throw'}<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></div>
+        <div className="turn">{outcome?.player===p?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
       <div className="legs"><small>Legs</small><b>{legs[0]}<i/>{legs[1]}</b></div>
     </section>
@@ -152,7 +152,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <button disabled={busy} onClick={()=>submit(0)}><Ban/>Bust</button><i/>
       <button disabled={busy||!rows.length} onClick={()=>correct(rows.length-1)}><Pencil/>Edit visit</button>
     </div>
-    <dialog ref={dialog} className={panel==='stats'&&!result?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy)show('')}}>
+    <dialog ref={dialog} className={result?'result-dialog':panel==='stats'?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy)show('')}}>
       <h2 id="score-title">{title}</h2>
       {(panel||result)&&recovery}
       {message&&<p role="alert">{message}</p>}

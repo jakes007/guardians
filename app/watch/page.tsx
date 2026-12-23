@@ -3,9 +3,9 @@
 import {LegStats} from './leg-stats';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,ChartNoAxesColumn} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,ChartNoAxesColumn,Trophy} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
-import {matchWinner} from '@/lib/scoring';
+import {scoreboardWinner} from '@/lib/scoring';
 import '../board/board.css';
 import {DartCount} from '../board/dart-count';
 import '../board/scorer.css';
@@ -103,16 +103,16 @@ export default function Watch(){
       <div className="watch-grid">{[1,2,3].map(board=>{
         const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],playerNames:[],legs:[],left:[]};
         const last=!b.detail&&b.lastGame;
-        const winner=matchWinner(b.legs,!!b.detail?.finished);
+        const outcome=scoreboardWinner(b.legs,b.left,b.detail?.checkout??0,!!b.detail?.finished);
         return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
-            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?.finished?'Awaiting result':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
+            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
           </span>
           {b.detail?<><span className="watch-line"><span/> <small>Legs</small><small>Left</small></span>
-            {b.players.map((name,i)=><span key={i} className={'watch-line'+(winner===i?' won':b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
-              <span>{name}{winner===i&&<small className="winner-label">Winner</small>}</span><b>{b.legs[i]}</b><strong key={b.left[i]}>{b.left[i]}</strong>
-            </span>)}</>:last?last.players.map((name,i)=><span key={i} className="final-row"><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
+            {b.players.map((name,i)=><span key={i} className={'watch-line'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
+              <span>{name}{outcome?.player===i&&<small className="winner-label">{outcome.kind==='match'?'Winner':'Leg winner'}</small>}</span><b>{b.legs[i]}</b><strong key={b.left[i]}>{b.left[i]}</strong>
+            </span>)}</>:last?last.players.map((name,i)=><span key={i} className={'final-row'+(last.legs[i]>last.legs[1-i]?' won':'')}><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
         </button>
       })}</div>
       {event&&<><h2 className="queue-title">Up next{event.remaining>event.upcoming.length&&<small>{event.remaining} matches remaining</small>}</h2>
@@ -181,7 +181,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
   if(display)return <ScoreDisplay board={b} status={status} close={()=>setDisplay(false)}/>;
-  const winner=matchWinner(b.legs,status.startsWith('Final')||!!d.finished);
+  const outcome=scoreboardWinner(b.legs,b.left,d.checkout,status.startsWith('Final')||!!d.finished);
   return <div className="broadcast" ref={screen}
     onTouchStart={event=>{
       const t=event.touches[0];
@@ -210,12 +210,12 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       }}><ChartNoAxesColumn/><span>Stats</span></button>
       <button className="scores-only" aria-label="Scores only" onClick={expand}><Maximize/><span>Scores only</span></button></div>
     </header>
-    <section className="players">
-      {b.players.map((name,i)=><div key={i} className={'player'+(winner===i?' won':d.turn===i&&status==='Live'?' active':'')}>
+    <section className="players" data-outcome={outcome?.kind}>
+      {b.players.map((name,i)=><div key={i} className={'player'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):d.turn===i&&status==='Live'?' active':'')}>
         <div className="name">{name}</div>
         <div key={b.left[i]} className={'score'+(b.left[i]>=1000?' long':'')}>{b.left[i]}</div>
         <div className="avg">{d.averages[i].toFixed(2)} <small>avg</small></div>
-        <div className="turn">{winner===i?'Winner':'To throw'}<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></div>
+        <div className="turn">{outcome?.player===i?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
       <div className="legs"><small>Legs</small><b>{b.legs[0]}<i/>{b.legs[1]}</b></div>
     </section>
@@ -289,11 +289,11 @@ function ScoreDisplay({board,status,close}:{board:Board;status:string;close:()=>
     close();
   }
   const wide=board.left.some(n=>n>=1000);
-  const winner=matchWinner(board.legs,status.startsWith('Final')||!!board.detail?.finished);
-  return <main className="score-display" onClick={()=>setControls(true)}>
+  const outcome=scoreboardWinner(board.legs,board.left,board.detail?.checkout??0,status.startsWith('Final')||!!board.detail?.finished);
+  return <main className="score-display" data-outcome={outcome?.kind} onClick={()=>setControls(true)}>
     {board.players.map((name,i)=><section key={i}
-      className={winner===i?'won':status==='Live'&&board.detail?.turn===i?'throwing':''}>
-      <h1>{winner===i&&<small>Winner | </small>}{name}</h1>
+      className={outcome?.player===i?(outcome.kind==='match'?'won':'leg-won'):status==='Live'&&board.detail?.turn===i?'throwing':''}>
+      <h1>{outcome?.player===i&&<small>{outcome.kind==='match'?'Winner':'Leg winner'} | </small>}{name}</h1>
       <div aria-live="polite" aria-label={name+' remaining'} className={wide?'four-digits':''}>{board.left[i]}</div>
     </section>)}
     {status!=='Live'&&<strong role="status">{status}</strong>}

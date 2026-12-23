@@ -88,6 +88,18 @@ export function matchWinner(legs:number[],finished:boolean){
   return finished&&legs[0]!==legs[1]?(legs[0]>legs[1]?0:1):-1;
 }
 
+// A verified checkout wins the current leg only; a completed, non-drawn match takes priority.
+// A leg lead, undo, next leg or a tied final score must never announce a match winner.
+export function scoreboardWinner(legs:number[],left:number[],checkout:number,finished:boolean){
+  const match=matchWinner(legs,finished);
+  if(match>=0)return {player:match,kind:'match' as const};
+  if(checkout>0){
+    const leg=left.findIndex((value,index)=>value===0&&left[1-index]>0);
+    if(leg>=0)return {player:leg,kind:'leg' as const};
+  }
+  return null;
+}
+
 export function liveFixtureScore(game:Game,r:Round,m:Match){
   const score=tally(game,r,m);
   return {a:score.legs[0],b:score.legs[1],avgA:score.averages[0],avgB:score.averages[1]};
