@@ -8,7 +8,7 @@
 - Keep both remaining scores and the current turn visible. Mirror the player cards around the leg count. Place the turn indicator on the inner edge, aligned with the average, with the arrow mirrored between players. Use white for the active player's average and Sunset Orange for the other player's average.
 - On checkout, light the current leg winner in Electric Blue with a white inner-edge Leg winner indicator. A non-drawn match winner gets a warm orange-lit card, a Winner indicator and a subdued opponent card. Center the scorer result confirmation in the viewport with the standard blurred modal backdrop. On the Watch Live board overview, highlight leg and match winners with an Electric Blue outline and tinted blue fill, with generous horizontal padding and compact vertical padding. On the scorer and detailed Watch Live scoreboard, use white winner text and trophy at the inner edge, without a surrounding pill, matching the To throw text. Add a subtle dark text shadow on the lit player cards to keep the white names, scores, averages and indicators readable on blue. Use the same unboxed white winner label and shadow on the Scores Only display. Give the active or winning remaining-score card a subtle 200ms scale lift (2%, 1.2% on Scores Only) without moving neighboring layout or covering the centered leg count. Respect reduced motion with the static color and label only. Clear the winner state on undo or when the next leg starts.
 - On touch layouts, keep the on-screen keypad below the scores. On desktop, use physical keyboard entry and give the visit history the full width.
-- Show what each player scored and had left on each visit. Highlight 100+ scores and distinguish 180s. Support corrections, undo, busts, checkout suggestions, and the dart-count prompt for a finish.
+- Show what each player scored and had left on each visit. Highlight 100+ scores and distinguish 180s with Sunset Orange at the same size as other visit scores, without a ring. Support corrections, undo, busts, checkout suggestions, and the dart-count prompt for a finish.
 
 ## Product identity
 
@@ -81,6 +81,10 @@ Use a guided sequence for league, event, format, players, groups, and activation
 ### Shared board tablets
 
 Design for the three club boards and their companion tablets. Make player names, remaining scores, active player, leg state, and the most likely next action readable at a glance. Use large touch targets, visible claimed/available fixture states, and clear feedback when another tablet changes the event.
+
+### Watch Live board overview
+
+- At desktop pointer widths, maintain the numbered board order, give boards with a match more width, and compact finished or idle boards to their natural content height. Keep last-match scores and idle/ready status visible; preserve the established phone and tablet layout. A stale board heartbeat is labelled Board idle on Watch Live, while a failure to retrieve the feed is Reconnecting.
 
 ### Fixtures, groups, and rankings
 

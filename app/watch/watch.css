@@ -216,6 +216,22 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 @media(max-width:950px),(max-height:480px){.following .join-watch span{display:none}.following .join-watch{padding:0}}
 @media(max-width:390px){.following header .air-actions>*{min-width:38px;min-height:40px}.following header{column-gap:2px}}
 
+/* Desktop: keep numbered boards in place, give active fixtures more room,
+   and keep final/empty boards at their natural content height. */
+@media(min-width:1021px) and (hover:hover) and (pointer:fine){
+ .watch-grid:has(>button){display:flex;align-items:flex-start}
+ .watch-grid>button{flex:1 1 0;min-width:0}
+ .watch-grid>button:enabled{flex-grow:1.55}
+ .watch-grid>button:disabled{padding-bottom:12px;gap:4px;color:var(--white)}
+ .watch-grid>button:disabled .watch-title{height:76px;margin-bottom:3px}
+ .watch-grid>button:disabled .watch-title>span{font-size:26px;padding-bottom:18px}
+ .watch-grid>button:disabled .watch-title img{left:auto;right:8px;width:min(48%,126px);top:-1px}
+ .watch-grid>button:disabled .watch-title small{top:48px;font-size:12px}
+ .watch-grid>button:disabled .waiting{margin:0;padding:8px 0;font-size:14px}
+ .watch-grid>button:disabled .final-row{gap:8px;grid-template-columns:minmax(0,1fr) auto 30px}
+ .watch-grid>button:disabled .final-row b{font-size:21px}
+}
+
 .watch-grid button:enabled .watch-title small[data-live=true],
 .following .match-signal[data-live=true]{color:var(--broadcast-red)}
 

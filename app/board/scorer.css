@@ -48,13 +48,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .row.head span{font-weight:550;font-size:16px}
 .row .ton{color:#8baeff}
 .row.visit .high-ton{color:#db9bff}
-.row.visit .max{color:#FF7A1A;container-type:size;align-self:stretch;display:grid;place-items:center}
-.maximum-ring{
-  display:grid;place-items:center;box-sizing:border-box;
-  width:min(94cqh,94cqw,2.55em);aspect-ratio:1;
-  border:1.5px solid currentColor;border-radius:50%;
-  font-size:min(1em,37cqh,37cqw);line-height:1;font-weight:750;
-}
+.row.visit .max{color:var(--orange)}
 .row.visit span.darts-green{color:#63e6a4}
 .row.visit span.darts-orange{color:#FF7A1A}
 .row.visit span.darts-red{color:#ff637a}

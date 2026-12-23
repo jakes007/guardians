@@ -72,7 +72,7 @@ export default function Watch(){
     const final=boards.find(b=>b.lastGame?.id===id)?.lastGame;
     const ended=!boards.some(b=>b.detail?.id===id);
     const status=final?'Final | '+final.legs.join(' : '):ended?'Match no longer live':
-      offline?'Reconnecting…':selected.detail.paused?'Game paused':!selected.online?'Board offline':selected.detail.finished?'Awaiting result':
+      offline?'Reconnecting…':selected.detail.paused?'Game paused':!selected.online?'Board idle':selected.detail.finished?'Awaiting result':
       selected.detail.checkout?'Leg complete':'Live';
     const current=selected;
     const live=boards.filter(b=>b.detail?.roundId===current.detail!.roundId&&b.detail?.id!==id&&b.online)
@@ -107,7 +107,7 @@ export default function Watch(){
         return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
-            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Offline':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
+            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Board idle':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
           </span>
           {b.detail?<><span className="watch-line"><span/> <small>Legs</small><small>Left</small></span>
             {b.players.map((name,i)=><span key={i} className={'watch-line'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
@@ -177,7 +177,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       const waiting=status==='Live'&&d.turn===p?<span role="status" aria-label={'Waiting for '+b.players[p]}><i className="throw-wait"/></span>:<span/>;
       return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
     }
-    const scored=<span className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.value===180?<b className="maximum-ring">180</b>:row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
+    const scored=<span className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
   if(display)return <ScoreDisplay board={b} status={status} close={()=>setDisplay(false)}/>;
