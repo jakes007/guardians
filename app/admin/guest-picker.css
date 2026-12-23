@@ -4,8 +4,8 @@
 .guest-picker .guest-search{position:relative;min-width:0}
 .guest-picker .guest-search label{position:relative;display:block}
 .guest-picker .guest-search label svg{position:absolute;left:12px;top:50%;translate:0 -50%;width:18px;height:18px;pointer-events:none;color:var(--soft)}
-.guest-picker .guest-search input{padding-inline:40px 44px}
-.guest-picker .guest-search>button{position:absolute;right:4px;top:50%;translate:0 -50%;min-width:40px;min-height:40px;padding:0;justify-content:center;background:transparent;border:0}
+.guest-picker .guest-search input{display:block;width:100%;min-width:0;padding-inline:40px 44px}
+.guest-picker .guest-search>button{position:absolute;right:4px;top:50%;translate:0 -50%;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;display:grid;place-items:center;background:transparent;border:0}
 .guest-list{display:grid;gap:6px;min-width:0}
 .guest-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
 .guest-list-row>button{min-width:0;text-align:left;justify-content:flex-start;overflow-wrap:anywhere}
