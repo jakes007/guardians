@@ -2,23 +2,28 @@
 
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,digest,sameOrigin} from '@/lib/admin-security';
+import {initialFixturePlan,validGuestNames} from '@/lib/event-guests';
+import {validPlan,type Names} from '@/lib/fixtures';
+import {readGuestRegistry,syncGuestRegistry} from '@/lib/guest-registry';
 
-export async function createFixtures(name:string,start:string,format:string,ids:string[],boards:number[]){
+export async function createFixtures(name:string,start:string,format:string,ids:string[],boards:number[],guests:Names={}){
   const admin=await requireAdmin();
   const date=new Date(start+'Z');
   if(!await sameOrigin() || !name.trim() || name.length>80 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(start) ||
     !Number.isFinite(+date) || date.toISOString().slice(0,16)!==start ||
-    !['Round robin','Knockout','Both'].includes(format) || ids.length<2 || ids.length>64 ||
+    !['Round robin','Knockout','Both'].includes(format) || !Array.isArray(ids)||!validGuestNames(guests)||ids.length+Object.keys(guests).length<2||ids.length+Object.keys(guests).length>64 ||
     ids.some(id=>!/^[-a-f0-9]{36}$/.test(id)) || new Set(ids).size!==ids.length ||
-    !boards.length || new Set(boards).size!==boards.length || boards.some(b=>![1,2,3].includes(b)) ||
+    !Array.isArray(boards)||!boards.length || new Set(boards).size!==boards.length || boards.some(b=>![1,2,3].includes(b)) ||
     !await allowAttempt('fixtures:'+admin.uid,40)) return false;
+  const plan=initialFixturePlan(name.trim(),format,ids,guests,boards);
+  if(!validPlan(plan,ids))return false;
   const {db}=services();
   const ref=db.collection('events').doc(digest(JSON.stringify([name.trim(),start])));
   return db.runTransaction(async tx=>{
     if((await tx.get(ref)).exists) return false;
-    const roster=await tx.getAll(...ids.map(id=>db.doc('players/'+id)));
-    if(roster.some(p=>!p.exists)) return false;
-    tx.create(ref,{name:name.trim(),start,format,status:'Draft',createdBy:admin.uid,ids,boards});
+    if(ids.length&&(await tx.getAll(...ids.map(id=>db.doc('players/'+id)))).some(p=>!p.exists))return false;
+    if(!await syncGuestRegistry(tx,db,guests))return false;
+    tx.create(ref,{name:name.trim(),start,format,status:'Draft',createdBy:admin.uid,ids,boards,plan,guestRegistrySynced:true});
     return ref.id;
   });
 }
@@ -27,4 +32,9 @@ export async function fixtureRoster(){
   await requireAdmin();
   const people=await services().db.collection('players').orderBy('surname').select('firstName','surname').limit(500).get();
   return {players:people.docs.map(p=>({id:p.id,firstName:String(p.get('firstName')),surname:String(p.get('surname'))}))};
+}
+
+export async function guestRoster(){
+  await requireAdmin();
+  return readGuestRegistry(services().db);
 }

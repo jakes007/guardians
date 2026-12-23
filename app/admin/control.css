@@ -189,3 +189,19 @@
   & .days button[aria-current=date]{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange);font-weight:750}
   & .days button[aria-current=date][aria-pressed=false]{background:#ff7a1a20;color:#ff984e}
 }
+
+/* Reserved roster modal with equal-width tabs and an inset native scrollbar. */
+.guardian-admin.command .control-grid dialog.fixture-picker-modal{overflow:hidden}
+.guardian-admin.command .control-grid dialog.fixture-picker-modal>div{height:100%;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:16px 20px}
+.fixture-picker-modal .fixture-picker-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.guardian-admin.command .fixture-picker-tabs>button{width:100%;min-width:0;justify-content:center;text-align:center;font-size:14px;padding:8px 4px;line-height:1.2}
+.fixture-picker-modal .fixture-picker-count{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0;font-size:13px}
+.fixture-picker-modal .fixture-picker-count strong{color:var(--orange)}
+.fixture-picker-scrollbox{min-height:0;flex:1;display:flex;flex-direction:column;box-sizing:border-box}
+.fixture-picker-modal .fixture-picker-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:#405887 #0c0f1b;scrollbar-gutter:stable;padding:2px 7px 2px 0}
+.fixture-picker-modal .fixture-pick-panel{display:grid;gap:9px;align-content:start}
+.fixture-picker-modal .fixture-pick-panel[hidden]{display:none}
+.fixture-picker-modal .fixture-pick-panel>button{width:100%;text-align:left;overflow-wrap:anywhere}
+.fixture-picker-modal .fixture-picker-hint{font-size:12px;line-height:1.25;margin:0}
+.fixture-picker-modal>div>.orange{flex:none}
+@media(max-width:420px){.guardian-admin.command .control-grid dialog.fixture-picker-modal>div{padding:12px;gap:8px}.fixture-picker-modal .fixture-picker-count{font-size:12px}}

@@ -1,5 +1,7 @@
 'use server';
 import {deleteFixtureData} from '@/lib/delete-fixture';
+import {validGuestNames} from '@/lib/event-guests';
+import {syncGuestRegistry} from '@/lib/guest-registry';
 import {isDeepStrictEqual} from 'node:util';
 import {randomBytes,scryptSync} from 'node:crypto';
 import {newGame,tally,applyCommand,fromVisits,replayVisits,type Leg,type Game} from '@/lib/scoring';
@@ -66,7 +68,7 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
   const admin=await requireAdmin();
   if(!await sameOrigin()||!await allowAttempt('plan:'+admin.uid,100)||typeof password!=='string'||password.length>128||
     (password.length>0&&password.length<6)||!Number.isInteger(start)||start< -1||start>=plan.rounds.length||
-    !Array.isArray(ids)||ids.some(v=>!/^[-a-f0-9]{36}$/.test(v))||JSON.stringify(plan).length>150000||!validPlan(plan,ids))return 'Check the rounds, player counts, settings and password (6 to 128 characters).';
+    !Array.isArray(ids)||ids.some(v=>!/^[-a-f0-9]{36}$/.test(v))||JSON.stringify(plan).length>150000||!validGuestNames(plan.guests)||!validPlan(plan,ids))return 'Check the rounds, player counts, settings and password (6 to 128 characters).';
   const ref=event(id),db=services().db,salt=randomBytes(16).toString('hex');
   const secret=password?{salt,hash:hash(password,salt),sealed:encrypt(id+':'+password)}:null;
   return db.runTransaction(async tx=>{
@@ -115,11 +117,12 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
       delete draw.vacant;
     }
     if(ids.length&&(await tx.getAll(...ids.map(v=>db.doc('players/'+v)))).some(p=>!p.exists))return 'Remove missing players before saving.';
+    if(start>=0&&!secret&&!doc.get('secret'))return 'Set an event password to open board access.';
+    if(!await syncGuestRegistry(tx,db,plan.guests,doc.get('guestRegistrySynced')?prior?.guests:{}))return 'A guest record changed. Refresh the guest register and select the guest again.';
     if(start>=0){
-      if(!secret&&!doc.get('secret'))return 'Set an event password to open board access.';
       tx.create(ref.collection('rounds').doc(String(start)),{started:Date.now(),results:{},claims:{},manual:{}});
     }
-    tx.update(ref,{...(start>=0?{published:false}:{}),name:plan.name,ids,plan,boards:plan.boards,format:plan.rounds.map(r=>r.kind).join(' | '),
+    tx.update(ref,{...(start>=0?{published:false}:{}),name:plan.name,ids,plan,guestRegistrySynced:true,boards:plan.boards,format:plan.rounds.map(r=>r.kind).join(' | '),
       status:active>=0||start>=0?'Live':history.empty?'Draft':'Round complete',active:active>=0?active:start,revision:revision+1,updatedBy:admin.uid,...(secret?{secret}:{})});
     return '';
   });

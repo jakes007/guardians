@@ -21,10 +21,12 @@ const errorMessage: Record<string, string> = {
 
 export default function PlayersDirectory({
   action,
+  guestName,
   initialPlayers,
   initialLoadError,
 }: {
   action?: string;
+  guestName?: string;
   initialPlayers: PlayerRecord[];
   initialLoadError: boolean;
 }) {
@@ -34,7 +36,8 @@ export default function PlayersDirectory({
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(action==="register");
   const [editing, setEditing] = useState<PlayerRecord | null>(null);
-  const [form, setForm] = useState<PlayerForm>(emptyForm);
+  const [fromGuest,setFromGuest]=useState(!!guestName);
+  const [form, setForm] = useState<PlayerForm>(()=>{const [firstName='',...surname]=(guestName||'').trim().split(/\s+/);return guestName?{...emptyForm,firstName,surname:surname.join(' ')}:emptyForm});
   const [confirm, setConfirm] = useState<ConfirmAction>(null);
   const [formError, setFormError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -80,14 +83,14 @@ export default function PlayersDirectory({
   };
 
   function openCreate() {
-    setEditing(null);
+    setFromGuest(false);setEditing(null);
     setForm(emptyForm);
     setFormError('');
     setFormOpen(true);
   }
 
   function openEdit(player: PlayerRecord) {
-    setEditing(player);
+    setFromGuest(false);setEditing(player);
     setForm({ firstName: player.firstName, surname: player.surname, cellphone: player.cellphone, email: player.email });
     setFormError('');
     setFormOpen(true);
@@ -203,6 +206,7 @@ export default function PlayersDirectory({
         <section className="player-modal" role="dialog" aria-modal="true" aria-labelledby="player-form-title">
           <div className="line modal-heading"><h2 id="player-form-title">{editing ? 'Edit player' : 'Register player'}</h2><button aria-label="Close" onClick={() => setFormOpen(false)}><X /></button></div>
           <form noValidate onSubmit={save}>
+            {fromGuest&&!editing&&<p className="link-change-note">Register this guest for future events. Their past guest results stay unchanged and won't be added to club rankings.</p>}
             <div className="player-form-grid">
               <label>First name<input name="firstName" autoComplete="given-name" maxLength={60} required value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} /></label>
               <label>Surname<input name="surname" autoComplete="family-name" maxLength={60} required value={form.surname} onChange={(event) => setForm({ ...form, surname: event.target.value })} /></label>

@@ -7,6 +7,8 @@ import {editorNames,editorPulse,removeFixture,showPassword,loadEditor,saveEditor
 import {openMatch} from '../../board/actions';
 import {tally} from '@/lib/scoring';
 import {Tables,Score,blank} from './table';
+import {GuestPicker,useGuestRoster} from '../guest-picker';
+import type {Names} from '@/lib/fixtures';
 type Data=NonNullable<Awaited<ReturnType<typeof loadEditor>>>;
 const numbers=(n:number,min=1)=>Array.from({length:Math.max(0,n-min+1)},(_,i)=>String(i+min));
 function numericText(text:string){return text.split(/(\d+(?:[.,]\d+)?)/g).map((part,index)=>/^\d/.test(part)?<span className="numeric-data" key={index}>{part}</span>:part)}
@@ -32,6 +34,9 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   },[visible]);
   useEffect(()=>{if(modal!=='Manage game')setMatchDetails(false)},[modal]);
   const [busy,wait]=useState(false),[notice,say]=useState(''),[guest,input]=useState(''),[match,pick]=useState<Match>();
+  const [guestSelection,setGuestSelection]=useState<Names>({}),[guestRegisterOpen,setGuestRegisterOpen]=useState(false);
+  const guestList=useGuestRoster(guestRegisterOpen&&(modal==='Players and guests'||modal==='Edit groups'));
+  useEffect(()=>{if(!['Players and guests','Edit groups'].includes(modal)){setGuestRegisterOpen(false);setGuestSelection({});input('')}},[modal]);
   const [dispatchError,setDispatchError]=useState('');
   const [options,menu]=useState<{values:string[];choose:(v:string)=>void;current:string}>();
   const [replacing,setReplacing]=useState('');
@@ -200,11 +205,11 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     update({order,groups:nonempty.length,sizes:nonempty.map(a=>a.length),count:order.length,placement:'Manual'});
   }
   function addGuest(){
-    const list=guest.split('\n').map(v=>v.trim()).filter(Boolean);
-    if(!list.length||list.some(v=>v.length>80)||all.length+list.length>64){say("Use names up to 80 characters and up to 64 players.");show("");return}
-    const guests={...p.guests},order=r.order.slice();
-    for(const name of list){const key='guest-'+crypto.randomUUID();guests[key]=name;order.push(key)}
-    if(ko)changeOrder(order);else resizeGroup(group,[...groups(r)[group],...order.slice(r.order.length)]);set(old=>({...old,guests}));input('');show('');
+    const added=Object.keys(guestSelection).filter(id=>!all.includes(id));
+    if(!added.length||all.length+added.length>64||guest.trim())return;
+    const guests={...p.guests,...Object.fromEntries(added.map(id=>[id,guestSelection[id]]))};
+    if(ko)changeOrder([...r.order,...added]);else resizeGroup(group,[...groups(r)[group],...added]);
+    set(old=>({...old,guests}));setGuestSelection({});input('');show('');
   }
   function assignSeat(player:string){
     const order=draw.slice();
@@ -411,7 +416,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
               }
               resizeGroup(group,groups(r)[group].filter(x=>x!==v));chooseGroup(0)}}><Trash2/></button>
           </div>)}
-          <details><summary>Add registered player <ChevronDown/></summary>
+          <details><summary>Add player from event or registry <ChevronDown/></summary>
           {Object.keys(names).filter(v=>!r.order.includes(v)).sort((a,b)=>names[a].localeCompare(names[b])).map(v=>
             <button key={v} disabled={!all.includes(v)&&all.length>=64} onClick={()=>{if(!all.includes(v))roster([...ids,v]);resizeGroup(group,[...groups(r)[group],v])}}><Plus/>{names[v]}</button>)}
           </details>
@@ -421,7 +426,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
           {r.order.length>r.count&&<section className="group-editor-section"><h3>Reserves</h3>{r.order.slice(r.count).map((v,j)=>groupEntry(v,r.count+j,'Reserve'))}</section>}
         {Object.keys(names).filter(v=>!r.order.includes(v)).map(v=><button key={v} disabled={!all.includes(v)&&all.length>=64} onClick={()=>{if(!all.includes(v))roster([...ids,v]);changeOrder([...r.order,v])}}><Plus/>{names[v]}</button>)}
         </>}
-        <label>Guests | one name per line<textarea value={guest} onChange={e=>input(e.target.value)}/></label><button onClick={addGuest}>Add guests</button>
+        <details onToggle={e=>setGuestRegisterOpen(e.currentTarget.open)}><summary>Add guests from guest register or bulk list <ChevronDown/></summary><GuestPicker roster={guestList} selected={guestSelection} change={setGuestSelection} text={guest} setText={input} limit={Math.max(0,64-all.length)} blockedNames={all.map(id=>names[id]).filter(Boolean)}/><button disabled={!Object.keys(guestSelection).length||!!guest.trim()} onClick={addGuest}>Add selected guests to {ko?'round':'group'} | {Object.keys(guestSelection).length}</button></details>
         <details><summary>League eligibility</summary>{ids.map(v=><Toggle key={v} label={names[v]||'Removed player'} on={!p.excluded.includes(v)} change={()=>set({...p,excluded:p.excluded.includes(v)?p.excluded.filter(k=>k!==v):[...p.excluded,v]})}/>)}</details>
         <button className="orange" onClick={()=>show('')}>Done</button></>:
       modal==='Replace player'?<>

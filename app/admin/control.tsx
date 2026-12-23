@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork} from 'lucide-react';
 import {fixtureRoster,createFixtures} from './control-actions';
 import {DialogSkeleton} from '../modal-skeleton';
+import {GuestPicker,useGuestRoster} from './guest-picker';
+import type {Names} from '@/lib/fixtures';
 
 const formats=['Round robin','Knockout','Both'];
 const pad=(n:number)=>String(n).padStart(2,'0');
@@ -23,6 +25,11 @@ export function Control(){
   const [boards,setBoards]=useState([1,2,3]);
   const [players,setPlayers]=useState<{id:string;firstName:string;surname:string}[]>([]);
   const [ids,select]=useState<string[]>([]);
+  const [guests,setGuests]=useState<Names>({}),[guestText,setGuestText]=useState('');
+  const [playerTab,setPlayerTab]=useState<'registered'|'guests'>('registered');
+  const playerScroll=useRef<HTMLDivElement>(null),rosterRead=useRef(0);
+  const guestList=useGuestRoster(mode==='Select players'&&playerTab==='guests');
+  const guestCount=Object.keys(guests).length,total=ids.length+guestCount;
   const [busy,setBusy]=useState(false),[message,say]=useState(''),[error,fail]=useState('');
   const today=clubDay(Date.now());
   const allSelected=players.length>0&&ids.length===players.length;
@@ -32,12 +39,12 @@ export function Control(){
     dialog.current?.showModal();
     fail('');
     let current=true;
-    if(mode==='Select players'){
+    if(mode==='Select players'&&Date.now()-rosterRead.current>=60000){
       setBusy(true);
       const load=async()=>{
           const res=await fixtureRoster();
           if(current){
-            setPlayers(res.players);
+            setPlayers(res.players);rosterRead.current=Date.now();
             select(prev=>prev.filter(id=>res.players.some(p=>p.id===id)));
           }
       };
@@ -46,10 +53,11 @@ export function Control(){
     return ()=>{current=false;setBusy(false)};
   },[mode]);
   async function saveFixtures(){
-    if(!name.trim()||!date||!time||ids.length<2||ids.length>64||!boards.length)return say('Enter an event name, date and time. Choose 2 to 64 players and at least one board.');
+    if(guestText.trim())return say('Add or clear the typed guest names in Select players before creating fixtures.');
+    if(!name.trim()||!date||!time||total<2||total>64||!boards.length)return say('Enter an event name, date and time. Choose 2 to 64 players and at least one board.');
     setBusy(true);say('');
     try{
-      const id=await createFixtures(name,date+'T'+time,format,ids,boards);
+      const id=await createFixtures(name,date+'T'+time,format,ids,boards,guests);
       if(!id){setBusy(false);return say('Check the details and whether this event already exists.')}
       window.location.assign('/admin/fixtures/'+id);
     }catch{setBusy(false);say('Unable to save. Check Fixtures before retrying.')}
@@ -67,7 +75,7 @@ export function Control(){
         const Icon=[Network,GitFork,Trophy][i];
         return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon/>{f}{format===f&&<Check/>}</button>
       })}</div></div>
-      <div>Players<button className="select-team" onClick={()=>{setBusy(true);open('Select players')}}>{ids.length?<><Users/><span className="numeric-data">{ids.length}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
+      <div>Players<button className="select-team" onClick={()=>{setPlayerTab('registered');setBusy(Date.now()-rosterRead.current>=60000);open('Select players')}}>{total?<><Users/><span className="numeric-data">{total}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
       <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board <span className="numeric-data">{b}</span></button>)}</div></div>
       {message&&<p role="status">{message}</p>}
       <button className="orange" disabled={busy} onClick={saveFixtures}>{busy&&!mode?'Creating fixture…':'Create fixtures'} <ArrowRight/></button>
@@ -81,9 +89,9 @@ export function Control(){
       <div className="pair"><button onClick={()=>location.assign('/admin/finance/bank?action=payment')}><Plus/>Record payment</button><button onClick={()=>location.assign('/admin/finance/bank?action=expense')}><Minus/>Add expense</button></div>
       {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link key={v} href={'/admin/finance/'+['subs','wine','bank'][i]}><Icon/>{v}<ChevronRight/></Link>})}
     </article>
-    <dialog ref={dialog} className={mode==='Select players'?'data-loading-modal roster-data-modal':undefined} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
+    <dialog ref={dialog} className={mode==='Select players'?'data-loading-modal roster-data-modal fixture-picker-modal':undefined} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
       <div className="line"><h2>{mode}</h2><button onClick={()=>open('')}>Close</button></div>
-      {error&&<p role="alert">{error}</p>}
+      {error&&mode!=='Select players'&&<p role="alert">{error}</p>}
       {mode==='Date'&&<>
         <div className="line"><button aria-label="Previous month" onClick={()=>setMonth(new Date(y,m-1,1))}><ChevronLeft/></button>{month.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}<button aria-label="Next month" onClick={()=>setMonth(new Date(y,m+1,1))}><ChevronRight/></button></div>
         <div className="days">{'MTWTFSS'.split('').map((v,i)=><b key={i}>{v}</b>)}{Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{
@@ -94,14 +102,26 @@ export function Control(){
         const digits=e.target.value.replace(/\D/g,'').slice(0,4);
         e.target.value=digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits;
       }} defaultValue={time} placeholder="19:30" maxLength={5}/></label><button className="orange">Set time</button></form>}
-      {busy&&mode==='Select players'?<DialogSkeleton label="Loading player roster" rows={9}/>:mode==='Select players'?<>
-        {!players.length&&!error&&<Link href="/admin/players?action=register">Register first player →</Link>}
-        {!!players.length&&!error&&<button className="select-roster" onClick={()=>select(allSelected?[]:players.map(p=>p.id))}>
-          {allSelected?'Clear all':'Select all'}<Users/>
-        </button>}
-        {ids.length>64&&<p role="alert">Choose up to 64 players for this fixture.</p>}
-        {players.map(p=><button key={p.id} aria-pressed={ids.includes(p.id)} onClick={()=>select(ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}>{ids.includes(p.id)&&<Check/>}{p.firstName} {p.surname}</button>)}
-        <button className="orange" disabled={ids.length>64} onClick={()=>open('')}>Done | <span className="numeric-data">{ids.length}</span></button></>:null}
+      {mode==='Select players'&&<>
+        <div className="fixture-picker-tabs" role="group" aria-label="Player type">
+          <button type="button" aria-pressed={playerTab==='registered'} onClick={()=>{setPlayerTab('registered');playerScroll.current?.scrollTo(0,0)}}>Registered players</button>
+          <button type="button" aria-pressed={playerTab==='guests'} onClick={()=>{setPlayerTab('guests');playerScroll.current?.scrollTo(0,0)}}>Guests</button>
+        </div>
+        <p className="fixture-picker-count" role="status"><span>{ids.length} registered</span><span>{guestCount} guests</span><strong>{total}/64</strong></p>
+        <div className="fixture-picker-scrollbox">
+          <div className="fixture-picker-content" ref={playerScroll} tabIndex={0} aria-label="Player list">
+            <div className="fixture-pick-panel" hidden={playerTab!=='registered'}>
+              {busy?<DialogSkeleton label="Loading player roster" rows={9}/>:<>
+                {error?<p role="alert">{error}</p>:!players.length?<Link href="/admin/players?action=register">Register first player</Link>:<button className="select-roster" disabled={!allSelected&&players.length+guestCount>64} onClick={()=>select(allSelected?[]:players.map(p=>p.id))}>{allSelected?'Clear all':'Select all'}<Users/></button>}
+                {players.map(p=><button key={p.id} aria-pressed={ids.includes(p.id)} disabled={!ids.includes(p.id)&&total>=64} onClick={()=>select(ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id])}>{ids.includes(p.id)&&<Check/>}{p.firstName} {p.surname}</button>)}
+              </>}
+            </div>
+            <div className="fixture-pick-panel" hidden={playerTab!=='guests'}><GuestPicker roster={guestList} selected={guests} change={setGuests} text={guestText} setText={setGuestText} limit={64-ids.length} blockedNames={players.filter(p=>ids.includes(p.id)).map(p=>p.firstName+' '+p.surname)}/></div>
+          </div>
+        </div>
+        {guestText.trim()&&<p className="fixture-picker-hint" role="status">Add or clear the typed guest names before selecting Done.</p>}
+        <button className="orange" disabled={!!guestText.trim()||total>64} onClick={()=>open('')}>Done | <span className="numeric-data">{total}</span></button>
+      </>}
     </div></dialog>
   </div>
 }
