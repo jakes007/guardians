@@ -157,7 +157,7 @@ export default function PlayersDirectory({
             <div className="roster-filters" aria-label="Account filters">
               {['All','Linked','Not linked'].map((v,i)=><button key={v} aria-pressed={v===filter} onClick={()=>setFilter(v)}>{v}<b>{loadError?'…':[players.length,linkedCount,players.length-linkedCount][i]}</b></button>)}
             </div>
-            <label className="roster-search"><Search/><input aria-label="Search players" placeholder="Search players" value={query} onChange={e=>setQuery(e.target.value)}/>
+            <label className="roster-search"><Search aria-hidden="true"/><input aria-label="Search players" placeholder="Search players" value={query} onChange={e=>setQuery(e.target.value)}/>
               {query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X/></button>}
             </label>
           </div>

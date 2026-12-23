@@ -91,8 +91,9 @@
  & .roster-filters b{font-size:13px;opacity:.85}
  & .roster-search{width:min(340px,100%);background:#0c1120c9;padding:0 14px;border:1px solid var(--edge);border-radius:12px;color:var(--soft);gap:10px}
  & .roster-search:focus-within{border-color:#7098ff}
- & .roster-search input{padding:0;color:white;border:0;outline:none;width:100%;min-width:0;background:none;font-size:16px;min-height:50px}
- & .roster-search button{padding:0;border:none;background:none}
+ & .roster-search>svg{display:block;flex:0 0 20px;width:20px;height:20px;align-self:center}
+ & .roster-search input{padding:0;color:white;border:0;outline:none;flex:1 1 0;width:0;min-width:0;background:none;font-size:16px;line-height:1.25;min-height:50px}
+ & .roster-search button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:none;background:none}
  & .member-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,336px),1fr));gap:16px}
  & .member-card{display:grid;grid-template-rows:auto 1fr auto;gap:19px;padding:21px;background:#101527df;backdrop-filter:blur(14px);border:1px solid #889dc345;border-radius:18px;transition:border-color .25s}
  & .member-card:hover{border-color:#6385d9}
