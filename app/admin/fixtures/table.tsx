@@ -1,7 +1,8 @@
 'use client';
 import {groups,groupMatches,standings,bracket,type Round,type Results,type Names,type Match} from '@/lib/fixtures';
 import {useState} from 'react';
-export type Sheet={results:Results;manual:Record<string,string>;claims:Record<string,{board:number;mine?:boolean}>};
+import {liveFixtureScore,type Game} from '@/lib/scoring';
+export type Sheet={results:Results;manual:Record<string,string>;claims:Record<string,{board:number;mine?:boolean;game?:Game}>;liveScores?:Results};
 export const blank:Sheet={results:{},claims:{},manual:{}};
 function playerName(name:string){
   return <span className="player-name-text">{name}</span>
@@ -15,12 +16,17 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
     const next=list.find(m=>m.a&&m.b&&!s.results[m.key]&&!s.claims[m.key]?.board);
     if(next)upcoming.add(next.key);
   }
+  function liveScore(m:Match){
+    if(s.results[m.key]||!s.claims[m.key])return undefined;
+    const claim=s.claims[m.key];
+    return s.liveScores?.[m.key]??(claim.game?liveFixtureScore(claim.game,r,m):undefined);
+  }
   function cell(m:Match,reverse=false){
     const knockout=r.kind!=='Round robin';
     const spot=m.key+(reverse?'b':'a');
-    const score=s.results[m.key],claim=s.claims[m.key],avg=reverse?score?.avgB:score?.avgA;
+    const score=s.results[m.key],claim=s.claims[m.key],live=liveScore(m),display=score??live,avg=reverse?display?.avgB:display?.avgA;
     return <button data-picked={selected===spot} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={planned||!!(knockout&&seats!==r.order)||!!(spectator&&(!claim?.board||score))||!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={(planned||incomplete||knockout&&seats!==r.order)?'Match '+m.number:(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')+(spectator&&claim?.board?' | Board '+claim.board:'')}>
-      {knockout&&score?'Final':score?<><span className="numeric-data">{reverse?score.b:score.a} : {reverse?score.a:score.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</>:claim?<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:knockout&&planned?'Pending':knockout&&incomplete?'TBD':knockout?upcoming.has(m.key)?'Next':m.a&&m.b?'Ready':'TBD':r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
+      {knockout&&score?'Final':!knockout&&display?<><span className="numeric-data">{reverse?display.b:display.a} : {reverse?display.a:display.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}{!score&&claim&&<small className="live-board-label">{claim.board?'B'+claim.board:'Paused'}</small>}</>:claim?<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:knockout&&planned?'Pending':knockout&&incomplete?'TBD':knockout?upcoming.has(m.key)?'Next':m.a&&m.b?'Ready':'TBD':r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
     </button>
   }
   if(r.kind!=='Round robin'){
@@ -29,12 +35,12 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
     for(const m of list)for(const id of [m.a,m.b])if(id&&!first.has(id))first.set(id,m.key);
     function entrant(m:Match,id:string,side:'a'|'b'){
       const slot=r.order.indexOf(id),seed=!!id&&first.get(id)===m.key;
-      const result=s.results[m.key],player=seed?seats[slot]:id;
+      const result=s.results[m.key],display=result??liveScore(m),avg=side==='a'?display?.avgA:display?.avgB,player=seed?seats[slot]:id;
       const name=player?names[player]||'Removed player':seed?'Choose player':'To be decided';
       return <div className="ko-player" data-won={!!result&&result[side]>result[side==='a'?'b':'a']}>
         {seed&&choosePlayer?<button className="ko-seat" type="button" aria-label={'Seed '+(slot+1)+' | '+name} onClick={()=>choosePlayer(slot)}>
-          <span>{name}</span><span aria-hidden>⌄</span></button>:<span>{name}</span>}
-        <b className="numeric-data">{result?.[side]??'–'}</b>
+          <span>{name}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}<span aria-hidden>⌄</span></button>:<span><span>{name}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</span>}
+        <b className="numeric-data">{display?.[side]??'–'}</b>
       </div>
     }
     return <div className="bracket ko-grid">{r.stages.map((stage,i)=><section key={i}>

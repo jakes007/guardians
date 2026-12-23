@@ -206,7 +206,7 @@ export function correctedResults(r:Round,previous:Results,results:Results){
 }
 
 // Replace internal player IDs with round-local slots before publishing the grid.
-export function publicSheet(r:Round,names:Names,results:Results,manual:Names,claims:Record<string,{board:number}>){
+export function publicSheet(r:Round,names:Names,results:Results,manual:Names,claims:Record<string,{board:number}>,live:Results={}){
   const order=r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
   const slots=new Map(order.map((id,i)=>[id,'s'+i]));
   const slot=(id:string)=>slots.get(id)||'';
@@ -214,7 +214,7 @@ export function publicSheet(r:Round,names:Names,results:Results,manual:Names,cla
   const view:Round={kind,sizes,groups,count,game,doubleIn,legs,best,draw,points,win,tie,loss,showOrder,averages,auto,third,
     order:order.map(slot),disabled:r.disabled?.map(slot),placement:'',stats:false,
     stages:r.stages.map(({name,legs,best})=>({name,legs,best})),pairings:{}};
-  const scores:Results={},advances:Names={},boards:Record<string,{board:number}>={};
+  const scores:Results={},liveScores:Results={},advances:Names={},boards:Record<string,{board:number}>={};
   for(const {a,b,key} of matches(r,results,manual)){
     if(kind==='Round robin')view.pairings![pair(slot(a),slot(b))]={key,a:slot(a)};
     if(results[key]){
@@ -222,10 +222,14 @@ export function publicSheet(r:Round,names:Names,results:Results,manual:Names,cla
       scores[key]={a:score.a,b:score.b,...(averages&&score.avgA!=null?{avgA:score.avgA}:{}),...(averages&&score.avgB!=null?{avgB:score.avgB}:{})};
     }
     if(manual[key])advances[key]=slot(manual[key]);
-    if(claims[key])boards[key]={board:claims[key].board};
+    if(claims[key]){
+      boards[key]={board:claims[key].board};
+      const score=live[key];
+      if(!results[key]&&score)liveScores[key]={a:score.a,b:score.b,...(averages&&score.avgA!=null?{avgA:score.avgA}:{}),...(averages&&score.avgB!=null?{avgB:score.avgB}:{})};
+    }
   }
   const labels:Names=Object.fromEntries(order.map(id=>[slot(id),names[id]||'Removed player']));
-  return {r:view,names:labels,results:scores,manual:advances,claims:boards};
+  return {r:view,names:labels,results:scores,manual:advances,claims:boards,liveScores};
 }
 
 export function plannedLayout(r:Round){

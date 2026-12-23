@@ -51,3 +51,35 @@ test('planned rounds show group sizes, byes and stages without assigned players'
     assert.ok(Object.values(names).every(n=>n==='To be decided'));
   }
 });
+
+test('live results expose only score and permitted averages without advancing the bracket',()=>{
+  const r={...makeRound(['a','b','c','d'],'Knockout'),averages:true};
+  const [m]=matches(r);
+  const claims={[m.key]:{board:1,token:'secret'}};
+  const live={[m.key]:{a:1,b:0,avgA:62.5,avgB:40,token:'secret'}};
+  const sheet=publicSheet(r,{}, {},{},claims,live);
+  assert.deepEqual(sheet.liveScores[m.key],{a:1,b:0,avgA:62.5,avgB:40});
+  assert.deepEqual(sheet.results,{});
+  assert.equal(matches(sheet.r,sheet.results,sheet.manual).at(-1).a,'');
+  assert.doesNotMatch(JSON.stringify(sheet),/secret/);
+  const hidden=publicSheet({...r,averages:false},{},{},{},claims,live);
+  assert.deepEqual(hidden.liveScores[m.key],{a:1,b:0});
+  const final=publicSheet(r,{},{[m.key]:{a:2,b:0}},{},claims,live);
+  assert.deepEqual(final.liveScores,{});
+  assert.deepEqual(final.results[m.key],{a:2,b:0});
+});
+
+test('live fixture legs and averages follow visits, checkout and undo',async()=>{
+  const {newGame,applyCommand,liveFixtureScore}=await import('../lib/scoring.ts');
+  const r={...makeRound(['a','b']),game:101,legs:3,best:true};
+  const [m]=matches(r);
+  let game=newGame();
+  assert.deepEqual(liveFixtureScore(game,r,m),{a:0,b:0,avgA:0,avgB:0});
+  game=applyCommand(game,{type:'visit',index:0,value:60,darts:0},r,m);
+  assert.equal(liveFixtureScore(game,r,m).avgA,60);
+  game=applyCommand(game,{type:'visit',index:1,value:20,darts:0},r,m);
+  game=applyCommand(game,{type:'visit',index:2,value:41,darts:2},r,m);
+  assert.deepEqual(liveFixtureScore(game,r,m),{a:1,b:0,avgA:60.6,avgB:20});
+  game=applyCommand(game,{type:'undo'},r,m);
+  assert.deepEqual(liveFixtureScore(game,r,m),{a:0,b:0,avgA:60,avgB:20});
+});

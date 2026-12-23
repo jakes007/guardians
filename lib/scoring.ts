@@ -83,6 +83,11 @@ export function tally(game:Game,r:Round,m:Match){
   return {rows,legs,left,winner,draw,finished,points,totalDarts,averages,darts,rule};
 }
 
+export function liveFixtureScore(game:Game,r:Round,m:Match){
+  const score=tally(game,r,m);
+  return {a:score.legs[0],b:score.legs[1],avgA:score.averages[0],avgB:score.averages[1]};
+}
+
 export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
   const next={...game,visits:game.visits.slice()};
   switch(command.type){

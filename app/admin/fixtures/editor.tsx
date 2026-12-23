@@ -120,7 +120,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         }
       }catch{/* Keep the last confirmed sheet during transient failures. */}
       finally{pending=false}
-    },5000);
+    },2500);
     return()=>{valid=false;clearInterval(t)};
   },[data.active,data.revision,id,modal,dirty,busy,automatic]);
   function update(change:Partial<Round>){

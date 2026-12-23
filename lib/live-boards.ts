@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
-import {plannedLayout,publicSheet,matches,type Names,type Plan} from './fixtures';
-import {newGame,routes,tally,type Game} from './scoring';
+import {plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
+import {newGame,routes,tally,liveFixtureScore,type Game} from './scoring';
 
 function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
   return !!station&&!!salt&&station.get('seen')>now-45000&&station.get('expires')>now&&station.get('salt')===salt;
@@ -50,8 +50,15 @@ async function projectRound(id:string,plan:Plan,row:FirebaseFirestore.DocumentSn
   const names={...plan.guests};
   const ids=r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
   await fillNames(ids.filter(id=>!names[id]),names);
+  const results:Results=row.get('results')||{},manual=row.get('manual')||{};
+  const claims:Record<string,{board:number;game?:Game}>=row.get('finished')?{}:row.get('claims')||{};
+  const live:Results={};
+  for(const m of matches(r,results,manual)){
+    const claim=claims[m.key];
+    if(claim&&!results[m.key])live[m.key]=liveFixtureScore(claim.game||newGame(),r,m);
+  }
   return {index,complete:!!row.get('finished'),roundId:roundPrefix(id,index,row.get('started')),
-    ...publicSheet(r,names,row.get('results')||{},row.get('manual')||{},row.get('finished')?{}:row.get('claims')||{})};
+    ...publicSheet(r,names,results,manual,claims,live)};
 }
 type PublicRound=Awaited<ReturnType<typeof projectRound>>;
 const archives=new Map<string,{revision:number;until:number;rows:PublicRound[]}>();

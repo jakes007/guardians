@@ -47,6 +47,7 @@ function Options({event,game,board,close}:{event:string;game:string;board:number
   useEffect(()=>{dialog.current?.showModal()},[]);
   const {data,failed}=usePublicData<Feed>('/api/watch',2500);
   const b=data?.find(e=>e.id===event)?.boards.find(v=>v.detail?.id===game);
+  const final=data?.find(e=>e.id===event)?.boards.find(v=>v.lastGame?.id===game)?.lastGame;
   const station=b?.board??board;
   return <dialog ref={dialog} className="fixture-options" aria-labelledby="station-title" onClose={close}
     onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
@@ -54,7 +55,7 @@ function Options({event,game,board,close}:{event:string;game:string;board:number
       <header><h2 id="station-title">Board {station}</h2>
         <button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
       {failed&&<p role="status">Reconnecting…</p>}
-      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?<p>This match is no longer live.</p>:<>
+      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?final?<><p role="status">Final</p><div className="leg-stats"><div><strong>{final.players[0]} {final.legs[0]}</strong><span>Legs</span><strong>{final.legs[1]} {final.players[1]}</strong></div></div></>:<p>This match is no longer live.</p>:<>
         <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
         <LegStats board={b}/>
         <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>
@@ -67,7 +68,7 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
   const {eventId}=use(params);
   const [selected,select]=useState<{game:string;board:number}>();
   const [round,setRound]=useState<number>();
-  const {data:event,failed}=usePublicData<PublicEvent|null>('/api/public-round?event='+encodeURIComponent(eventId),8000,!!selected);
+  const {data:event,failed}=usePublicData<PublicEvent|null>('/api/public-round?event='+encodeURIComponent(eventId),2500);
   const current=event?.rounds.find(v=>v.roundId===event.active)??event?.rounds.at(-1);
   const stage=event?.stages[round??-1]??event?.stages[current?.index??0];
   const data=event?.rounds.find(v=>v.index===stage?.index);

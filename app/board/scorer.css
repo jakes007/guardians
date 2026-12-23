@@ -339,3 +339,5 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 @media(min-width:480px){
   .club-scorer .board-signal{position:static;display:inline-block;vertical-align:middle;transform:none;margin-right:7px}
 }
+
+.leg-stats .stats-leg-count{display:inline-block;min-width:1.5em;text-align:center;color:var(--orange)}

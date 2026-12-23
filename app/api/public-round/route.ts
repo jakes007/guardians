@@ -10,6 +10,6 @@ export async function GET(request:Request){
     pending.set(id,task);
   }
   return Response.json(await task,{headers:{
-    'Cache-Control':'no-store','Vercel-CDN-Cache-Control':'public, s-maxage=5'
+    'Cache-Control':'no-store','Vercel-CDN-Cache-Control':'public, s-maxage=1'
   }});
 }
