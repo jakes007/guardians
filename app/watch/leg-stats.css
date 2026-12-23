@@ -15,13 +15,13 @@
  .leg-stats.shared-leg-stats .fixture-leg-score{gap:5px}
 }
 
-.stats-scope{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#41517b #090a10;padding:8px 0;overscroll-behavior-x:contain}
-.stats-scope button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border:1px solid #52638b;border-radius:9px;background:#141720;color:var(--white);font:650 14px var(--font-body);padding:8px 12px}
+.stats-scope{display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#41517b #090a10;padding:8px 0;overscroll-behavior-x:contain}
+.stats-scope button{flex:1 1 68px;min-width:64px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border:1px solid #52638b;border-radius:9px;background:#141720;color:var(--white);font:650 14px var(--font-body);padding:8px 12px}
 .stats-scope button[aria-pressed=true]{border-color:var(--blue);background:#19376b;color:#fff}
 .stats-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff6682}
 .stats-result{font-weight:750;color:var(--orange);text-align:center}
 .stats-visits{margin:14px 0;text-align:left}.stats-visits h3{font-weight:650;margin:0 0 8px;background:none;padding:0}
-.stats-visits table{width:100%;border-collapse:collapse;font-size:14px}.stats-visits :is(th,td){padding:8px 5px;border-bottom:1px solid var(--line);text-align:right}.stats-visits :is(th,td):first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.stats-visits table{width:100%;border-collapse:collapse;font-size:14px}.stats-visits :is(th,td){padding:8px 5px;border-bottom:1px solid var(--line);text-align:right}.stats-modal-content .stats-visits :is(th,td):first-child{border-left:1px solid var(--line);padding-inline-start:6px;text-align:left;direction:ltr;white-space:normal;overflow-wrap:anywhere}
 
 .stats-modal-content,.stats-visits,.stats-scope{min-width:0;max-width:100%}
 .stats-visits table{table-layout:fixed;width:100%}.stats-visits th:first-child{width:52%}.stats-visits :is(th,td){white-space:normal;overflow-wrap:anywhere}
