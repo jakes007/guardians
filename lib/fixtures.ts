@@ -100,6 +100,18 @@ export function preservePairs(before:Round,after:Round,results:Results){
   }
   return {...after,pairings};
 }
+// Display totals include in-progress legs without changing official standings.
+export function fixtureLegTotals(matches:Match[],results:Results,live:Results={}){
+  const totals:Record<string,{won:number;lost:number}>={};
+  for(const m of matches){
+    const score=results[m.key]??live[m.key];
+    if(!score||!m.a||!m.b)continue;
+    const a=totals[m.a]??={won:0,lost:0},b=totals[m.b]??={won:0,lost:0};
+    a.won+=score.a;a.lost+=score.b;b.won+=score.b;b.lost+=score.a;
+  }
+  return totals;
+}
+
 export function standings(r:Round,ids:string[],matches:Match[],results:Results){
   const rows=ids.map(id=>{
     let w=0,l=0,d=0,won=0,lost=0;

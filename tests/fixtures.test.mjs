@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matches,preservePairs,makeRound,groups,schedule,standings,bracket,validPlan,correctedResults} from '../lib/fixtures.ts';
+import {matches,preservePairs,makeRound,groups,schedule,standings,fixtureLegTotals,bracket,validPlan,correctedResults} from '../lib/fixtures.ts';
 
 test('all supported field sizes have complete schedules and valid byes',()=>{
   for(let n=2;n<=64;n++){
@@ -63,4 +63,23 @@ test('rescheduling one group preserves opponents, scores and match IDs',()=>{
   for(const {a,b,key} of prior)assert(list.some(m=>m.key===key&&m.a===a&&m.b===b));
   const disabled=matches({...after,disabled:[prior[0].a]},results);
   assert.deepEqual(disabled.filter(m=>[m.a,m.b].includes(prior[0].a)).map(m=>m.key),[prior[0].key]);
+});
+
+test('display legs include active matches, undo and final results exactly once',()=>{
+  const ids=['A','B','C','D'],r=makeRound(ids),list=matches(r);
+  const completed=list.find(m=>m.a==='A'&&m.b==='B'||m.a==='B'&&m.b==='A');
+  const playing=list.find(m=>m.a==='A'&&m.b==='C'||m.a==='C'&&m.b==='A');
+  const other=list.find(m=>m.a==='B'&&m.b==='D'||m.a==='D'&&m.b==='B');
+  const score=(m,id,a,b)=>m.a===id?{a,b}:{a:b,b:a};
+  const results={[completed.key]:score(completed,'A',3,1)};
+  const live={[playing.key]:score(playing,'A',2,1),[other.key]:score(other,'B',0,2)};
+  const official=standings(r,ids,list,results);
+  assert.deepEqual(fixtureLegTotals(list,results,live),{A:{won:5,lost:2},B:{won:1,lost:5},C:{won:1,lost:2},D:{won:2,lost:0}});
+  assert.equal(official.find(row=>row.id==='A').won,3);
+  assert.equal(official.find(row=>row.id==='C').w,0);
+  live[playing.key]=score(playing,'A',1,1);
+  assert.deepEqual(fixtureLegTotals(list,results,live).A,{won:4,lost:2});
+  const final={...results,[playing.key]:score(playing,'A',3,1)};
+  assert.deepEqual(fixtureLegTotals(list,final,live).A,{won:6,lost:2});
+  assert.deepEqual(fixtureLegTotals(list,final,{}).A,{won:6,lost:2});
 });

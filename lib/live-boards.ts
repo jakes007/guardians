@@ -23,24 +23,28 @@ let loading:Promise<Awaited<ReturnType<typeof readFeed>>>|undefined;
 export function boardFeed(){
   return loading??=readFeed().finally(()=>{loading=undefined});
 }
-const playerLabels=new Map<string,{name:string;until:number}>();
+export type PlayerNameParts={firstName:string;surname:string};
+const playerLabels=new Map<string,{name:string;parts:PlayerNameParts;until:number}>();
 function roundPrefix(id:string,index:number,started:unknown){
   return createHash('sha256').update(id+'-'+index+'-'+started).digest('hex').slice(0,20)+'-';
 }
-async function fillNames(ids:string[],names:Names){
+async function fillNames(ids:string[],names:Names,parts?:Record<string,PlayerNameParts>){
   const db=services().db;
   const missing=ids.filter(id=>{
     const cached=playerLabels.get(id);
     if(!cached||cached.until<=Date.now())return true;
     names[id]=cached.name;
+    if(parts)parts[id]=cached.parts;
     return false;
   });
   if(missing.length){
     const players=await db.getAll(...missing.map(id=>db.doc('players/'+id)),{fieldMask:['firstName','surname']});
     for(const p of players){
-      names[p.id]=p.exists?p.get('firstName')+' '+p.get('surname'):'Removed player';
+      const label:PlayerNameParts=p.exists?{firstName:String(p.get('firstName')??'').trim(),surname:String(p.get('surname')??'').trim()}:{firstName:'Removed',surname:'player'};
+      names[p.id]=[label.firstName,label.surname].filter(Boolean).join(' ');
+      if(parts)parts[p.id]=label;
       if(playerLabels.size>=256)playerLabels.clear();
-      playerLabels.set(p.id,{name:names[p.id],until:Date.now()+60000});
+      playerLabels.set(p.id,{name:names[p.id],parts:label,until:Date.now()+60000});
     }
   }
 }
@@ -117,7 +121,10 @@ async function readFeed(){
       .sort((a,b)=>a.number-b.number).slice(0,3);
     const recent=list.filter(m=>Object.values(last).includes(m.key)&&results[m.key]);
     const ids=[...new Set([...active,...recent,...queued].flatMap(m=>[m.a,m.b]).filter(id=>id&&!names[id]))];
-    await fillNames(ids,names);
+    const nameParts:Record<string,PlayerNameParts>={};
+    await fillNames(ids,names,nameParts);
+    // Guests have a free-form display name; registered players retain the stored surname.
+    const partsFor=(id:string)=>nameParts[id]??null;
     const upcoming=queued.map(m=>({label:m.label,number:m.number,players:[names[m.a],names[m.b]]}));
     const boards=plan.boards.map(board=>{
       const station=stations.docs.find(d=>d.id===String(board));
@@ -127,7 +134,7 @@ async function readFeed(){
       const score=match&&game?tally(game,r,match):null;
       const final=results[last[board]];
       const previous=list.find(m=>m.key===last[board]);
-      const lastGame=final&&previous?{players:[names[previous.a],names[previous.b]],id:prefix+last[board],legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
+      const lastGame=final&&previous?{players:[names[previous.a],names[previous.b]],playerNames:[partsFor(previous.a),partsFor(previous.b)],id:prefix+last[board],legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
       const detail=match&&game&&score?{
         paused:!!claims[match.key].paused,roundId:prefix,id:prefix+match.key,game:r.game,best:score.rule.best,limit:score.rule.legs,
         turn:score.winner<0?(game.starter+score.rows.length)%2:-1,
@@ -135,7 +142,7 @@ async function readFeed(){
         finish:score.left.map(left=>Object.values(routes(left,r.doubleIn&&left===r.game))[0]?.join('  ·  ')||''),
         finished:score.finished
       }:null;
-      return {board,online,detail,lastGame,players:match?[names[match.a],names[match.b]]:[],
+      return {board,online,detail,lastGame,players:match?[names[match.a],names[match.b]]:[],playerNames:match?[partsFor(match.a),partsFor(match.b)]:[],
         left:score?.left||[r.game,r.game],legs:score?.legs||[0,0]};
     });
     return {id:doc.id,name:plan.name,roundId:prefix,start:String(doc.get('start')),remaining:waiting.length,upcoming,boards};
@@ -145,8 +152,8 @@ async function readFeed(){
 export async function spectatorFeed(){
   return (await boardFeed()).map(event=>({
     id:event.id,name:event.name,roundId:event.roundId,start:event.start,upcoming:event.upcoming,remaining:event.remaining,
-    boards:event.boards.map(({board,online,players,left,legs,detail,lastGame})=>({
-      board,online,players,left,legs,detail,lastGame
+    boards:event.boards.map(({board,online,players,playerNames,left,legs,detail,lastGame})=>({
+      board,online,players,playerNames,left,legs,detail,lastGame
     }))
   }));
 }

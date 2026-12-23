@@ -1,22 +1,24 @@
-import type {Feed} from '@/lib/live-boards';
+import type {Feed,PlayerNameParts} from '@/lib/live-boards';
+import './leg-stats.css';
 
-function StackedName({name}:{name:string}){
+function StackedName({name,parts}:{name:string;parts?:PlayerNameParts|null}){
   const [first,...rest]=name.trim().split(/\s+/);
-  return <strong className="fixture-player-name"><span>{first}</span>{rest.length>0&&<span>{rest.join(' ')}</span>}</strong>;
+  const firstName=parts?.firstName??first,surname=parts?.surname??rest.join(' ');
+  return <strong className="fixture-player-name"><span>{firstName}</span>{surname&&<span>{surname}</span>}</strong>;
 }
 
-export function FixtureLegHeader({players,legs}:{players:string[];legs:number[]}){
+export function FixtureLegHeader({players,legs,playerNames}:{players:string[];legs:number[];playerNames?:(PlayerNameParts|null)[]}){
   return <div className="fixture-leg-header">
-    <StackedName name={players[0]}/>
-    <div className="fixture-leg-score" aria-label={players[0]+' '+legs[0]+' legs, '+players[1]+' '+legs[1]+' legs'}><b>{legs[0]}</b><span>Legs</span><b>{legs[1]}</b></div>
-    <StackedName name={players[1]}/>
+    <StackedName name={players[0]} parts={playerNames?.[0]}/>
+    <div className="fixture-leg-score" role="group" aria-label={players[0]+' '+legs[0]+' legs, '+players[1]+' '+legs[1]+' legs'}><b>{legs[0]}</b><span>Legs</span><b>{legs[1]}</b></div>
+    <StackedName name={players[1]} parts={playerNames?.[1]}/>
   </div>;
 }
 
-export function LegStats({board:b,fixture=false}:{board:Feed[number]['boards'][number];fixture?:boolean}){
+export function LegStats({board:b}:{board:Feed[number]['boards'][number]}){
   const d=b.detail!;
-  return (<div className="leg-stats">
-        {fixture?<FixtureLegHeader players={b.players} legs={b.legs}/>:<div><strong>{b.players[0]} <b className="stats-leg-count" aria-label={b.legs[0]+' legs won'}>{b.legs[0]}</b></strong><span>Legs</span><strong><b className="stats-leg-count" aria-label={b.legs[1]+' legs won'}>{b.legs[1]}</b> {b.players[1]}</strong></div>}
+  return (<div className="leg-stats shared-leg-stats">
+        <FixtureLegHeader players={b.players} legs={b.legs} playerNames={b.playerNames}/>
         {['Remaining','Darts','Match average','Highest visit','100+','140+','180s'].map((label,i)=>{
           const values=b.players.map((_,p)=>{
             const hits=d.rows.filter(row=>row.player===p);

@@ -1,0 +1,16 @@
+.leg-stats.shared-leg-stats>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,36%) minmax(0,1fr);align-items:center;text-align:center;padding:9px 0;border-bottom:1px solid var(--line);gap:4px}
+.leg-stats.shared-leg-stats>div:first-child{background:#19284d;border-radius:10px}
+.leg-stats.shared-leg-stats b{display:block;justify-self:center;text-align:center;font:750 20px var(--font-number);font-variant-numeric:lining-nums tabular-nums}
+.leg-stats.shared-leg-stats>div>span,.leg-stats.shared-leg-stats .fixture-leg-score>span{color:#c3cee6;font-size:14px;text-align:center;min-width:0}
+.leg-stats.shared-leg-stats>div:nth-child(4) b{color:var(--orange)}
+.leg-stats.shared-leg-stats .fixture-leg-score{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-width:0}
+.leg-stats.shared-leg-stats .fixture-leg-score b{color:var(--orange);min-width:1ch}
+.leg-stats.shared-leg-stats .fixture-player-name{min-width:0;padding:0 6px;font:700 clamp(14px,3vw,16px)/1.25 var(--font-body);color:var(--white);text-align:center;overflow-wrap:anywhere}
+.leg-stats.shared-leg-stats .fixture-player-name span{color:inherit;font:inherit;min-width:0;overflow-wrap:anywhere}
+.leg-stats.shared-leg-stats .fixture-player-name span+span::before{content:" "}
+@media(max-width:1024px){
+ .leg-stats.shared-leg-stats .fixture-player-name{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+ .leg-stats.shared-leg-stats .fixture-player-name:last-child{align-items:flex-end;text-align:right}
+ .leg-stats.shared-leg-stats .fixture-player-name span+span::before{content:none}
+ .leg-stats.shared-leg-stats .fixture-leg-score{gap:5px}
+}

@@ -8,7 +8,7 @@ registerHooks({resolve(name,ctx,next){
   if(ctx.parentURL?.endsWith('live-boards.ts')&&['./fixtures','./scoring'].includes(name))return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
-const {publicRound}=await import('../lib/live-boards.ts');
+const {publicRound,spectatorFeed}=await import('../lib/live-boards.ts');
 test('Public event retains completed rounds, skips drafts and reuses history until revision changes',async()=>{
   const order=['privateA','privateB'];
   const plan={name:'Test',guests:{privateA:'Alpha',privateB:'Bravo'},rounds:[makeRound(order),makeRound(order),makeRound(order,'Knockout')]};
@@ -38,4 +38,26 @@ test('Public event retains completed rounds, skips drafts and reuses history unt
   assert.equal(archives,2);
   meta.status='Draft';
   assert.equal(await publicRound('event'),null);
+});
+
+test('public watch feed retains registered first names and whole surnames, including cached names',async()=>{
+  const ids=['registry-a','registry-b'],r=makeRound(ids),plan={name:'Name test',guests:{},boards:[1],rounds:[r]};
+  const row=(id,obj)=>({id,get:k=>obj[k],exists:true});
+  const profiles={
+    'registry-a':{firstName:'Sample',surname:'De Vos',email:'private-email'},
+    'registry-b':{firstName:'Anne Marie',surname:'Van der Merwe',email:'private-email'}
+  };
+  let reads=0;
+  const round=row('0',{started:42,claims:{'0-0':{board:1,token:'secret-token'}}});
+  const station=row('1',{seen:Date.now(),expires:Date.now()+60000,salt:'secret-salt'});
+  const event={...row('name-test',{plan,active:0,start:'2026-12-23',secret:{salt:'secret-salt'}}),ref:{collection:name=>name==='rounds'?{doc:()=>({get:async()=>round})}:{select:()=>({get:async()=>({docs:[station]})})}}};
+  globalThis.testServices={db:{collection:()=>({where:()=>({select:()=>({get:async()=>({docs:[event]})})})}),doc:id=>id.split('/').at(-1),getAll:async(...args)=>{reads++;assert.deepEqual(args.pop(),{fieldMask:['firstName','surname']});return args.map(id=>row(id,profiles[id]))}}};
+  for(let i=0;i<2;i++){
+    const [feed]=await spectatorFeed();
+    const b=feed.boards[0];
+    assert.deepEqual(b.players,['Sample De Vos','Anne Marie Van der Merwe']);
+    assert.deepEqual(b.playerNames,[{firstName:'Sample',surname:'De Vos'},{firstName:'Anne Marie',surname:'Van der Merwe'}]);
+    assert.doesNotMatch(JSON.stringify(feed),/private-email|secret-token|secret-salt|registry-/);
+  }
+  assert.equal(reads,1);
 });

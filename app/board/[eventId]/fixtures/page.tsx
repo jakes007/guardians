@@ -55,9 +55,9 @@ function Options({event,game,board,close}:{event:string;game:string;board:number
       <header><h2 id="station-title">Board {station}</h2>
         <button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
       {failed&&<p role="status">Reconnecting…</p>}
-      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?final?<><p role="status">Final</p><div className="leg-stats"><FixtureLegHeader players={final.players} legs={final.legs}/></div></>:<p>This match is no longer live.</p>:<>
+      {!data?<div className="skeleton" aria-label="Loading stats"/>:!b?final?<><p role="status">Final</p><div className="leg-stats shared-leg-stats"><FixtureLegHeader players={final.players} legs={final.legs} playerNames={final.playerNames}/></div></>:<p>This match is no longer live.</p>:<>
         <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
-        <LegStats board={b} fixture/>
+        <LegStats board={b}/>
         <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>
       </>}
     </section>

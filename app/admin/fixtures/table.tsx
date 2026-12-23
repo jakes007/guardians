@@ -1,5 +1,5 @@
 'use client';
-import {groups,groupMatches,standings,bracket,type Round,type Results,type Names,type Match} from '@/lib/fixtures';
+import {groups,groupMatches,standings,fixtureLegTotals,bracket,type Round,type Results,type Names,type Match} from '@/lib/fixtures';
 import {useState} from 'react';
 import {liveFixtureScore,type Game} from '@/lib/scoring';
 export type Sheet={results:Results;manual:Record<string,string>;claims:Record<string,{board:number;mine?:boolean;game?:Game}>;liveScores?:Results};
@@ -54,6 +54,9 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
   }
   return <>{groups(r).map((ids,g)=>{
     const list=groupMatches(r,ids,g,s.results),rows=standings(r,ids,list,s.results);markNext(list);
+    const live:Results={};
+    for(const m of list){const score=liveScore(m);if(score)live[m.key]=score}
+    const legs=fixtureLegTotals(list,s.results,live);
     return <div className="matrix" key={g}><h3>Group {String.fromCharCode(65+g)}</h3><div><table style={{'--stats-count':ids.length+4+Number(r.draw)+Number(r.points)} as React.CSSProperties}><thead><tr>
       <th>#</th><th>Player</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
     </tr></thead><tbody>{ids.map((id,i)=>{
@@ -62,7 +65,7 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
       return <tr key={id}><td className="numeric-data">{i+1}</td><th>{choosePlayer?<button className="seat-name" data-conflict={duplicates?.has(player)} onClick={()=>choosePlayer(slot)}>{playerName(player?names[player]||"Removed player":"Choose player")}</button>:playerName(names[id]||"Removed player")}{r.disabled?.includes(id)&&<small>Disabled</small>}</th>{ids.map(other=>{
         const m=list.find(v=>v.a===id&&v.b===other||v.b===id&&v.a===other);
         return <td key={other} className={m?'fixture':'self'}>{m&&cell(m,m.b===id)}</td>
-      })}<td className="numeric-data standing-record">{row.w}</td>{r.draw&&<td className="numeric-data standing-record">{row.d}</td>}<td className="numeric-data standing-record">{row.l}</td><td className="numeric-data"><span className="leg-pair"><span>{row.won}</span><span aria-hidden="true">:</span><span>{row.lost}</span></span></td>{r.points&&<td className="numeric-data">{row.points}</td>}<td className="numeric-data">{row.w+row.l+row.d?row.rank:''}</td></tr>
+      })}<td className="numeric-data standing-record">{row.w}</td>{r.draw&&<td className="numeric-data standing-record">{row.d}</td>}<td className="numeric-data standing-record">{row.l}</td><td className="numeric-data"><span className="leg-pair"><span>{legs[id]?.won??0}</span><span aria-hidden="true">:</span><span>{legs[id]?.lost??0}</span></span></td>{r.points&&<td className="numeric-data">{row.points}</td>}<td className="numeric-data">{row.w+row.l+row.d?row.rank:''}</td></tr>
     })}</tbody></table></div></div>
   })}</>
 }

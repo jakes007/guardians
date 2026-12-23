@@ -100,7 +100,7 @@ export default function Watch(){
       {sorted.length>1&&<div className="air-tabs">{sorted.map(e=><button key={e.roundId} aria-pressed={e===event} onClick={()=>choose(e.roundId)}>{e.name} | {e.start.slice(0,10).split('-').reverse().join('/')}</button>)}</div>}
       <h2>{event?.name||'No games live right now'}</h2>
       <div className="watch-grid">{[1,2,3].map(board=>{
-        const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],legs:[],left:[]};
+        const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],playerNames:[],legs:[],left:[]};
         const last=!b.detail&&b.lastGame;
         return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span>Board {b.board}</span>
@@ -125,6 +125,12 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
   eventId?:string;board:Board;status:string;close:()=>void;direction:number;switchBoard:(step:number)=>void
 }){
   const stats=useRef<HTMLDialogElement>(null);
+  const outsidePress=useRef(false);
+  function outsideStats(e:{currentTarget:HTMLDialogElement;target:EventTarget;clientX:number;clientY:number}){
+    if(e.target!==e.currentTarget)return false;
+    const box=e.currentTarget.getBoundingClientRect();
+    return e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom;
+  }
   const d=b.detail!;
   const [display,setDisplay]=useState(false);
   function expand(){
@@ -192,6 +198,8 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
       <div className="air-actions">{eventId&&<Link className="join-watch" aria-label="Back to fixtures" title="Back to fixtures" href={'/board/'+eventId+'/fixtures'}><Table2 size={18}/><span>Back to fixtures</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
         const dialog=stats.current!;
+        outsidePress.current=false;
+        dialog.setAttribute('closedby','any');
         dialog.showModal();
         dialog.scrollTop=0;
       }}><ChartNoAxesColumn/><span>Stats</span></button>
@@ -221,11 +229,10 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       {status==='Live'&&d.rows.length%2===0&&<div className="row visit">{visit(d.rows.length,0)}<span/>{visit(d.rows.length,1)}</div>}
 
     </section>
-    <dialog ref={stats} tabIndex={-1} aria-label="Leg stats" onClick={e=>{
-      if(e.target!==e.currentTarget)return;
-      const box=e.currentTarget.getBoundingClientRect();
-      if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)e.currentTarget.close();
-    }}>
+    <dialog ref={stats} className="watch-stats-dialog" tabIndex={-1} aria-label="Leg stats"
+      onPointerDown={e=>{outsidePress.current=outsideStats(e)}}
+      onPointerCancel={()=>{outsidePress.current=false}}
+      onPointerUp={e=>{const dismiss=outsidePress.current&&outsideStats(e);outsidePress.current=false;if(dismiss&&e.currentTarget.open)e.currentTarget.close()}}>
       <h2>Leg stats</h2>
       <LegStats board={b}/>
       <div className="choices"><button onClick={()=>stats.current?.close()}>Close</button></div>

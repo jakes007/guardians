@@ -16,18 +16,11 @@
 .fixture-options section{padding:clamp(16px,4vw,26px)}
 .fixture-options header h2{margin:0;font:400 32px var(--font-title);text-transform:uppercase}
 .fixture-options .match-status{display:flex;align-items:center;color:var(--orange);gap:8px;font-weight:650;margin-top:6px}
-.fixture-options .leg-stats>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,36%) minmax(0,1fr);align-items:center;text-align:center;padding:9px 0;border-bottom:1px solid var(--line);column-gap:4px}
 .fixture-options .leg-stats{margin:14px 0 20px}
-.fixture-options .leg-stats strong{overflow-wrap:anywhere}
-.fixture-options .leg-stats>div:first-child{background:#19284d;border-radius:10px}
-.fixture-options .leg-stats b{display:block;justify-self:center;text-align:center;font:750 20px var(--font-number);font-variant-numeric:lining-nums tabular-nums}
-.fixture-options .leg-stats>div>span,.fixture-options .fixture-leg-score>span{color:#c3cee6;font-size:14px;text-align:center;min-width:0}
-.fixture-options .leg-stats>div:nth-child(4) b{color:var(--orange)}
 .fixture-options a{width:100%}
 @media(max-width:650px){.spectator .join-station{width:100%}.spectator .board-heading{gap:18px}}
 
 .spectator .board-heading .join-station svg{color:inherit}
 
-.guardian-admin.fx.spectator .matrix .fixture button.occupied:enabled{display:grid;place-content:center}.guardian-admin.fx.spectator .matrix .fixture button.occupied:enabled::before{display:none}.fixture-options .fixture-leg-score{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-width:0}.fixture-options .fixture-leg-score b{color:var(--orange);min-width:1ch}.fixture-options .fixture-player-name{min-width:0;padding:0 6px;line-height:1.25;text-align:center}.fixture-options .fixture-player-name span{color:inherit;font:inherit;min-width:0;overflow-wrap:anywhere}.fixture-options .fixture-player-name span+span::before{content:" " }
+.guardian-admin.fx.spectator .matrix .fixture button.occupied:enabled{display:grid;place-content:center}.guardian-admin.fx.spectator .matrix .fixture button.occupied:enabled::before{display:none}
 .guardian-admin.fx.spectator .matrix .fixture button small.numeric-data{font-size:.95em;font-weight:650;line-height:1.15}.guardian-admin.fx.spectator .ko-player small.numeric-data{font-size:.9em;font-weight:650}
-@media(max-width:1024px){.fixture-options .fixture-player-name{display:flex;flex-direction:column;align-items:flex-start;text-align:left}.fixture-options .fixture-player-name:last-child{align-items:flex-end;text-align:right}.fixture-options .fixture-player-name span+span::before{content:none}.fixture-options .fixture-leg-score{gap:5px}}

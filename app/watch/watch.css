@@ -221,3 +221,5 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 
 .watch-grid button:enabled .watch-title small[data-live=true],
 .following .match-signal[data-live=true]{color:var(--broadcast-red)}
+
+.following .watch-stats-dialog{scrollbar-width:thin;scrollbar-color:#41517b #090a10;overscroll-behavior:contain}
