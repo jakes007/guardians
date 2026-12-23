@@ -63,10 +63,10 @@ function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
   });
   return <dialog ref={modal} className="match-report data-loading-modal report-data-modal" aria-label="Match stats" onCancel={close} onClick={e=>{if(e.target===modal.current)close()}}>
     <div><div className="report-head"><h2>Match stats</h2><button onClick={close} aria-label="Close"><X/></button></div>
-      <div className="report-names"><strong>{game.left}</strong><ChartNoAxesColumn/><strong>{game.right}</strong></div>
+      <div className="report-body"><div className="report-names"><strong>{game.left}</strong><ChartNoAxesColumn/><strong>{game.right}</strong></div>
       {loading?<DialogSkeleton label="Loading stats" variant="stats" rows={8} names={false}/>:['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
-        <div key={label} className="stat-row"><b>{values[0][i]??'—'}</b><span>{label}</span><b>{values[1][i]??'—'}</b></div>)}
-      {!loading&&!stats&&<p className="match-report-note">{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}
+        <div key={label} className={label==='Average'?'stat-row average-row':'stat-row'}><b>{values[0][i]??'—'}</b><span>{label}</span><b>{values[1][i]??'—'}</b></div>)}
+      {!loading&&!stats&&<p className="match-report-note">{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}</div>
     </div>
   </dialog>;
 }
@@ -81,7 +81,7 @@ function sortedPlayers(rows:Player[],sort:Sort,term:string){
   });
 }
 function RankingTable({players,points,sort,orderBy}:{players:Player[];points:boolean;sort:Sort;orderBy:(next:Sort)=>void}){
-  return <div className="ranking-wrap"><table><thead><tr>
+  return <div className="ranking-wrap"><div className="ranking-scroll" role="region" aria-label="Scrollable rankings table" tabIndex={0}><table><thead><tr>
     {columns.slice(0,points?14:13).map((title,i)=>{
       const active=sort.column===i;
       const Icon=active?(sort.ascending?ArrowUp:ArrowDown):ArrowUpDown;
@@ -95,7 +95,7 @@ function RankingTable({players,points,sort,orderBy}:{players:Player[];points:boo
     <td>{p.rank??'–'}</td><th>{p.name}{'guest' in p&&(p.guest||p.status)&&<small className="ranking-player-meta">{[p.guest?'Guest':'',p.status].filter(Boolean).join(' | ')}</small>}</th>
     <td>{p.played}</td><td>{p.wins}</td><td>{p.draws}</td><td>{p.lost}</td><td>{p.diff>0?'+':''}{p.diff}</td>
     {[p.stats.tons,p.stats.big,p.stats.max,p.stats.darts,p.stats.high,p.stats.darts?(3*p.stats.total/p.stats.darts).toFixed(2):'-'].map((v,j)=><td key={j}>{p.recorded?v:'-'}</td>)}{points&&<td>{p.points}</td>}
-  </tr>)}</tbody></table></div>;
+  </tr>)}</tbody></table></div></div>;
 }
 
 export function Records({results,rankings,competition,year,years}:{year:string;years:string[];results?:Data['results'];rankings?:Data['rankings'];competition?:CompetitionView}){
@@ -141,7 +141,7 @@ export function Records({results,rankings,competition,year,years}:{year:string;y
       <Link href="/home" aria-label="Return home"><House/></Link>
     </header>
     <div className="record-banner"><section className="record-hero">
-      <h1>{rankingView?<em>Rankings</em>:<>Match <em>Results</em></>}</h1>
+      <h1><span>{rankingView?(isCompetition?'Competition':'Club'):'Match'}</span><em>{rankingView?'Rankings':'Results'}</em></h1>
       <img src={'/guardians/guardian-'+(rankingView?'folded':'slotted')+'.webp'} alt=""/>
     </section>
     <div className="record-filters">

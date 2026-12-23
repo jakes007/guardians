@@ -1,4 +1,4 @@
-.club-records{height:100dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#41517b #090a10;font-variant-numeric:tabular-nums;
+.club-records{height:100dvh;overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#41517b #090a10;font-variant-numeric:tabular-nums;
  &>div{width:min(1120px,92%);margin:auto;padding-bottom:80px}
  & header,& nav,& .record-filters,& .record-filters>div,& label,& summary,& h3{display:flex;align-items:center;gap:14px}
  & header{justify-content:space-between;border-bottom:1px solid var(--line);padding:18px 0}
@@ -18,7 +18,10 @@
  & input{background:none;color:white;border:0;min-width:0;width:100%;font-size:16px}
  & .record-filters>div button{color:white}
  & .turning{animation:club-spin .9s linear infinite}
- & .ranking-wrap,& details,& .records-empty{background:#0d1224ed;border:1px solid #869be052;border-radius:18px;overflow:auto;scrollbar-width:thin;scrollbar-color:#41517b #090a10}
+ & .ranking-wrap,& details,& .records-empty{background:#0d1224ed;border:1px solid #869be052;border-radius:18px;overflow:hidden}
+ & .ranking-wrap{padding:8px}
+ & .ranking-scroll{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border-radius:9px 9px 0 0;scrollbar-width:auto;scrollbar-color:#41517b #090a10}
+ & .ranking-scroll:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
  & .records-empty{color:#c1c9e2;text-align:center;padding:50px 12px}
  & .records-empty svg{width:38px;height:38px;color:#709aff}
  & table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:center}
@@ -37,7 +40,7 @@
  & small{color:#b1bfde;font-weight:500;display:block;margin-bottom:6px}
  & h3{margin:0;padding:14px 22px;font-size:16px;justify-content:space-between}
  & h3 span{font-size:13px;color:#c7d8ff}
- & .record-game{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;position:relative;gap:22px;padding:20px 15%;border-top:1px solid var(--line)}
+ & .record-game{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);position:relative;gap:22px;padding:20px 15%;border-top:1px solid var(--line)}
  & .record-game>small{position:absolute;left:22px;margin:0;max-width:14%}
  & .record-game div:first-of-type{text-align:right}
  & .record-game div{overflow-wrap:anywhere;color:#b9c4df}
@@ -88,15 +91,15 @@
  & button.record-game{width:100%;height:auto;place-items:stretch;align-items:center;border:0;border-radius:0;border-top:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit}
  & button.record-game:hover{background:#2f6bff21}
  & button.record-game svg{position:absolute;right:22px;color:#85a5ff}
- & .match-report{width:min(94vw,540px);max-height:90dvh;overflow:auto;margin:auto;background:#101427ed;color:var(--white);border:1px solid #52638b;border-radius:20px;padding:0;backdrop-filter:blur(24px);scrollbar-color:#405887 #0c0f1b}
+ & .match-report{width:min(94vw,540px);max-height:90dvh;overflow:hidden;margin:auto;background:#101427ed;color:var(--white);border:1px solid #52638b;border-radius:20px;padding:8px;backdrop-filter:blur(24px)}
  & .match-report::backdrop{background:#020412b0;backdrop-filter:blur(8px)}
- & .match-report>div{padding:clamp(14px,4vw,26px)}
+ & .match-report>div{max-height:calc(90dvh - 18px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:calc(clamp(14px,4vw,26px) - 8px);scrollbar-width:auto;scrollbar-color:#405887 #0c0f1b}
  & .report-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
  & .report-names,& .stat-row{display:grid;grid-template-columns:minmax(0,1fr) clamp(98px,28vw,132px) minmax(0,1fr);align-items:center;gap:4px;text-align:center;padding:11px 0;border-bottom:1px solid var(--line)}
  & .report-names{background:#19284d;padding:14px 0;border-radius:12px;overflow-wrap:anywhere}
  & .report-names svg{justify-self:center;color:#8cb4ff}
  & .stat-row b{font-size:clamp(18px,5vw,26px)}
- & .stat-row:nth-child(5) b{color:var(--orange)}
+ & .stat-row.average-row b{color:var(--orange)}
  & .stat-row span,& .match-report p{color:#bdc7e1;font-size:14px}
 }
 @media(max-width:710px){
@@ -109,7 +112,7 @@
 
 .club-records{
  & .record-hero{padding:clamp(36px,5vw,64px) 0 clamp(30px,4vw,48px)}
- & h1 em{display:block}
+ & .record-hero h1>:is(span,em){display:block;white-space:nowrap}
  & .record-hero img{position:absolute;width:min(40%,380px);right:0;top:8px;z-index:-1;mask-image:linear-gradient(black 30%,transparent 66%)}
  & .record-filters{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:12px;width:min(59%,620px)}
  & .record-filters>div{gap:8px;justify-content:space-between}
@@ -140,7 +143,7 @@
 .club-records .result-picker>button,.club-records .result-options button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 14px;gap:10px;background:#101528;color:white;font:inherit;text-align:left}
 .result-picker>button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .result-picker svg{color:var(--orange)}
-.result-options{display:grid;gap:8px;max-height:58dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#4565a5 transparent;margin-top:16px}
+.result-options{display:grid;gap:8px;max-height:58dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:#41517b #090a10;margin-top:16px;padding-inline-end:4px}
 .club-records .result-options button{height:auto;min-height:48px;overflow-wrap:anywhere}
 .club-records .result-options button[aria-pressed=true]{background:#1a3062;border-color:#467dff}
 .club-records .result-picker button:is(:hover,:focus-visible){border-color:#648add;background:#182548}
@@ -158,7 +161,10 @@
 
 /* Match reports reserve the same full-size shell for skeleton and data.
    Fit the eight rows on tablets without scrolling unless content truly overflows. */
-.club-records dialog.report-data-modal{height:min(var(--dialog-content-height),calc(100dvh - 32px));max-height:calc(100dvh - 32px);--report-row-height:52px}
+.club-records dialog.report-data-modal{height:min(var(--dialog-content-height),calc(100dvh - 32px));max-height:calc(100dvh - 32px);overflow:hidden;--report-row-height:52px}
+ .club-records dialog.report-data-modal>div{height:100%;max-height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.club-records dialog.report-data-modal .report-head{flex:none}
+.club-records dialog.report-data-modal .report-body{min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:auto;scrollbar-color:#405887 #0c0f1b}
 .club-records dialog.report-data-modal .report-head{margin-bottom:12px}
 .club-records dialog.report-data-modal .stat-row,
 .club-records dialog.report-data-modal .placeholder-row{min-height:var(--report-row-height);padding:8px 0}
@@ -167,7 +173,7 @@
 .club-records dialog.report-data-modal .match-report-note{margin:12px 0 0}
 @media(max-height:720px){
  .club-records dialog.report-data-modal{--report-row-height:44px}
- .club-records dialog.report-data-modal>div{padding:14px clamp(14px,4vw,26px)}
+ .club-records dialog.report-data-modal>div{padding:6px calc(clamp(14px,4vw,26px) - 8px)}
  .club-records dialog.report-data-modal .report-head{margin-bottom:10px}
  .club-records dialog.report-data-modal .report-names{padding-block:8px}
  .club-records dialog.report-data-modal :is(.stat-row,.placeholder-row){padding-block:5px}
@@ -186,3 +192,6 @@
 .club-records .ranking-player-meta{display:block;margin:3px 0 0;color:#9ebaff;font-size:11px;line-height:1.2;font-weight:550}
 @media(max-width:820px){.club-records .competition-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:400px){.club-records .rankings-tabs button{font-size:13px;padding-inline:4px}.club-records .competition-filters .result-picker>button{font-size:12px}}
+
+/* Use the same two-line title geometry in all three records heroes. */
+@media(max-width:480px){.club-records .record-hero h1{font-size:clamp(30px,9vw,43px)}}
