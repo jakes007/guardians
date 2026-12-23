@@ -14,12 +14,15 @@ export type Names=Record<string,string>;
 export type Results=Record<string,Result>;
 export type Match={key:string;number:number;a:string;b:string;stage:number;label:string};
 export const kinds:Kind[]=['Round robin','Knockout','Double elimination'];
+export const fixtureFormats=['Round robin','Knockout','Double elimination','Both'] as const;
+export type FixtureFormat=typeof fixtureFormats[number];
+export const isFixtureFormat=(value:unknown):value is FixtureFormat=>fixtureFormats.some(format=>format===value);
 export const sizeFor=(count:number)=>2**Math.ceil(Math.log2(count));
 export function stageNames(kind:Kind,count:number,third:boolean){
   const n=Math.log2(sizeFor(count));
   const names=Array.from({length:n},(_,i)=>['Final','Semi-final','Quarter-final'][n-i-1]||'Top '+2**(n-i));
   if(kind==='Double elimination'){
-    names[0]='Winners '+names[0];
+    for(let i=0;i<names.length;i++)names[i]='Winners '+names[i];
     names.push(...Array.from({length:2*n-2},(_,i)=>'Losers '+(i+1)),'Grand final','Reset final');
   }else if(third&&count>=4)names.push('Third place');
   return names;

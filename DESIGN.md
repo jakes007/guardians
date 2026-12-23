@@ -76,6 +76,8 @@ Use blue and orange together with labels, shape, or position so colour is never 
 
 ### Organiser and event setup
 
+Use an equal-sized two-by-two format grid: Round robin, Knockout, Double elimination, and Round robin + knockout. The combined format keeps its established meaning. Only working participant types should be selectable; doubles and teams are planned separately from tournament format.
+
 Use a guided sequence for league, event, format, players, groups, and activation. Reveal advanced settings when they matter, retain clear summaries of the chosen rules, and make manual placement easy to inspect before a round starts. The Create fixtures player picker uses two equal-width full-row Registered players and Guests tabs, one combined count (2–64 participants), an inset scrollable list with native scrollbar arrows where supported, and the existing reserved loading height. Preserve selections across tabs. Guests can be selected from the name-only guest register or pasted one full name per line. Store guest name snapshots on the event for fixtures, scoring and results; never include guest identities in registered-player rankings or require guest-register reads during play. Save newly introduced guest records once with the event; registering a guest later creates a registered player for future events without altering past guest results.
 
 ### Shared board tablets

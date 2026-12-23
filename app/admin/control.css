@@ -41,12 +41,15 @@
   & .setup .sentinel{position:absolute;z-index:-1;right:0;top:6px;width:35%;max-height:245px;object-fit:contain;object-position:top right;max-width:none;pointer-events:none;mask-image:linear-gradient(black 27%,transparent 58%)}
   & .setup>label{width:68%;gap:7px}
   & .pair,& .formats,& .boards-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  & .formats,& .boards-choice{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:7px}
+  & .formats,& .boards-choice{margin-top:7px}
+  & .formats{grid-auto-rows:1fr}
+  & .boards-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
   & .control-grid button,& .tools a{text-transform:inherit;font-weight:400;border-radius:9px;padding:10px;min-height:46px}
   & .setup input,& .setup .pair button,& .setup .select-team{font:500 clamp(14px,1.15vw,20px) var(--font-body);text-transform:none;justify-content:flex-start;width:100%;min-width:0;background:#0b0e1dbd;border:1px solid #bad1ff85}
   & .setup .pair button,& .select-team{margin-top:7px}
   & .select-team svg:last-child,& .tools :is(a,button)>svg:last-child:not(:only-child){margin-left:auto}
-  & .setup .formats button{flex-direction:column;font-size:.91em;gap:7px;padding:14px 2px}
+  & .setup .formats button{flex-direction:column;min-width:0;font-size:.91em;line-height:1.2;gap:7px;padding:14px 8px;text-align:center}
+  & .setup .formats button>span{max-width:100%;overflow-wrap:anywhere}
   & .setup .formats svg:first-child{width:29px;height:29px}
   & .setup .formats svg:last-child:not(:only-child){position:absolute;top:6px;right:6px;border-radius:50%;background:var(--blue);padding:3px}
   & .setup .formats [aria-pressed=true]{border-color:#639aff;box-shadow:inset 0 0 0 2px var(--blue),0 0 12px #2f6bff66;background:#14265d66}

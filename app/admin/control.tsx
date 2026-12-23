@@ -2,13 +2,13 @@
 import {useEffect,useState,useRef} from 'react';
 import {clubDay} from '@/lib/ledger';
 import Link from 'next/link';
-import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork} from 'lucide-react';
+import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Trophy,GitFork,Repeat2} from 'lucide-react';
 import {fixtureRoster,createFixtures} from './control-actions';
 import {DialogSkeleton} from '../modal-skeleton';
 import {GuestPicker,useGuestRoster} from './guest-picker';
-import type {Names} from '@/lib/fixtures';
+import {fixtureFormats,type FixtureFormat,type Names} from '@/lib/fixtures';
 
-const formats=['Round robin','Knockout','Both'];
+const formatIcons={ 'Round robin':Network, 'Knockout':GitFork, 'Double elimination':Repeat2, Both:Trophy };
 const pad=(n:number)=>String(n).padStart(2,'0');
 export function Control(){
   const [mode,open]=useState('');
@@ -21,7 +21,7 @@ export function Control(){
       setDate(value);setMonth(new Date(value+'T12:00'));
     }
   },[]);
-  const [format,choose]=useState(formats[0]);
+  const [format,choose]=useState<FixtureFormat>(fixtureFormats[0]);
   const [boards,setBoards]=useState([1,2,3]);
   const [players,setPlayers]=useState<{id:string;firstName:string;surname:string}[]>([]);
   const [ids,select]=useState<string[]>([]);
@@ -71,9 +71,9 @@ export function Control(){
         if(!i)setMonth(new Date((date||today)+'T12:00'));
         open(v);
       }}>{i?<Clock3/>:<CalendarDays/>}{i?time||'Start time':date?date.split('-').reverse().join('/'):'Select date'}</button></div>)}</div>
-      <div>Format<div className="formats">{formats.map((f,i)=>{
-        const Icon=[Network,GitFork,Trophy][i];
-        return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon/>{f}{format===f&&<Check/>}</button>
+      <div>Format<div className="formats" role="group" aria-label="Competition format">{fixtureFormats.map(f=>{
+        const Icon=formatIcons[f];
+        return <button key={f} aria-pressed={format===f} onClick={()=>choose(f)}><Icon aria-hidden="true"/><span>{f==='Both'?'Round robin + knockout':f}</span>{format===f&&<Check aria-hidden="true"/>}</button>
       })}</div></div>
       <div>Players<button className="select-team" onClick={()=>{setPlayerTab('registered');setBusy(Date.now()-rosterRead.current>=60000);open('Select players')}}>{total?<><Users/><span className="numeric-data">{total}</span> selected</>:<><Users/>Select players</>}<ChevronRight/></button></div>
       <div>Boards<div className="boards-choice">{[1,2,3].map(b=><button key={b} role="checkbox" aria-checked={boards.includes(b)} onClick={()=>setBoards(boards.includes(b)?boards.filter(v=>v!==b):[...boards,b].sort())}><span>{boards.includes(b)&&<Check/>}</span>Board <span className="numeric-data">{b}</span></button>)}</div></div>

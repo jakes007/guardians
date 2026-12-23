@@ -3,7 +3,7 @@
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,digest,sameOrigin} from '@/lib/admin-security';
 import {initialFixturePlan,validGuestNames} from '@/lib/event-guests';
-import {validPlan,type Names} from '@/lib/fixtures';
+import {isFixtureFormat,validPlan,type Names} from '@/lib/fixtures';
 import {readGuestRegistry,syncGuestRegistry} from '@/lib/guest-registry';
 
 export async function createFixtures(name:string,start:string,format:string,ids:string[],boards:number[],guests:Names={}){
@@ -11,7 +11,7 @@ export async function createFixtures(name:string,start:string,format:string,ids:
   const date=new Date(start+'Z');
   if(!await sameOrigin() || !name.trim() || name.length>80 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(start) ||
     !Number.isFinite(+date) || date.toISOString().slice(0,16)!==start ||
-    !['Round robin','Knockout','Both'].includes(format) || !Array.isArray(ids)||!validGuestNames(guests)||ids.length+Object.keys(guests).length<2||ids.length+Object.keys(guests).length>64 ||
+    !isFixtureFormat(format) || !Array.isArray(ids)||!validGuestNames(guests)||ids.length+Object.keys(guests).length<2||ids.length+Object.keys(guests).length>64 ||
     ids.some(id=>!/^[-a-f0-9]{36}$/.test(id)) || new Set(ids).size!==ids.length ||
     !Array.isArray(boards)||!boards.length || new Set(boards).size!==boards.length || boards.some(b=>![1,2,3].includes(b)) ||
     !await allowAttempt('fixtures:'+admin.uid,40)) return false;
@@ -23,7 +23,7 @@ export async function createFixtures(name:string,start:string,format:string,ids:
     if((await tx.get(ref)).exists) return false;
     if(ids.length&&(await tx.getAll(...ids.map(id=>db.doc('players/'+id)))).some(p=>!p.exists))return false;
     if(!await syncGuestRegistry(tx,db,guests))return false;
-    tx.create(ref,{name:name.trim(),start,format,status:'Draft',createdBy:admin.uid,ids,boards,plan,guestRegistrySynced:true});
+    tx.create(ref,{name:name.trim(),start,format:plan.rounds.map(r=>r.kind).join(' | '),status:'Draft',createdBy:admin.uid,ids,boards,plan,guestRegistrySynced:true});
     return ref.id;
   });
 }

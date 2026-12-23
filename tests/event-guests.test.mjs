@@ -26,9 +26,10 @@ test('bulk guest names preserve compound surnames and reject duplicate, invalid 
   assert.ok(validGuestNames(guests));assert.ok(!validGuestNames({notAGuest:'Sample'}));assert.ok(!validGuestNames({[a]:'A\nB'}));
 });
 test('guest-only and mixed fixture plans work in all formats, with guest names in public and scoring records',()=>{
-  for(const format of ['Round robin','Knockout','Both']){
+  for(const format of ['Round robin','Knockout','Double elimination','Both']){
     for(const ids of [[],[reg]]){
       const p=initialFixturePlan('Sample event',format,ids,guests,[1,2,3]);assert.ok(validPlan(p,ids));assert.deepEqual(p.guests,guests);
+      assert.deepEqual(p.rounds.map(r=>r.kind),format==='Both'?['Round robin','Knockout']:[format]);
       for(const r of p.rounds){assert.deepEqual(r.order,[...ids,a,b]);const pair=matches(r)[0];const sheet=publicSheet(r,{...guests,[reg]:'Registered player'},{},{},{});assert.match(JSON.stringify(sheet),/Sample De Vos/);assert.doesNotMatch(JSON.stringify(sheet),/guest-11111111/);
         let game=newGame();game=applyCommand(game,{type:'visit',index:0,value:180,darts:0},r,pair);assert.equal(tally(game,r,pair).rows[0].value,180);
       }
@@ -68,4 +69,19 @@ test('only new guest entries require registry reads or writes; existing guests a
   assert.equal(await syncGuestRegistry(m.tx,m.db,{...guests,[c]:'New Guest'},guests),true);
   assert.deepEqual(m.reads,['guestPlayers/'+c]);assert.deepEqual(m.writes,['guestPlayers/'+c]);
   assert.equal(await syncGuestRegistry(m.tx,m.db,{[a]:'Different name'}),false);assert.deepEqual(m.writes,['guestPlayers/'+c]);
+});
+
+test('direct double elimination creation uses the same transaction and read/write count as knockout',async()=>{
+  for(const format of ['Knockout','Double elimination','Both']){
+    const m=mock({['players/'+reg]:{firstName:'Sample',surname:'Player'},['guestPlayers/'+a]:{name:guests[a]}});globalThis.guestTestServices={db:m.db};
+    assert.equal(await createFixtures('Competition','2026-12-23T19:00',format,[reg],[1],guests),'sample-event');
+    assert.deepEqual(m.reads,['events/sample-event','players/'+reg,'guestPlayers/'+a,'guestPlayers/'+b]);
+    assert.deepEqual(m.writes,['guestPlayers/'+b,'events/sample-event']);
+    const event=m.docs.get('events/sample-event');assert.equal(event.format,format==='Both'?'Round robin | Knockout':format);
+    assert.deepEqual(event.plan.rounds.map(r=>r.kind),format==='Both'?['Round robin','Knockout']:[format]);
+    if(format==='Double elimination'){
+      const r=event.plan.rounds[0];assert.equal(r.auto,true);assert.equal(r.stages.at(-2).name,'Grand final');assert.equal(r.stages.at(-1).name,'Reset final');assert.ok(r.stages[0].name.startsWith('Winners '));assert.ok(r.stages[1].name.startsWith('Winners '));
+    }
+  }
+  const m=mock();globalThis.guestTestServices={db:m.db};assert.equal(await createFixtures('Competition','2026-12-23T19:00','Team games',[],[1],guests),false);assert.deepEqual(m.reads,[]);assert.deepEqual(m.writes,[]);
 });

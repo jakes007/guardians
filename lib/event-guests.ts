@@ -1,4 +1,4 @@
-import {emptyDraw,makeRound,type Names,type Plan} from './fixtures';
+import {emptyDraw,makeRound,type FixtureFormat,type Names,type Plan} from './fixtures';
 
 export const guestIdPattern=/^guest-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 export const cleanGuestName=(name:string)=>name.trim().replace(/\s+/g,' ');
@@ -20,8 +20,8 @@ export function parseGuestNames(text:string,existing:string[],limit:number){
   }
   return {names:list,error:''};
 }
-export function initialFixturePlan(name:string,format:string,ids:string[],guests:Names,boards:number[]):Plan{
+export function initialFixturePlan(name:string,format:FixtureFormat,ids:string[],guests:Names,boards:number[]):Plan{
   const order=[...ids,...Object.keys(guests)];
-  const rounds=format==='Knockout'?[emptyDraw(order,'Knockout')]:format==='Both'?[makeRound(order),emptyDraw(order,'Knockout')]:[makeRound(order)];
+  const rounds=format==='Both'?[makeRound(order),emptyDraw(order,'Knockout')]:format==='Round robin'?[makeRound(order)]:[emptyDraw(order,format)];
   return {name,details:'',boards,guests,excluded:[],season:[],rounds};
 }

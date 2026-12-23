@@ -37,8 +37,8 @@ export async function loadEditor(id:string){
   const names=await readPlayerNames();
   const format=doc.get('format')||'';
   const rounds=[makeRound(ids)];
-  if(format==='Knockout'||format==='Single elimination')rounds.pop();
-  if(format!=='Round robin')rounds.push(emptyDraw(ids,'Knockout'));
+  if(format==='Knockout'||format==='Single elimination'||format==='Double elimination')rounds.pop();
+  if(format!=='Round robin')rounds.push(emptyDraw(ids,format==='Double elimination'?'Double elimination':'Knockout'));
   const plan:Plan=doc.get('plan')||{name:doc.get('name'),details:'',boards:doc.get('boards')||[1,2,3],guests:{},excluded:[],season:[],rounds};
   const history=await ref.collection('rounds').get();
   const stations=doc.get('active')>=0?await ref.collection('stations').get():null;
