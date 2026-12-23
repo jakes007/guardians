@@ -41,7 +41,7 @@
  & .keys button:nth-child(10),& .submit button{font-size:clamp(17px,2.8vmin,28px)}
  & .keys button:disabled,& .submit button:disabled,& .finish button:disabled,& .pop button:disabled{opacity:.46}
  & .submit{grid-template-columns:1fr 2fr}
- & button.primary{background:var(--orange);color:#100c08;font-weight:780}
+ & button.primary{background:var(--orange-action-fill,var(--orange));color:#100c08;font-weight:780}
  & .notice{font-size:clamp(12px,1.9vmin,18px);text-align:center;color:#cbd7f3;min-height:1.4em}
  & dialog{background:#10162af5;color:white;border:var(--edge);border-radius:20px;width:min(94vw,470px);max-height:92dvh;overflow:auto;margin:auto;padding:0;scrollbar-color:#445d97 #10162a}
  & dialog::backdrop{background:#030410be;backdrop-filter:blur(10px)}
@@ -55,7 +55,7 @@
  & [role=alert]{color:#ffae9e}
  & button:enabled:active{transform:scale(.96);box-shadow:inset 0 4px 12px #0007}
 }
-@media(hover:hover){.nine button:enabled:hover{background-color:#293e66}.nine button.primary:enabled:hover{background-color:#ff9850}}
+@media(hover:hover){.nine button:enabled:not(.primary):hover{background-color:#293e66}}
 @media(orientation:portrait),(max-width:680px){
  .nine{
   & .practice-shell{min-height:590px}

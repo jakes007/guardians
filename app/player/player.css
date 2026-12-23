@@ -27,7 +27,7 @@
  & .record div:nth-child(4),& [data-result=Loss]{color:#ff8a91}
  & :is(.record,.metrics) span,& .pair span,& small,& p{color:var(--soft);font-size:14px}
  & .actions a{padding:0 19px;border:1px solid var(--edge);background:#101429}
- & .actions a:first-child{background:var(--orange);color:#090a10;border-color:transparent}
+ & .actions a:first-child{background:var(--orange-action-fill,var(--orange));color:#090a10;border-color:transparent}
  & .actions a:first-child svg{color:inherit}
  & .upcoming{border:1px solid #425788;background:#142349;padding:12px 18px;margin-top:10px;justify-content:flex-start}
  & .upcoming span{margin-left:auto;color:#ffc18d;text-align:right}
@@ -80,7 +80,7 @@
   & :is(button.row,.pair button):hover svg:last-child:not(:only-child){transform:translateX(2px)}
   & button.row:hover>svg:first-child,& a:hover svg{filter:drop-shadow(0 0 6px #a9bcff66)}
   & .actions a:hover,& .upcoming:hover{border-color:#829de080;box-shadow:0 0 18px #668cff20}
-  & .actions a:first-child:hover{background-color:#ff903f;border-color:transparent;box-shadow:0 0 18px #ff7a1a38}
+  & .actions a:first-child:hover{border-color:transparent;box-shadow:var(--orange-action-shadow,0 0 18px #ff7a1a38)}
  }
 }
 @media(prefers-reduced-motion:reduce){.member :is(button,a,svg,.chart i,header img,.row b){transition:none!important}}

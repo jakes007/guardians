@@ -151,9 +151,9 @@ export default function PublicLanding() {
       <section className={styles.hero}>
         <h1>Guardians <span>Dart Club</span></h1>
         <div className={styles.actions}>
-          {dashboard===null?<button disabled aria-busy="true" aria-label="Checking account" className={styles.create}>
+          {dashboard===null?<button disabled aria-busy="true" aria-label="Checking account" className={styles.create+" orange-action"}>
             <span className={styles.skeletonText}/><span className={styles.skeletonIcon}/>
-          </button>:<Link href={dashboard||signInPath} prefetch={false} className={styles.create} onNavigate={(event) => {
+          </button>:<Link href={dashboard||signInPath} prefetch={false} className={styles.create+" orange-action"} onNavigate={(event) => {
             event.preventDefault();
             void openAuth(dashboard||signInPath);
           }}>{dashboard?'Dashboard':'Sign in'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg></Link>}

@@ -30,7 +30,7 @@
 .board-lobby .stations{display:flex;gap:8px}
 .board-lobby .stations button{flex:1;padding-inline:4px}
 .board-lobby button[aria-pressed=true]{background:var(--blue)}
-.board-lobby button.join{background:var(--orange);color:#090a10;font-size:19px;font-weight:750}
+.board-lobby button.join{background:var(--orange-action-fill,var(--orange));color:#090a10;font-size:19px;font-weight:750}
 .guardian-admin.fx.board-page{padding:max(18px,env(safe-area-inset-top)) clamp(10px,3vw,48px) max(24px,env(safe-area-inset-bottom))}
 .board-heading{flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:18px}
 .board-heading span{justify-content:start}
@@ -80,9 +80,8 @@
 .date-row h2{margin:4px 0;font-size:clamp(19px,3vw,28px);overflow-wrap:anywhere}
 .date-row small{color:#a6c6ff;font-weight:700}
 .date-row strong,.date-row span{color:#b6c1d9;font-size:14px}
-.date-row a{background:var(--orange);color:#090a10;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;font-weight:750;transition:transform .22s,background .22s}
+.date-row a{background:var(--orange-action-fill,var(--orange));color:#090a10;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;font-weight:750;transition:transform .22s,background .22s}
 .date-row a svg{color:inherit}
-.date-row a:hover{background:#ff9648}
 .date-row a:active{transform:scale(.96)}
 @media(max-width:1024px), (max-width:1366px) and (pointer:coarse){
  .date-row{grid-template-columns:auto minmax(0,1fr);gap:14px}

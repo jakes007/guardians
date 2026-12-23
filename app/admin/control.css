@@ -62,12 +62,12 @@
   & dialog .line p{min-width:0}
   & dialog strong{white-space:nowrap}
   & dialog .nav-page-link{border-color:var(--edge)}
-  & .new-link{color:#090A10;background:var(--orange)}
+  & .new-link{color:#090A10;background:var(--orange-action-fill,var(--orange))}
   & a:active{transform:scale(.98);box-shadow:inset 0 3px 10px #0007}
   @media(hover:hover){
     & aside nav :is(a,button):hover:not(.selected),& .tools>:is(a,button):hover:not(.register){background-color:#698fff19}
     & .tools>:is(a,button):hover>svg:last-child:not(:only-child){transform:translateX(3px)}
-    & :is(.orange,.register):hover{filter:brightness(1.08)}
+    & .register:hover{filter:brightness(1.08)}
     & button:disabled{cursor:default}
   }
   & .tools>:is(a,button)>svg:last-child:not(:only-child){transition:transform .2s;color:var(--orange)}

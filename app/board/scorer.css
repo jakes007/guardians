@@ -69,7 +69,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .key{height:89px;border-radius:14px;background:#1b1d29;display:grid;place-items:center;font-size:37px;font-weight:630;box-shadow:inset 0 1px #ffffff10,0 3px #050609}
 .key svg{width:35px;height:35px}
-.key.enter{background:#FF7A1A;color:#130c08;font-size:28px;font-weight:760;display:flex;align-items:center;justify-content:center;gap:12px}
+.key.enter{background:var(--orange-action-fill,var(--orange));color:#130c08;font-size:28px;font-weight:760;display:flex;align-items:center;justify-content:center;gap:12px}
 .enter svg{width:26px}
 .foot{height:78px;justify-content:space-around;color:#c6c9d6}
 .foot div{display:flex;align-items:center;gap:10px;flex:1;justify-content:center}
@@ -194,8 +194,8 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 .choices button{background:#262a3c;border-radius:12px;min-height:52px;width:100%;font-size:16px;font-weight:680}
 .choices .dart{flex:1;min-height:72px}
 .choices .cancel{background:none;color:#c8cede}
-.choices .primary{background:#FF7A1A;color:#090A10}
-.choices button:enabled:hover{background:#2F6BFF;color:white}
+.choices .primary{background:var(--orange-action-fill,var(--orange));color:#090A10}
+.choices button:enabled:not(.primary):hover{background:#2F6BFF;color:white}
 #toast:not(:empty){position:fixed;bottom:18%;left:50%;translate:-50% 0;width:max-content;max-width:90vw;background:#262a3c;color:white;padding:12px 18px;border:1px solid #FF7A1A;border-radius:12px;font-size:15px;pointer-events:none}
 @media(max-width:959px), (pointer:coarse), (orientation:portrait){
  &{width:100%;height:100dvh;display:grid;grid-template-rows:7.5% 22.5% minmax(0,1fr) 9.5% 31% 7%}

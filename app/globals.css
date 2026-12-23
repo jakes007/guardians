@@ -3,6 +3,8 @@
   --midnight: #090A10;
   --blue: #2F6BFF;
   --orange: #FF7A1A;
+  --orange-hover: #E66A12;
+  --orange-pressed: #CC580D;
   --white: #F4F5F8;
   --muted: #A9AEBD;
   --line: rgba(244, 245, 248, .16);
@@ -327,7 +329,7 @@ h1 {
   place-items: center;
   border: 0;
   border-radius: 999px;
-  background: var(--orange);
+  background: var(--orange-action-fill,var(--orange));
   color: #101016;
   cursor: pointer;
   font-size: 15px;
@@ -336,7 +338,7 @@ h1 {
   transition: transform .18s ease, background-color .18s ease;
 }
 
-.primary-action:hover { background: #FF8A34; transform: translateY(-1px); }
+@media(hover:hover){.primary-action:not(:disabled,[aria-disabled=true]):hover { transform: translateY(-1px); }}
 .or-divider {
   display: flex;
   justify-content: center;
@@ -671,7 +673,7 @@ h1 {
 }
 .install-prompt-primary {
   border: 1px solid rgba(255, 122, 26, .72);
-  background: var(--orange);
+  background: var(--orange-action-fill,var(--orange));
   color: #090A10;
   font-weight: 700;
 }
@@ -945,14 +947,14 @@ button[aria-busy=true]{cursor:progress}
 .exit-confirm h2{font:400 36px var(--font-title);text-transform:uppercase;margin:10px 0}
 .exit-confirm p{font:500 16px/1.5 var(--font-body);color:#bfc9df;margin:12px 0}
 .exit-confirm button{width:100%;font-weight:700;min-height:48px;border-radius:12px;background:none;border:none;color:inherit;cursor:pointer}
-.exit-confirm button:first-of-type{background:var(--orange);color:var(--midnight)}
+.exit-confirm button:first-of-type{background:var(--orange-action-fill,var(--orange));color:var(--midnight)}
 .exit-confirm button:active{transform:scale(.97)}
 
 .exit-fallback{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;text-align:center;background:#090a10;color:var(--white);gap:16px;padding:24px}
 .exit-fallback h2{font:400 38px var(--font-title);text-transform:uppercase}
 .exit-fallback p{max-width:310px;line-height:1.5;color:#bfc9df}
 main:has(.exit-fallback)>:not(.exit-fallback){display:none}
-main .exit-fallback button{background:var(--orange);color:#090a10;padding:14px 22px;font-weight:750;border-radius:12px}
+main .exit-fallback button{background:var(--orange-action-fill,var(--orange));color:#090a10;padding:14px 22px;font-weight:750;border-radius:12px}
 
 /* Shared public fixture and records backdrop */
 main:is(.club-records,.board-lobby.schedule){
@@ -1041,3 +1043,25 @@ dialog.visit-data-modal{--dialog-content-height:720px}
 .dialog-placeholder .placeholder-names i{height:22px}
 .modal-value-placeholder{width:44px;max-width:100%;height:22px;justify-self:center}
 @media(prefers-reduced-motion:reduce){.dialog-placeholder i,.modal-value-placeholder{animation:none}}
+
+/* Orange-filled actions share these states across routes; decorative orange is unchanged. */
+@media(hover:hover){
+  :is(button,a):is(.orange,.orange-action,.primary-action,.install-prompt-primary,
+    .exit-confirm button:first-of-type,main .exit-fallback button,
+    .board-lobby button.join,.date-row a,.spectator .join-station,.fixture-options a.go-live,
+    .club-scorer .key.enter,.club-scorer .choices .primary,.nine button.primary,
+    .member .actions a:first-child,.guardian-admin :is(.fixture,.bracket) button:is([data-next=true],[data-picked=true])):not(:disabled,[aria-disabled=true]):hover{
+    --orange-action-fill:var(--orange-hover);
+    --orange-action-shadow:0 0 18px #ff7a1a40;
+    color:var(--midnight);filter:none;box-shadow:var(--orange-action-ring,0 0 0 transparent),var(--orange-action-shadow);
+  }
+}
+:is(button,a):is(.orange,.orange-action,.primary-action,.install-prompt-primary,
+  .exit-confirm button:first-of-type,main .exit-fallback button,
+  .board-lobby button.join,.date-row a,.spectator .join-station,.fixture-options a.go-live,
+  .club-scorer .key.enter,.club-scorer .choices .primary,.nine button.primary,
+  .member .actions a:first-child,.guardian-admin :is(.fixture,.bracket) button:is([data-next=true],[data-picked=true])):not(:disabled,[aria-disabled=true]):active{
+  --orange-action-fill:var(--orange-pressed);
+  --orange-action-shadow:inset 0 3px 9px #4d210080;
+  color:var(--midnight);filter:none;box-shadow:var(--orange-action-ring,0 0 0 transparent),var(--orange-action-shadow);
+}
