@@ -497,3 +497,70 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
  .club-scorer.match-scorer[data-doubles] .player .avg{font-size:clamp(20px,3.8dvh,34px)}
  .club-scorer.match-scorer[data-doubles] .player .turn{font-size:clamp(14px,2.8dvh,24px)}
 }
+
+/* Match scorer: the legs strip has its own row, never intruding into either score.
+   Give the history room and keep touch keys large enough to use reliably. */
+.club-scorer.match-scorer .players{grid-template-rows:auto minmax(0,1fr);row-gap:clamp(3px,.5dvh,7px)}
+.club-scorer.match-scorer .players>.legs{position:static;grid-area:1/1/2/3;justify-self:center;translate:none;display:flex;flex-direction:row;align-items:center;gap:10px;background:#151725;border:1px solid var(--line);padding:3px 14px;border-radius:10px;box-shadow:none;z-index:auto}
+.club-scorer.match-scorer .legs small{font-size:clamp(11px,1.65dvh,16px);line-height:1}
+.club-scorer.match-scorer .legs b{font-size:clamp(15px,2.35dvh,24px);line-height:1.1;gap:9px}
+.club-scorer.match-scorer .legs i{height:.8em}
+.club-scorer.match-scorer .players>.player{grid-row:2;height:auto;min-height:0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;align-items:center;column-gap:4px;row-gap:clamp(2px,.4dvh,6px);padding:clamp(6px,1.2dvh,18px) clamp(8px,1.7vw,30px)}
+.club-scorer.match-scorer .players>.player:first-child{grid-column:1}
+.club-scorer.match-scorer .players>.player:nth-child(2){grid-column:2}
+.club-scorer.match-scorer .player>:is(.name,.score-name){grid-area:1/1/2/3;min-width:0;align-self:start}
+.club-scorer.match-scorer .remaining-score-area{grid-area:2/1/3/3;align-self:stretch;min-width:0;min-height:0;display:flex;align-items:center;container-type:size}
+.club-scorer.match-scorer .player .remaining-score-area .score{font-size:min(104cqh,57cqw,340px);line-height:.95;white-space:nowrap;margin:0}
+.club-scorer.match-scorer .player .remaining-score-area .score.long{font-size:min(100cqh,42cqw,285px)}
+.club-scorer.match-scorer .player .avg,.club-scorer.match-scorer .player .turn{position:static;inset:auto;height:auto;min-width:0;line-height:1.2;white-space:nowrap;margin:0;align-self:center}
+.club-scorer.match-scorer .player .avg{grid-area:3/1/4/2;justify-self:start}
+.club-scorer.match-scorer .player .turn{grid-area:3/2/4/3;justify-self:end;gap:3px}
+.club-scorer.match-scorer .player:nth-child(2) .avg{grid-area:3/2/4/3;justify-self:end}
+.club-scorer.match-scorer .player:nth-child(2) .turn{grid-area:3/1/4/2;justify-self:start}
+.club-scorer.match-scorer .player .turn svg{width:.9em;height:1em;flex:none}
+.club-scorer.match-scorer #history .row.visit{height:clamp(42px,5.7dvh,72px);padding-bottom:clamp(4px,.65dvh,8px);font-size:clamp(22px,min(4.1vw,3.6dvh),40px);line-height:1.16}
+.club-scorer.match-scorer #history .row.visit button{line-height:1.16;min-width:0;white-space:nowrap}
+.club-scorer.match-scorer #history .row.visit>span:nth-child(3){font-size:clamp(14px,min(2.6vw,2.5dvh),24px)}
+.club-scorer.match-scorer #history .row.head{height:clamp(32px,4.2dvh,48px)}
+.club-scorer.match-scorer #history .row.head span{font-size:clamp(12px,min(2.35vw,2.1dvh),20px)}
+.club-scorer.match-scorer .pad{grid-template-rows:repeat(4,minmax(44px,1fr));gap:clamp(5px,.8dvh,10px);padding-bottom:0}
+.club-scorer.match-scorer .entry{margin:clamp(3px,.6dvh,8px) 0;min-height:0}
+@media(max-width:600px){
+ .club-scorer.match-scorer .player .avg{font-size:clamp(11px,3.4vw,16px)}
+ .club-scorer.match-scorer .player .avg small{font-size:.65em}
+ .club-scorer.match-scorer .player .turn{font-size:clamp(9px,2.55vw,13px)}
+ .club-scorer.match-scorer #history .row.visit{font-size:clamp(20px,5.5vw,27px)}
+ .club-scorer.match-scorer #history .row.visit>span:nth-child(3){font-size:clamp(12px,3.5vw,17px)}
+}
+/* Touch portrait: the recovered area is divided between the hero and history. */
+@media(orientation:portrait){
+ .club-scorer.match-scorer{grid-template-rows:7.5% 28% minmax(0,1fr) 7% minmax(196px,23.5%) 6.5%}
+ .club-scorer.match-scorer[data-doubles]{grid-template-rows:7.5% 32% minmax(0,1fr) 7% minmax(196px,23.5%) 6.5%}
+}
+/* Touch landscape: the keypad stays alongside the history, taking less width. */
+@media((max-width:959px) or (pointer:coarse)) and (orientation:landscape){
+ .club-scorer.match-scorer{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:10% 42% 10% minmax(0,29%) 9%}
+ .club-scorer.match-scorer[data-doubles]{grid-template-rows:10% 46% 10% minmax(0,25%) 9%}
+ .club-scorer.match-scorer .pad{grid-template-rows:repeat(4,minmax(0,1fr));gap:5px}
+ .club-scorer.match-scorer #history .row.visit{font-size:clamp(20px,4dvh,32px)}
+}
+/* Desktop and hybrids retain keyboard-first behavior, even if also touch-capable. */
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .club-scorer.match-scorer{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:clamp(52px,8dvh,92px) minmax(0,50fr) minmax(0,30fr) auto}
+ .club-scorer.match-scorer[data-doubles]{grid-template-rows:clamp(52px,8dvh,92px) minmax(0,54fr) minmax(0,26fr) auto}
+ .club-scorer.match-scorer .entry{min-height:58px;margin:0}
+ .club-scorer.match-scorer #history .row.visit{font-size:clamp(24px,4dvh,40px)}
+}
+
+/* Read the average and active-turn indicator from across the room. */
+.club-scorer.match-scorer .players>.player .avg{font-size:clamp(16px,min(3.65vw,3.6dvh),36px)}
+.club-scorer.match-scorer .players>.player .avg small{font-size:.65em}
+.club-scorer.match-scorer .players>.player .turn{font-size:clamp(12px,min(2.85vw,3.1dvh),28px)}
+@media(max-width:600px){
+ .club-scorer.match-scorer .players>.player .avg{font-size:clamp(13px,3.85vw,19px)}
+ .club-scorer.match-scorer .players>.player .turn{font-size:clamp(10px,3vw,15px)}
+}
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .club-scorer.match-scorer .players>.player .avg{font-size:clamp(23px,4.25dvh,40px)}
+ .club-scorer.match-scorer .players>.player .turn{font-size:clamp(16px,3.2dvh,30px)}
+}

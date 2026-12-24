@@ -130,11 +130,9 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     <section className="players" data-outcome={outcome?.kind}>
       {players.map((name,p)=><div key={p} className={'player'+(outcome?.player===p?(outcome.kind==='match'?' won':' leg-won'):!result&&!setup&&p===(game.starter+rows.length)%2?' active':'')}>
         {members?<div className="score-name"><PairIdentity team={name} members={members[p]} primary={displayedMember(p)} active={!result&&!setup&&p===nextSide}/></div>:<div className="name">{name}</div>}
-        {members?<div className="pair-score-area"><button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length||!!members}
+        <div className="remaining-score-area"><button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length||!!members}
           aria-label={rows.length||members?players[p]+' remaining '+left[p]:'Start with '+players[p]}
-          onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button></div>:<button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length||!!members}
-          aria-label={rows.length||members?players[p]+' remaining '+left[p]:'Start with '+players[p]}
-          onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button>}
+          onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button></div>
         <div className="avg">{score.averages[p].toFixed(2)} <small>avg</small></div>
         <div className="turn">{outcome?.player===p?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
