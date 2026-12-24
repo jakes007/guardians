@@ -15,9 +15,10 @@ const {storeTeamFixture,updateTeamFixture}=await import('../lib/team-fixture-sto
 const {snapshotTeamLineup}=await import('../lib/team-rosters.ts');
 const {deleteTeamRoster}=await import('../lib/team-roster-store.ts');
 const {matches,makeRound}=await import('../lib/fixtures.ts');
-const {createTeamFixture,saveTeamFixture}=await import('../app/admin/team-fixture-actions.ts');
+const {createTeamFixture,saveTeamFixture,changeDoublesSchedule}=await import('../app/admin/team-fixture-actions.ts');
 const {loadFixturePage,loadEditor,saveEditor,publishFixture,finishRound,changeMatch}=await import('../app/admin/fixtures/actions.ts');
-const {publicRound}=await import('../lib/live-boards.ts');
+const {publicRound,spectatorFeed,hasConnectedBoard}=await import('../lib/live-boards.ts');
+const {GET:eventsGet}=await import('../app/api/events/route.ts');
 hook.deregister();
 const start='2026-12-24T19:00';
 function roster(n,kind='Teams'){
@@ -27,7 +28,7 @@ function mock(rosters){
   const rows=new Map(rosters.map(r=>['teamRosters/'+r.id,r])),reads=[],writes=[];
   const ref=p=>({path:p,id:p.split('/').at(-1),get:async()=>{reads.push(p);return snap(p)},collection:()=>{throw Error('Draft must not access scoring or player collections')}});
   const snap=p=>({id:p.split('/').at(-1),exists:rows.has(p),get:k=>rows.get(p)?.[k]});
-  const db={doc:ref,runTransaction:async fn=>fn({
+  const db={doc:ref,collection:name=>{assert.equal(name,'events');return {where:()=>({select:()=>({get:async()=>({docs:[...rows.keys()].filter(p=>p.startsWith('events/')).map(p=>{reads.push(p);return {...snap(p),ref:ref(p)}})})})})}},runTransaction:async fn=>fn({
     get:async r=>{reads.push(r.path);return snap(r.path)},
     getAll:async(...refs)=>{reads.push(...refs.map(r=>r.path));return refs.map(r=>snap(r.path))},
     create:(r,v)=>{assert.ok(!rows.has(r.path));writes.push(r.path);rows.set(r.path,v)},
@@ -153,4 +154,59 @@ test('local lineup edits reuse known members, validate new identities and reject
   assert.equal((await updateTeamFixture(m.db,id,'admin',2,defaultTeamSettings('Both',[bad,lineups[1]],[1]))).ok,false);assert.deepEqual(m.writes,[]);
   const foreign={...defaultTeamSettings('Both',[edited,lineups[1]],[1])};foreign.rosters[0].temporary.id=rosterId(123);
   assert.equal(validTeamSettings(foreign),false);
+});
+
+test('doubles publish and activate saved snapshots; public schedules and Up Next agree without scoring reads or writes',async()=>{
+  for(const format of ['Round robin','Knockout','Double elimination','Both']){
+    const rosters=[1,2,3,4].map(n=>roster(n,'Doubles')),m=mock(rosters);
+    globalThis.teamFixtureDb=m.db;
+    let result=await storeTeamFixture(m.db,id,'admin','Sample doubles', '2099-12-24T19:00','Doubles',defaultTeamSettings(format,rosters.map(snapshot=>snapshotTeamLineup(snapshot)),[1,3]));
+    assert.ok(result.ok);
+    const document='events/'+id;
+    m.reads.length=m.writes.length=0;
+    assert.equal(await publicRound(id),null);
+    assert.deepEqual(m.reads,[document]);
+    m.reads.length=0;
+    result=await changeDoublesSchedule(id,1,'publish');
+    assert.ok(result.ok);assert.equal(result.draft.published,true);assert.equal(result.draft.active,-1);
+    assert.deepEqual(m.reads,[document]);assert.deepEqual(m.writes,[document]);
+    assert.equal(m.rows.get(document).status,'Draft');
+    m.reads.length=m.writes.length=0;
+    let projected=await publicRound(id);
+    assert.equal(projected.active,undefined);assert.equal(projected.scheduleOnly,true);
+    assert.equal(projected.rounds[0].r.kind,format==='Both'?'Round robin':format);
+    assert.deepEqual(Object.values(projected.rounds[0].names),rosters.map(r=>r.name));
+    assert.doesNotMatch(JSON.stringify(projected),/team-|Fictional|private|secret/);
+    assert.deepEqual(m.reads,[document]);
+    const pre=await (await eventsGet(new Request('http://local/api/events'))).json();
+    assert.equal(pre[0].id,id);assert.equal(pre[0].active,false);assert.match(pre[0].format,/^Doubles/);
+    m.reads.length=m.writes.length=0;
+    const noop=await changeDoublesSchedule(id,2,'publish');assert.ok(noop.ok);assert.equal(noop.changed,false);assert.deepEqual(m.writes,[]);
+    assert.equal((await changeDoublesSchedule(id,1,'start')).ok,false);assert.deepEqual(m.writes,[]);
+    m.reads.length=0;
+    result=await changeDoublesSchedule(id,2,'start');assert.ok(result.ok);assert.equal(result.draft.active,0);
+    assert.deepEqual(m.reads,[document]);assert.deepEqual(m.writes,[document]);
+    assert.equal(m.rows.get(document).status,'Live');assert.equal(m.rows.get(document).plan,undefined);assert.equal(m.rows.get(document).secret,undefined);
+    m.reads.length=m.writes.length=0;
+    const view=await loadFixturePage(id);assert.equal(view.kind,'team');assert.equal(view.draft.active,0);assert.deepEqual(m.reads,[document]);
+    assert.equal((await saveTeamFixture(id,3,defaultTeamSettings(format,result.draft.rosters,[1,3]))).ok,false);
+    assert.equal(await finishRound(id,0),false);assert.equal(await loadEditor(id),null);assert.equal(await publishFixture(id,false),false);assert.deepEqual(m.writes,[]);
+    assert.equal((await changeDoublesSchedule(id,3,'unpublish')).ok,false);
+    m.reads.length=0;
+    projected=await publicRound(id);assert.equal(projected.active,projected.rounds[0].roundId);assert.deepEqual(m.reads,[document]);
+    if(format==='Both'){assert.equal(projected.stages.length,2);assert.equal(projected.stages[1].layout.places,4);assert.equal(projected.rounds.length,1)}
+    m.reads.length=0;
+    const [feed]=await spectatorFeed();assert.equal(feed.roundId,projected.active);assert.equal(feed.scheduleOnly,true);assert.deepEqual(feed.boards,[]);
+    assert.ok(feed.upcoming.length>0&&feed.upcoming.length<=3);assert.ok(feed.upcoming.every(v=>v.players.every(n=>Object.values(projected.rounds[0].names).includes(n))));
+    assert.deepEqual(m.reads,[document]);assert.equal(await hasConnectedBoard(),false);
+    const live=await (await eventsGet(new Request('http://local/api/events'))).json();assert.equal(live[0].active,true);
+    m.reads.length=m.writes.length=0;
+    result=await changeDoublesSchedule(id,3,'stop');assert.ok(result.ok);assert.equal(result.draft.active,-1);assert.equal(result.draft.published,true);assert.deepEqual(m.reads,[document]);assert.deepEqual(m.writes,[document]);
+    result=await changeDoublesSchedule(id,4,'unpublish');assert.ok(result.ok);assert.equal(await publicRound(id),null);
+  }
+});
+test('team schedules and malformed operations remain protected',async()=>{
+  const rosters=[roster(1),roster(2)],m=mock(rosters);globalThis.teamFixtureDb=m.db;
+  assert.ok((await storeTeamFixture(m.db,id,'admin','Team event',start,'Teams',defaultTeamSettings('Knockout',rosters.map(r=>snapshotTeamLineup(r)),[1]))).ok);
+  m.writes.length=0;assert.equal((await changeDoublesSchedule(id,1,'publish')).ok,false);assert.equal((await changeDoublesSchedule(id,1,'start')).ok,false);assert.equal((await changeDoublesSchedule(id,1,'bogus')).ok,false);assert.equal(await publicRound(id),null);assert.deepEqual(m.writes,[]);
 });

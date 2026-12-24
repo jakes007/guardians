@@ -5,7 +5,7 @@ import {makeRound} from '../lib/fixtures.ts';
 
 registerHooks({resolve(name,ctx,next){
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.testServices'};
-  if(ctx.parentURL?.endsWith('live-boards.ts')&&['./fixtures','./scoring','./match-stats'].includes(name))return next(name+'.ts',ctx);
+  if(ctx.parentURL?.includes('/lib/')&&['./fixtures','./scoring','./match-stats','./team-fixtures','./team-rosters','./event-guests'].includes(name))return next(name+'.ts',ctx);
   if(ctx.parentURL?.endsWith('match-stats.ts')&&name==='./scoring')return next(name+'.ts',ctx);
   return next(name,ctx);
 }});

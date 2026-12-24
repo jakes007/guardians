@@ -28,7 +28,7 @@ function usePublicData<T>(url:string,interval:number,paused=false){
         const response=await fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
         const value=await response.json();
-        if(value===null||value.rounds&&!value.active)wait=30000;
+        if(value===null||value.scheduleOnly||value.rounds&&!value.active)wait=30000;
         if(!disposed){set(value);fail(false)}
       }catch{if(!disposed)fail(true)}
       finally{
@@ -77,19 +77,20 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
     {failed&&<p role="status">Reconnecting to fixtures…</p>}
     {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>No active round</h1>:<>
       <div className="board-heading">
-        <div><h1>{event.name}</h1><span>{data?.complete?'Complete | ':data?<Radio size={18}/>:'Upcoming | '}Round {stage.index+1} | {stage.kind}{data&&' | '+data.r.game}</span></div>
-        {event.active&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
+        <div><h1>{event.name}</h1><span>{event.scheduleOnly?'Doubles | '+(event.active&&data?'Active | ':'Upcoming | '):data?.complete?'Complete | ':data?<Radio size={18}/>:'Upcoming | '}Round {stage.index+1} | {stage.kind}{data&&!event.scheduleOnly&&' | '+data.r.game}</span></div>
+        {event.active&&!event.scheduleOnly&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
       </div>
       <div className="air-tabs round-history" aria-label="Event rounds">{event.stages.map(v=>{
         const sheet=event.rounds.find(r=>r.index===v.index);
-        const status=sheet?.complete?'Complete':sheet?'Live':'Upcoming';
+        const status=event.scheduleOnly?(sheet&&event.active?'Active':'Upcoming'):sheet?.complete?'Complete':sheet?'Live':'Upcoming';
         return <button key={v.index} aria-pressed={v===stage} onClick={()=>setRound(v.index)}>
           <span>Round {v.index+1} | {v.kind}</span><span className="round-state" data-state={status}>{status==='Live'&&<Radio size={14} aria-hidden="true"/>}{status}</span>
         </button>;
       })}</div>
-      {!data?stage.layout&&<> <p className="upcoming-round-note">{stage.kind==='Round robin'?'Players and fixtures will be confirmed when this round starts.':'This is the upcoming knockout bracket. Players and matchups will be confirmed when the round starts.'}</p><Tables key={stage.index} spectator planned {...previewDraw(stage.layout)}/></>:<Tables key={data.roundId} spectator complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
+      {event.scheduleOnly&&<p className="upcoming-round-note" role="status">Doubles fixtures are available. Live scoring and board access are not enabled yet.</p>}
+      {!data?stage.layout&&<> <p className="upcoming-round-note">{stage.kind==='Round robin'?'Players and fixtures will be confirmed when this round starts.':'This is the upcoming knockout bracket. Players and matchups will be confirmed when the round starts.'}</p><Tables key={stage.index} spectator planned structureOnly={event.scheduleOnly} {...previewDraw(stage.layout)}/></>:<Tables key={data.roundId} spectator structureOnly={event.scheduleOnly} planned={event.scheduleOnly&&!event.active} complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
         const board=data.claims[m.key]?.board;
-        if(board||data.results[m.key])select({game:data.roundId+m.key,key:m.key,board,roundIndex:data.index});
+        if(!event.scheduleOnly&&(board||data.results[m.key]))select({game:data.roundId+m.key,key:m.key,board,roundIndex:data.index});
       }}/> }
     </>}
     {selected&&<Options event={eventId} {...selected} completed={!!event?.rounds.find(r=>r.index===selected.roundIndex)?.results[selected.key]} revision={event?.revision??0} close={()=>select(undefined)}/>}

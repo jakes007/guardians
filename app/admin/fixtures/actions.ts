@@ -1,6 +1,6 @@
 'use server';
 import {deleteFixtureData} from '@/lib/delete-fixture';
-import {isSinglesEvent,teamDraftFromDoc} from '@/lib/team-fixtures';
+import {isSinglesEvent,teamFixtureFromDoc} from '@/lib/team-fixtures';
 import {validGuestNames} from '@/lib/event-guests';
 import {syncGuestRegistry} from '@/lib/guest-registry';
 import {isDeepStrictEqual} from 'node:util';
@@ -40,7 +40,7 @@ export async function loadFixturePage(id:string){
   await requireAdmin();
   const ref=event(id),doc=await ref.get();
   if(!doc.exists)return null;
-  if(!isSinglesEvent(doc.get('participantType'))){const draft=teamDraftFromDoc(doc);return draft?{kind:'team' as const,draft}:null}
+  if(!isSinglesEvent(doc.get('participantType'))){const draft=teamFixtureFromDoc(doc);return draft?{kind:'team' as const,draft}:null}
   return {kind:'singles' as const,data:await projectSinglesEditor(ref,doc)};
 }
 async function projectSinglesEditor(ref:FirebaseFirestore.DocumentReference,doc:FirebaseFirestore.DocumentSnapshot){

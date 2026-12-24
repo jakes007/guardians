@@ -1,5 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
-import {formatLabel,resolveTeamLineups,teamDraftFromDoc,validTeamEventFields,validTeamSettings,type TeamDraftSettings,type TeamFixtureDraft} from './team-fixtures';
+import {defaultTeamSettings,formatLabel,lineupIssue,resolveTeamLineups,teamDraftFromDoc,teamFixtureFromDoc,validTeamEventFields,validTeamSettings,type TeamDraftSettings,type TeamFixtureDraft} from './team-fixtures';
 import type {RosterKind} from './team-rosters';
 import {syncGuestRegistry} from './guest-registry';
 
@@ -38,5 +38,27 @@ export async function updateTeamFixture(db:FirebaseFirestore.Firestore,id:string
     for(const roster of resolved.registrations){const {id,...data}=roster;tx.create(db.doc('teamRosters/'+id),{...data,createdBy:actor,createdAt:Date.now()})}
     tx.update(ref,{teamDraft,format:formatLabel(format),boards,revision:revision+1,updatedBy:actor});
     return {ok:true,changed:true,draft:{...previous,...teamDraft,revision:revision+1}};
+  });
+}
+
+export type DoublesScheduleAction='publish'|'unpublish'|'start'|'stop';
+// Use the saved lineup snapshot; one transactional event read and at most
+// one event write. No board/station creation or false scoring history.
+export async function updateDoublesSchedule(db:FirebaseFirestore.Firestore,id:string,actor:string,revision:number,action:DoublesScheduleAction):Promise<Result>{
+  if(!/^[a-f0-9]{64}$/.test(id)||!Number.isSafeInteger(revision)||revision<1||!['publish','unpublish','start','stop'].includes(action))return {ok:false,error:'Check the fixture details.'};
+  const ref=db.doc('events/'+id);
+  return db.runTransaction(async tx=>{
+    const doc=await tx.get(ref),fixture=teamFixtureFromDoc(doc);
+    if(!fixture||fixture.participantType!=='Doubles'||fixture.revision!==revision||doc.get('plan')||doc.get('secret'))return {ok:false,error:'This fixture changed. Reload before continuing.'};
+    const live=fixture.active===0;
+    if(live&&action!=='stop'&&action!=='start'||!live&&action==='stop')return {ok:false,error:'Return to the draft before changing publication.'};
+    const settings={...defaultTeamSettings(fixture.format,fixture.rosters,fixture.boards),groups:fixture.groups,qualifiers:fixture.qualifiers,third:fixture.third};
+    if(!validTeamSettings(settings)||lineupIssue(fixture.rosters,'Doubles'))return {ok:false,error:'Check the lineups and competition settings.'};
+    const published=action!=='unpublish',active=action==='start'?0:-1;
+    if(fixture.published===published&&fixture.active===active)return {ok:true,draft:fixture,changed:false};
+    const scheduleStartedAt=active===0?Date.now():null;
+    tx.update(ref,{published,active,status:active===0?'Live':'Draft',scheduleStartedAt,revision:revision+1,updatedBy:actor});
+    const {scheduleStartedAt:oldStarted,...previous}=fixture;
+    return {ok:true,changed:true,draft:{...previous,published,active,revision:revision+1,...(scheduleStartedAt?{scheduleStartedAt}:{})}};
   });
 }

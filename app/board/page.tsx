@@ -2,7 +2,7 @@
 import Link from '@/app/page-link';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,House} from 'lucide-react';
-type Fixture={complete?:boolean;name:string;start:string;format:string;id:string|null};
+type Fixture={complete?:boolean;active?:boolean;name:string;start:string;format:string;id:string|null};
 import './board.css';
 
 export default function Events(){
@@ -49,7 +49,7 @@ export default function Events(){
           const date=new Date(event.start);
           return <article key={event.id||i} className="date-row">
             <time dateTime={event.start}><b>{event.start.slice(8,10)}</b>{date.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</time>
-            <div><small>{event.complete?'Complete | ':event.id?'Live | ':''}{event.start.slice(11,16)} SAST</small><h2>{event.name}</h2><span>{event.format}</span></div>
+            <div><small>{event.complete?'Complete | ':event.active?'Live | ':''}{event.start.slice(11,16)} SAST</small><h2>{event.name}</h2><span>{event.format}</span></div>
             {event.id?<Link href={'/board/'+event.id+'/fixtures'}>{event.complete?'View rounds':'View fixtures'} <ArrowRight size={18}/></Link>:<strong>Scheduled</strong>}
           </article>
         })}

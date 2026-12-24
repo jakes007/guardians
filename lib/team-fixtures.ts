@@ -9,7 +9,7 @@ export {isSinglesEvent} from './fixtures';
 export type TeamLineup=NonNullable<ReturnType<typeof snapshotTeamLineup>>&{saveForFuture?:boolean};
 export type RosterRef={rosterId:string;rosterRevision:number;temporary?:RosterDraft;saveForFuture?:boolean};
 export type TeamDraftSettings={format:FixtureFormat;rosters:RosterRef[];boards:number[];groups:number;qualifiers:number;third:boolean};
-export type TeamFixtureDraft={id:string;name:string;start:string;participantType:RosterKind;revision:number;rosters:TeamLineup[];format:FixtureFormat;boards:number[];groups:number;qualifiers:number;third:boolean};
+export type TeamFixtureDraft={id:string;name:string;start:string;participantType:RosterKind;revision:number;rosters:TeamLineup[];format:FixtureFormat;boards:number[];groups:number;qualifiers:number;third:boolean;published?:boolean;active?:number;scheduleStartedAt?:number};
 export const formatLabel=(f:FixtureFormat)=>f==='Both'?'Round robin | Knockout':f;
 
 export function defaultTeamSettings(format:FixtureFormat,rosters:TeamLineup[],boards:number[]):TeamDraftSettings{
@@ -84,10 +84,23 @@ export async function resolveTeamLineups(tx:FirebaseFirestore.Transaction,db:Fir
   const error=lineupIssue(lineups,kind);
   return error?{ok:false,error}:{ok:true,lineups,registrations,guests,knownGuests};
 }
+// Schedule activation is distinct from scoring. Only doubles can be published
+// or activated in this phase; there is no singles plan, credential or game log.
+export function teamFixtureFromDoc(doc:FirebaseFirestore.DocumentSnapshot):TeamFixtureDraft|null{
+  const kind=doc.get('participantType'),draft=doc.get('teamDraft'),status=doc.get('status'),active=doc.get('active'),published=doc.get('published')===true,started=doc.get('scheduleStartedAt');
+  if(!doc.exists||doc.get('deleting')||!isTeamType(kind)||!draft)return null;
+  const editable=status==='Draft'&&active===-1&&(kind==='Doubles'||!published);
+  const scheduled=kind==='Doubles'&&status==='Live'&&active===0&&published&&Number.isSafeInteger(started)&&started>0&&!doc.get('plan')&&!doc.get('secret');
+  if(!editable&&!scheduled)return null;
+  return {id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),participantType:kind,revision:Number(doc.get('revision')||0),format:draft.format,boards:draft.boards,groups:draft.groups,qualifiers:draft.qualifiers,third:draft.third,rosters:draft.rosters,published,active,...(scheduled?{scheduleStartedAt:started}:{})};
+}
 export function teamDraftFromDoc(doc:FirebaseFirestore.DocumentSnapshot):TeamFixtureDraft|null{
-  const kind=doc.get('participantType'),draft=doc.get('teamDraft');
-  if(!doc.exists||doc.get('deleting')||doc.get('status')!=='Draft'||doc.get('published')||doc.get('active')!==-1||!isTeamType(kind)||!draft)return null;
-  return {id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),participantType:kind,revision:Number(doc.get('revision')||0),format:draft.format,boards:draft.boards,groups:draft.groups,qualifiers:draft.qualifiers,third:draft.third,rosters:draft.rosters};
+  const fixture=teamFixtureFromDoc(doc);
+  return fixture?.active===-1?fixture:null;
+}
+export function publicDoublesSchedule(doc:FirebaseFirestore.DocumentSnapshot){
+  const fixture=teamFixtureFromDoc(doc);
+  return fixture?.participantType==='Doubles'&&fixture.published?fixture:null;
 }
 export function makeTeamDraftRounds(format:FixtureFormat,rosters:TeamLineup[],groups:number,qualifiers:number,third:boolean):{r:Round;names:Names;upcoming:boolean}[]{
   const order=rosters.map(t=>t.rosterId),names=Object.fromEntries(rosters.map(t=>[t.rosterId,t.name]));

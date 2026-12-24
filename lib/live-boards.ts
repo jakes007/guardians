@@ -3,6 +3,7 @@ import {services} from '@/lib/guardians';
 import {isSinglesEvent,plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
 import {newGame,routes,tally,liveFixtureScore,fromVisits,replayVisits,type Game,type Leg,type Command} from './scoring';
 import {legFrame,combineFrames,type StatsFrame} from './match-stats';
+import {makeTeamDraftRounds,publicDoublesSchedule,type TeamFixtureDraft} from './team-fixtures';
 
 function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
   return !!station&&!!salt&&station.get('seen')>now-45000&&station.get('expires')>now&&station.get('salt')===salt;
@@ -69,10 +70,26 @@ async function projectRound(id:string,plan:Plan,row:FirebaseFirestore.DocumentSn
 type PublicRound=Awaited<ReturnType<typeof projectRound>>;
 const archives=new Map<string,{revision:number;until:number;rows:PublicRound[]}>();
 
+function doublesRound(fixture:TeamFixtureDraft){
+  const stages=makeTeamDraftRounds(fixture.format,fixture.rosters,fixture.groups,fixture.qualifiers,fixture.third);
+  return {stages,first:stages[0],roundId:roundPrefix(fixture.id,0,fixture.scheduleStartedAt??fixture.revision)};
+}
 export async function publicRound(id:string){
   const ref=services().db.doc('events/'+id);
   const doc=await ref.get();
-  if(!doc.exists||!isSinglesEvent(doc.get('participantType'))||!['Live','Round complete'].includes(doc.get('status'))||doc.get('deleting'))return null;
+  if(!doc.exists||doc.get('deleting'))return null;
+  if(!isSinglesEvent(doc.get('participantType'))){
+    const fixture=publicDoublesSchedule(doc);
+    if(!fixture)return null;
+    const {stages,first,roundId}=doublesRound(fixture);
+    if(!first)return null;
+    // No member IDs, roster IDs, credentials or scoring records leave the server.
+    const sheet=publicSheet(first.r,first.names,{},{},{});
+    return {name:fixture.name,revision:fixture.revision,active:fixture.active===0?roundId:undefined,scheduleOnly:true,participantType:'Doubles',
+      stages:stages.map((stage,index)=>({index,kind:stage.r.kind,layout:index===0?undefined:plannedLayout(stage.r)})),
+      rounds:[{index:0,complete:false,roundId,...sheet}]};
+  }
+  if(!['Live','Round complete'].includes(doc.get('status')))return null;
   const index=Number(doc.get('active')),revision=Number(doc.get('revision')),plan:Plan=doc.get('plan');
   const rounds=ref.collection('rounds');
   const cached=archives.get(id);
@@ -96,14 +113,23 @@ export async function publicRound(id:string){
   }
   const sheets=active?[...history,active]:history.slice();
   const stages=plan.rounds.map((r,index)=>({index,kind:r.kind,layout:sheets.some(v=>v.index===index)?undefined:plannedLayout(r)}));
-  return {name:plan.name,revision,active:active?.roundId,stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
+  return {name:plan.name,revision,active:active?.roundId,scheduleOnly:false,participantType:'Singles',stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
 }
 export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
 
 async function readFeed(){
   const db=services().db;
-  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision','participantType').get();
-  return Promise.all(events.docs.filter(d=>isSinglesEvent(d.get('participantType'))).map(async doc=>{
+  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision','participantType','name','status','published','teamDraft','scheduleStartedAt','deleting').get();
+  const feed=await Promise.all(events.docs.map(async doc=>{
+    if(!isSinglesEvent(doc.get('participantType'))){
+      const fixture=publicDoublesSchedule(doc);
+      if(!fixture||fixture.active!==0)return null;
+      const {first,roundId}=doublesRound(fixture);
+      if(!first)return null;
+      const waiting=matches(first.r).filter(m=>m.a&&m.b);
+      const upcoming=waiting.slice().sort((a,b)=>a.number-b.number).slice(0,3).map(m=>({label:m.label,number:m.number,players:[first.names[m.a],first.names[m.b]]}));
+      return {id:doc.id,name:fixture.name,roundId,start:fixture.start,scheduleOnly:true,remaining:waiting.length,upcoming,boards:[]};
+    }
     const plan:Plan=doc.get('plan'),index=doc.get('active');
     const r=plan.rounds[index];
     const [round,stations]=await Promise.all([
@@ -147,13 +173,14 @@ async function readFeed(){
       return {board,online,detail,lastGame,players:match?[names[match.a],names[match.b]]:[],playerNames:match?[partsFor(match.a),partsFor(match.b)]:[],
         left:score?.left||[r.game,r.game],legs:score?.legs||[0,0]};
     });
-    return {id:doc.id,name:plan.name,roundId:prefix,start:String(doc.get('start')),remaining:waiting.length,upcoming,boards};
+    return {id:doc.id,name:plan.name,roundId:prefix,start:String(doc.get('start')),scheduleOnly:false,remaining:waiting.length,upcoming,boards};
   }));
+  return feed.filter(e=>e!==null);
 }
 
 export async function spectatorFeed(){
   return (await boardFeed()).map(event=>({
-    id:event.id,name:event.name,roundId:event.roundId,start:event.start,upcoming:event.upcoming,remaining:event.remaining,
+    id:event.id,name:event.name,roundId:event.roundId,start:event.start,scheduleOnly:event.scheduleOnly,upcoming:event.upcoming,remaining:event.remaining,
     boards:event.boards.map(({board,online,players,playerNames,left,legs,detail,lastGame})=>({
       board,online,players,playerNames,left,legs,detail,lastGame
     }))

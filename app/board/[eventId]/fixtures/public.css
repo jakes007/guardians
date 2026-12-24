@@ -35,3 +35,6 @@
 
 .guardian-admin.fx.spectator .matrix .fixture button.occupied:enabled{display:grid;place-content:center}.guardian-admin.fx.spectator .matrix .fixture button.occupied:enabled::before{display:none}
 .guardian-admin.fx.spectator .matrix .fixture button small.numeric-data{font-size:.95em;font-weight:650;line-height:1.15}.guardian-admin.fx.spectator .ko-player small.numeric-data{font-size:.9em;font-weight:650}
+
+.guardian-admin.fx.spectator .ko-match header button[data-ready=true]{color:#93ffbf}
+.spectator .round-state[data-state=Active]{color:#a9e4c4}

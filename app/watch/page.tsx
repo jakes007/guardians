@@ -31,7 +31,7 @@ export default function Watch(){
         const response=await fetch('/api/watch',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
         const next:Feed=await response.json();
-        nextRead=Date.now()+(next.some(e=>e.boards.some(b=>b.detail))?0:next.length?3500:11000);
+        nextRead=Date.now()+(next.some(e=>e.boards.some(b=>b.detail))?0:next.some(e=>!e.scheduleOnly)?3500:next.length?28000:11000);
         setEvents(next);
         setOffline(false);
         if(requested){
@@ -100,7 +100,8 @@ export default function Watch(){
     {(events||offline)&&<div>
       {sorted.length>1&&<div className="air-tabs">{sorted.map(e=><button key={e.roundId} aria-pressed={e===event} onClick={()=>choose(e.roundId)}>{e.name}</button>)}</div>}
       <h2>{event?.name||'No games live right now'}</h2>
-      <div className="watch-grid">{[1,2,3].map(board=>{
+      {event?.scheduleOnly&&<p role="status">Doubles | Fixtures active. Board access and scoring are not enabled yet.</p>}
+      {!event?.scheduleOnly&&<div className="watch-grid">{[1,2,3].map(board=>{
         const b:Board=event?.boards.find(v=>v.board===board)??{board,online:false,detail:null,lastGame:null,players:[],playerNames:[],legs:[],left:[]};
         const last=!b.detail&&b.lastGame;
         const outcome=scoreboardWinner(b.legs,b.left,b.detail?.checkout??0,!!b.detail?.finished);
@@ -114,7 +115,7 @@ export default function Watch(){
               <span>{name}{outcome?.player===i&&<small className="winner-label">{outcome.kind==='match'?'Winner':'Leg winner'}</small>}</span><b>{b.legs[i]}</b><strong key={b.left[i]}>{b.left[i]}</strong>
             </span>)}</>:last?last.players.map((name,i)=><span key={i} className={'final-row'+(last.legs[i]>last.legs[1-i]?' won':'')}><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
         </button>
-      })}</div>
+      })}</div>}
       {event&&<><h2 className="queue-title">Up next{event.remaining>event.upcoming.length&&<small>{event.remaining} matches remaining</small>}</h2>
         {event.upcoming.length?<ol className="queue">{event.upcoming.map((m,i)=><li key={i}>
           <small>{m.label} | Game {m.number}</small><span>{m.players[0]}</span><em>vs</em><span>{m.players[1]}</span>

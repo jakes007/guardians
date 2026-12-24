@@ -103,7 +103,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
       loading=true;
       try{
         const events=await liveBoards();
-        nextRead=Date.now()+(events.length?0:12000);
+        nextRead=Date.now()+(events.some(e=>!e.scheduleOnly)?0:events.length?28000:12000);
         if(active){setLiveEvents(events);setBoardError(false)}
       }catch{if(active)setBoardError(true)}
       finally{loading=false}
@@ -118,6 +118,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
       <Link className="nav-page-link" href={'/admin/fixtures/'+event.id} onClick={()=>setPanel('')}>
         {event.name}<ArrowRight/>
       </Link>
+      {event.scheduleOnly&&<p>Doubles | Fixtures active. Scoring pending.</p>}
       {event.boards.map(({board,online,players,left,legs})=><article key={board} className="glass">
         <div className="line"><h2>Board {board}</h2>
           <strong className={online?'live':''}>{!online?'Offline':players.length?'Live':'Ready'}</strong>

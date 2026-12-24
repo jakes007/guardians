@@ -39,3 +39,8 @@
 .guardian-admin .team-draft-delete{color:#ffb2b2;border-color:#b9626280;justify-self:start}
 @media(max-width:1100px){.team-draft-workspace{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.team-draft-heading>div{width:100%}.team-draft-heading>div button{flex:1;padding:8px 4px}.team-draft-roster{grid-template-columns:minmax(0,1fr) 36px 36px}.guardian-admin .team-draft-roster button{width:36px}}
+
+.team-schedule-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.guardian-admin .team-schedule-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:9px;font-weight:var(--weight-control);font-size:14px;color:#a8c6ff;text-decoration:none}
+.guardian-admin .team-schedule-actions a:hover{border-color:var(--blue)}
+@media(max-width:650px){.team-schedule-actions>*{flex:1 1 100%;text-align:center}.guardian-admin .team-draft-heading>div button{font-size:clamp(12px,3.5vw,14px);white-space:nowrap}}
