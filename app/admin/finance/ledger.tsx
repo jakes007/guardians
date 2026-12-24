@@ -105,7 +105,8 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {!list.length&&<p>No entries found</p>}
         {list.map(r=><button key={r.id} className="book-row" data-flow={r.voided||!bank||r.kind==='Opening balance'?undefined:r.cents>0?'in':'out'} onClick={()=>inspect(r)}>
           {bank&&r.kind==='Opening balance'?<Wallet/>:r.cents<0?<ArrowUpRight/>:r.cents>0?<ArrowDownLeft/>:wine?<Wine/>:<Coins/>}
-          <span>{r.note}<small>{date(r.day)} | {bank?r.category:r.kind}{Object.keys(r.names).length===1?' | '+Object.values(r.names)[0]:''}</small></span>
+          <span className="book-row-heading"><span className="book-row-name">{r.note}</span><time dateTime={r.day} className="book-row-date numeric-data">{date(r.day)}</time></span>
+          <small className="book-row-details">{bank?r.category:r.kind}{Object.keys(r.names).length===1?' | '+Object.values(r.names)[0]:''}</small>
           <b className={r.cents>0?'paid':''}>{r.voided?'Voided':!bank&&amount(r)<0?'Credit '+money(-amount(r)):money(amount(r))}</b><ChevronRight/></button>)}
       </article>
     </div>

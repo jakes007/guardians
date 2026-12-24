@@ -130,3 +130,10 @@
 .guardian-admin .directory .preview-player{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;color:#cbdcff;background:#192c54;border:1px solid #4365ad;border-radius:10px;font-weight:650;transition:background .2s,transform .18s}
 .guardian-admin .directory .preview-player:hover{background:#213b6a}
 .guardian-admin .directory .preview-player:active{transform:scale(.97)}
+
+/* Keep the full access-reset label on tablets/desktops and prevent stacked phone text. */
+.guardian-admin .directory .member-controls .access-reset-mobile{display:none}
+@media(max-width:650px){
+  .guardian-admin .directory .member-controls .access-reset-wide{display:none}
+  .guardian-admin .directory .member-controls .access-reset-mobile{display:inline;white-space:nowrap}
+}

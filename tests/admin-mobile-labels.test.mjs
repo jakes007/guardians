@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+test('mobile admin abbreviations preserve full accessible names and the original actions',()=>{
+  const setup=readFileSync('app/admin/control.tsx','utf8'),controlCss=readFileSync('app/admin/control.css','utf8');
+  const players=readFileSync('app/admin/players/players-directory.tsx','utf8'),playerCss=readFileSync('app/admin/players/players.css','utf8');
+  assert.ok(setup.includes('className="format-label-wide">Round robin + knockout'));
+  assert.ok(setup.includes('className="format-label-mobile">Round robin + K/O'));
+  assert.ok(setup.includes("aria-label={f==='Both'?'Round robin + knockout':f}"));
+  assert.ok(players.includes('className="access-reset-wide">Reset access'));
+  assert.ok(players.includes('className="access-reset-mobile">Reset'));
+  assert.ok(players.includes("await unlinkPlayer(confirm.player.id,confirm.player.email)"));
+  assert.match(controlCss,/format-label-mobile\{display:none\}/);
+  assert.match(playerCss,/access-reset-mobile\{display:none\}/);
+});
+test('finance actions retain both labels with phone-only equal-sized nowrap styling',()=>{
+  const css=readFileSync('app/admin/control.css','utf8'),setup=readFileSync('app/admin/control.tsx','utf8');
+  assert.ok(setup.includes('<span>Record payment</span>'));
+  assert.ok(setup.includes('<span>Add expense</span>'));
+  assert.ok(css.includes('#finance .pair button{font-size:clamp(12px,3.6vw,14.5px)'));
+  assert.ok(css.includes('#finance .pair button>span{white-space:nowrap;overflow-wrap:normal}'));
+});
+
+test('finance transaction heading includes a semantic date and a vertical divider above the other details',()=>{
+  const ledger=readFileSync('app/admin/finance/ledger.tsx','utf8'),css=readFileSync('app/admin/finance/finance.css','utf8');
+  assert.ok(ledger.includes('className="book-row-heading"'));
+  assert.ok(ledger.includes('<time dateTime={r.day} className="book-row-date numeric-data">'));
+  assert.ok(ledger.indexOf('className="book-row-heading"')<ledger.indexOf('className="book-row-details"'));
+  assert.ok(css.includes('.book-row-date{border-inline-start:1px solid var(--line)'));
+  assert.ok(css.includes('.book-row-details{grid-area:2 / 2 / 3 / 3'));
+  assert.ok(css.includes('.book-row>svg:first-child{grid-area:1 / 1 / 2 / 2'));
+  assert.ok(css.includes('.book-row>svg:last-child{grid-area:2 / 4 / 3 / 5'));
+  assert.ok(css.includes('.book-row>b{grid-area:2 / 3 / 3 / 4'));
+});

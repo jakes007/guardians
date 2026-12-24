@@ -192,7 +192,7 @@ export default function PlayersDirectory({
                   <a className="preview-player" href={'/admin/players/'+player.id}><LayoutDashboard/>View dashboard</a>
                   <div className="member-controls">
                     <button onClick={()=>openEdit(player)}><Pencil/>Edit</button>
-                    <button onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>{player.resetPending?'Retry reset':player.linked?'Unlink':'Reset access'}</button>
+                    <button aria-label={player.resetPending?'Retry reset':player.linked?'Unlink':'Reset access'} onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>{player.resetPending?'Retry reset':player.linked?'Unlink':<><span className="access-reset-wide">Reset access</span><span className="access-reset-mobile">Reset</span></>}</button>
                     <button className="remove-member" onClick={()=>setConfirm({type:'delete',player})}><Trash2/>Delete</button>
                   </div>
                 </article>
