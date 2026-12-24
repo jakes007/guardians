@@ -249,8 +249,8 @@ export function publicSheet(r:Round,names:Names,results:Results,manual:Names,cla
 }
 
 export function plannedLayout(r:Round){
-  const {kind,count,groups,sizes,game,legs,best,draw,points,third,showOrder}=r;
-  return {kind,count,groups,sizes,game,legs,best,draw,points,third,showOrder,
+  const {kind,count,groups,sizes,game,doubleIn,legs,best,draw,points,third,showOrder,averages}=r;
+  return {kind,count,groups,sizes,game,doubleIn,legs,best,draw,points,third,showOrder,averages,
     places:kind==='Round robin'?r.order.length:count,
     stages:r.stages.map(({name,legs,best})=>({name,legs,best}))};
 }

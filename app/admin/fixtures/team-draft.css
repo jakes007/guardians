@@ -17,3 +17,6 @@
 .guardian-admin .fx .team-format-value>span{min-width:0}
 .team-format-value .format-label-mobile{display:none}
 @media(max-width:650px){.team-format-value .format-label-wide{display:none}.team-format-value .format-label-mobile{display:block;white-space:nowrap;font-size:clamp(11px,3.25vw,15px)}}
+
+/* Full desktop combined-format label, abbreviated on phones only. */
+@media(min-width:651px){.guardian-admin .fx .advanced-fields .team-format-value:has(.format-label-wide){white-space:normal}.guardian-admin .fx .advanced-fields .team-format-value:has(.format-label-wide)>span{overflow:visible;text-overflow:clip;white-space:normal}}

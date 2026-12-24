@@ -120,3 +120,5 @@ Guardians is not ready for production until the team has:
 - [Firebase App Check](https://firebase.google.com/docs/app-check)
 - [Vercel environment variables](https://vercel.com/docs/environment-variables)
 - [Vercel sensitive environment variables](https://vercel.com/docs/environment-variables/sensitive-environment-variables)
+
+- Doubles and Teams draft board passwords use a separate server-only salted scrypt hash and AES-GCM encrypted reveal value, bound to the event ID. Save only through authenticated, same-origin, rate-limited admin actions; reveal only on explicit admin request. The preparation field is never exposed in public projections and never authorises a live scorer session. Actual board credentials will be connected in the scoring phase.

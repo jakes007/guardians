@@ -1,6 +1,7 @@
 'use server';
+import {randomBytes,scryptSync} from 'node:crypto';
 import {requireAdmin,services} from '@/lib/guardians';
-import {allowAttempt,digest,sameOrigin} from '@/lib/admin-security';
+import {allowAttempt,digest,sameOrigin,encrypt,decrypt} from '@/lib/admin-security';
 import {validTeamEventFields,validTeamSettings,type TeamDraftSettings} from '@/lib/team-fixtures';
 import {storeTeamFixture,updateTeamFixture,updateDoublesSchedule,type DoublesScheduleAction} from '@/lib/team-fixture-store';
 import type {RosterKind} from '@/lib/team-rosters';
@@ -11,14 +12,27 @@ export async function createTeamFixture(name:string,start:string,kind:RosterKind
   const id=digest(JSON.stringify([name.trim(),start]));
   return storeTeamFixture(services().db,id,admin.uid,name,start,kind,settings);
 }
-export async function saveTeamFixture(id:string,revision:number,settings:TeamDraftSettings){
+export async function saveTeamFixture(id:string,revision:number,settings:TeamDraftSettings,password=''){
   const admin=await requireAdmin();
-  if(!validTeamSettings(settings)||!await sameOrigin()||!await allowAttempt('team-fixtures:'+admin.uid,80))return {ok:false as const,error:'Cannot save the draft. Check the settings.'};
-  return updateTeamFixture(services().db,id,admin.uid,revision,settings);
+  if(typeof password!=='string'||password.length>128||password.length>0&&password.length<6||!validTeamSettings(settings)||!await sameOrigin()||!await allowAttempt('team-fixtures:'+admin.uid,80))return {ok:false as const,error:'Cannot save the draft. Check the settings.'};
+  if(!/^[a-f0-9]{64}$/.test(id))return {ok:false as const,error:'Check the fixture.'};
+  const salt=password?randomBytes(16).toString('hex'):'';
+  const boardSecret=password?{salt,hash:scryptSync(password,salt,32,{N:16384}).toString('hex'),sealed:encrypt(id+':'+password)}:undefined;
+  return updateTeamFixture(services().db,id,admin.uid,revision,settings,boardSecret);
 }
 
 export async function changeDoublesSchedule(id:string,revision:number,action:DoublesScheduleAction){
   const admin=await requireAdmin();
   if(!await sameOrigin()||!await allowAttempt('doubles-schedule:'+admin.uid,60))return {ok:false as const,error:'Cannot update the fixture. Try again.'};
   return updateDoublesSchedule(services().db,id,admin.uid,revision,action);
+}
+
+export async function showTeamPassword(id:string){
+  const admin=await requireAdmin();
+  if(!/^[a-f0-9]{64}$/.test(id)||!await sameOrigin()||!await allowAttempt('team-password:'+admin.uid,30))return '';
+  const doc=await services().db.doc('events/'+id).get();
+  if(!doc.exists||!['Doubles','Teams'].includes(doc.get('participantType'))||doc.get('deleting'))return '';
+  const sealed=doc.get('teamBoardSecret')?.sealed;
+  if(!sealed)return '';
+  try{const plain=decrypt(sealed);return plain.startsWith(id+':')?plain.slice(id.length+1):''}catch{return ''}
 }
