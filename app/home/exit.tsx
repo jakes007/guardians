@@ -1,4 +1,6 @@
 'use client';
+
+import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useRef,useState} from 'react';
 import {LogOut} from 'lucide-react';
 
@@ -53,7 +55,7 @@ export function ExitPrompt({signedIn,onExit}:{signedIn:boolean;onExit:()=>void})
 
     }catch{say(signedIn?'Could not confirm sign out. Check your connection and retry.':'Could not exit. Please try again.');wait(false)}
   }
-  if(ended)return <section className="exit-fallback"><h2>Session ended</h2><p>Use your device’s Back or Home button to close Guardians.</p><button onClick={()=>location.replace('/home')}>Open Guardians</button></section>;
+  if(ended)return <section className="exit-fallback"><h2>Session ended</h2><p>Use your device’s Back or Home button to close Guardians.</p><button onClick={()=>navigateDocument('/home',true)}>Open Guardians</button></section>;
   return <dialog ref={dialog} className="exit-confirm" aria-label="Exit Guardians" onCancel={e=>{if(busy)e.preventDefault()}}>
     <LogOut/><h2>Exit Guardians?</h2>
     {signedIn&&<p>You’ll be signed out on this device.</p>}

@@ -1,4 +1,6 @@
 'use client';
+
+import {navigateDocument} from '@/app/route-handoff';
 import {use,useCallback,useEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
 import {ArrowLeft,LogOut,Radio} from 'lucide-react';
@@ -116,7 +118,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     try{
       setLeaving(true);
       if(await leave(id)){
-        window.location.replace('/board/'+id+'/fixtures');
+        navigateDocument('/board/'+id+'/fixtures',true);
         return;
       }
     }catch{setInterrupted(true)}

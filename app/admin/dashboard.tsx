@@ -1,5 +1,7 @@
 'use client';
 
+
+import {navigateDocument} from '@/app/route-handoff';
 import { useEffect, useRef, useState } from 'react';
 import Link from '@/app/page-link';
 import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleUserRound, House, LogOut, Menu, Plus, Radio, Search, Settings, Shield, Trophy, Users, Wallet, X } from 'lucide-react';
@@ -173,7 +175,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         setSaving(true);
         setPasswordError('');
         try{
-          if(await changePassword(new FormData(e.currentTarget))) window.location.replace('/auth');
+          if(await changePassword(new FormData(e.currentTarget))) navigateDocument('/auth',true);
           else setPasswordError('Password could not be changed. Check your current password and confirmation.');
         }catch{setPasswordError('Password change is temporarily unavailable.');}
         finally{setSaving(false);}

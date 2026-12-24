@@ -4,6 +4,7 @@ import {ExitPrompt} from './exit';
 import Image from 'next/image';
 import Link from '@/app/page-link';
 import { useRouter } from 'next/navigation';
+import {beginRouteHandoff} from '../route-handoff';
 import { useEffect, useRef, useState } from 'react';
 import styles from './landing.module.css';
 import { prepareLandingTypography, settleLandingTypography, landingTypographyHandoff } from './landing-typography';
@@ -87,7 +88,7 @@ export default function PublicLanding() {
   }, []);
 
   function openAuth(path: string) {
-    router.push(path,{transitionTypes:['guardians-route']});
+    beginRouteHandoff(path);router.push(path);
   }
 
   return (

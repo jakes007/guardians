@@ -1,4 +1,6 @@
 'use client';
+
+import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useState} from 'react';
 import {ArrowLeft, CircleAlert, Eye, EyeOff, MailCheck} from 'lucide-react';
 import {requestCode,checkCode,addPassword} from './code-actions';
@@ -45,7 +47,7 @@ export function CodeSetup({back}:{back:()=>void}){
           if(password!==data.get('confirmPassword'))return report('Passwords do not match.');
           data.set('email',email);
           const result=await addPassword(data);
-          if(result==='player')return window.location.replace('/player');
+          if(result==='player')return navigateDocument('/player',true);
           if(result==='signin')return go('signin');
           go('email');report('Setup could not finish. Request a new code or sign in.');
         }

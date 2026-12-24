@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {warmLandingTypography,settleLandingTypography} from '../app/home/landing-typography.ts';
+import {completeActionFill} from '../app/action-fill-state.ts';
 
 test('the intro warms the two actual landing faces, and a missing face is not counted as loaded',async()=>{
   const calls=[];
@@ -16,23 +17,43 @@ test('font readiness is bounded, failure resolves to a stable fallback',async()=
   assert.equal(await settleLandingTypography(Promise.reject(Error('bad font')),30),'fallback');
   assert.equal(await settleLandingTypography(new Promise(()=>{}),10),'fallback');
 });
-test('all Next links share the tagged route transition, not an outgoing landing fade',()=>{
+test('the shared route handoff covers old page and modals, waits for destination and has a recovery timeout',()=>{
   const read=p=>readFileSync(p,'utf8');
-  const landing=read('app/home/page.tsx'),intro=read('app/intro-gate.tsx'),root=read('app/page-transition.tsx'),css=read('app/globals.css');
-  assert.ok(!landing.includes('exitAnimation'));
-  assert.ok(!intro.includes('setTimeout(() => router.replace'));
+  const root=read('app/page-transition.tsx'),css=read('app/globals.css'),intro=read('app/intro-gate.tsx');
+  assert.ok(!root.includes('ViewTransition'));
+  assert.ok(!css.includes('@view-transition{navigation:auto}'));
+  assert.ok(root.includes('current.current===pending.from'));
+  assert.ok(root.includes('root.querySelector(routePending)'));
+  assert.ok(root.includes('setTimeout(finish,15000)'));
+  assert.ok(css.includes('html[data-route-handoff=pending] .guardians-route-surface{visibility:hidden}'));
+  assert.ok(css.includes('dialog:not(.guardians-route-handoff){visibility:hidden!important}'));
+  assert.ok(read('app/admin/loading.tsx').includes('data-route-loading'));
+  assert.ok(read('app/player/loading.tsx').includes('data-route-loading'));
+  assert.ok(read('app/page-link.tsx').includes('if(!cancelled&&changesPage)beginRouteHandoff(destination)'));
   assert.ok(intro.includes('settleLandingTypography(prepareLandingTypography())'));
-  assert.ok(root.includes("update={{'guardians-route':'guardians-route',default:'none'}}"));
-  assert.ok(read('app/page-link.tsx').includes("transitionTypes={props.transitionTypes??(changesPage?['guardians-route']:[])}"));
-  assert.ok(css.includes('@view-transition{navigation:auto}'));
-  assert.ok(css.includes('.landing-font-gate[data-typography=pending]{visibility:hidden}'));
-  assert.ok(css.includes('.landing-font-gate[data-typography=fallback]'));
+  assert.ok(intro.includes('waitForAction(reduced?0:2300)'));
+  assert.ok(intro.indexOf('await completeActionFill')<intro.indexOf("beginRouteHandoff('/home')"));
+  assert.match(css,/left: 0;\s*right: 0;\s*margin-inline: auto;/);
+  assert.ok(css.includes('action-fill-pending{from{--action-fill:0%}to{--action-fill:84%}}'));
 });
-test('credential signing in uses the custom dart animation only while busy',()=>{
+test('only a successful credential response completes the orange fill before navigation',()=>{
   const auth=readFileSync('app/auth/auth-experience.tsx','utf8');
-  const progress=readFileSync('app/auth/signin-progress.tsx','utf8');
-  assert.ok(auth.includes('busy ? signIn ? <SignInProgress/>'));
+  const success=auth.indexOf("if (result === 'admin' || result === 'player')");
+  const finish=auth.indexOf('await completeActionFill',success),navigation=auth.indexOf("navigateDocument(result==='admin'?'/admin':'/player',true)",finish);
+  assert.ok(success>0&&finish>success&&navigation>finish);
   assert.ok(auth.includes('aria-busy={busy} disabled={busy||googlePending}'));
-  assert.ok(progress.includes("[-4,'one'],[0,'two'],[4,'three']"));
-  assert.ok(progress.includes('aria-hidden="true"'));
+  assert.ok(auth.includes('setBusy(false)'));
+  assert.ok(!auth.includes('SignInProgress'));
+});
+test('finishing waits for the actual animation, preserving the current fill fraction',async()=>{
+  let resolveAnimation;
+  const finished=new Promise(resolve=>{resolveAnimation=resolve});
+  globalThis.getComputedStyle=()=>({getPropertyValue:()=> '47%'});
+  globalThis.matchMedia=()=>({matches:false});
+  const values=[];
+  const button={dataset:{fillState:'pending'},style:{setProperty:(key,value)=>values.push([key,value])},animate:(frames)=>{assert.deepEqual(frames,[{'--action-fill':'47%'},{'--action-fill':'100%'}]);return {finished,cancel(){}}}};
+  let completed=false;const promise=completeActionFill(button).then(()=>{completed=true});
+  await Promise.resolve();
+  assert.equal(completed,false);assert.equal(button.dataset.fillState,'complete');assert.deepEqual(values,[['--action-fill','47%']]);
+  resolveAnimation();await promise;assert.equal(completed,true);assert.deepEqual(values.at(-1),['--action-fill','100%']);
 });

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createMemberAccount, login, requestPasswordReset } from '../admin/actions';
 import {CircleAlert, MailCheck, X, Eye, EyeOff} from 'lucide-react';
 import {CodeSetup} from './code-setup';
-import {SignInProgress} from './signin-progress';
+import {ActionFillLabel,completeActionFill} from '../action-fill';
+import {navigateDocument} from '../route-handoff';
 import Image from 'next/image';
 import Link from '@/app/page-link';
 
@@ -24,6 +25,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
   const [recover, setRecover] = useState(false);
   useEffect(()=>{const reset=()=>setGooglePending(false);window.addEventListener('pageshow',reset);return ()=>window.removeEventListener('pageshow',reset)},[]);
   const [busy, setBusy] = useState(false);
+  const submitButton=useRef<HTMLButtonElement>(null);
   const [confirmVisible, revealConfirm] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -127,7 +129,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
           <h1 id="auth-title">{recover ? 'Reset password' : signIn ? 'Welcome back' : 'Set up your password'}</h1>
           {!signIn && !googleEmail && !waiting && <button type="button" className="setup-google" disabled={busy || googlePending} onClick={()=>{
             setGooglePending(true);
-            window.location.assign('/auth/google?intent=setup');
+            navigateDocument('/auth/google?intent=setup');
           }}>
             {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
             {googlePending ? 'Confirming…' : 'Already use Google? Confirm here first'}
@@ -154,12 +156,9 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
                 else setError('Unable to send a reset link. Check your email address or try again later.');
               } else if (signIn || waiting) {
                 const result = await login(new FormData(form));
-                if (result === 'admin') {
-                  window.location.replace('/admin');
-                  return;
-                }
-                if (result === 'player') {
-                  window.location.replace('/player');
+                if (result === 'admin' || result === 'player') {
+                  if(signIn&&!recover)await completeActionFill(submitButton.current);
+                  navigateDocument(result==='admin'?'/admin':'/player',true);
                   return;
                 }
                 if (waiting) setNotice('Verify your email first. Then choose Continue.');
@@ -167,7 +166,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
               } else {
                 const result = await createMemberAccount(new FormData(form));
                 if (result.ok) {
-                  if (result.signedIn) { window.location.replace('/player'); return; }
+                  if (result.signedIn) { navigateDocument('/player',true); return; }
                   if (!result.sent) {
                     setError('Sign in with your password or Google to continue.');
                     setBusy(false);
@@ -228,7 +227,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             <span>{error || notice}</span>
             <button type="button" aria-label="Dismiss message" onClick={()=>{setNotice('');setError('')}}><X/></button>
           </div>}
-          <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : waiting ? (busy ? 'Checking…' : 'Continue') : busy ? signIn ? <SignInProgress/> : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
+          <button ref={submitButton} className="primary-action fill-action" data-fill-state={busy&&signIn&&!recover&&!waiting?'pending':undefined} form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : waiting ? (busy ? 'Checking…' : 'Continue') : busy ? signIn ? <ActionFillLabel text="Signing in…"/> : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
           {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={()=>{setWaiting(false);setNotice('');setError('')}}>Edit details</button>
           }
           {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={async()=>{
@@ -237,7 +236,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             setBusy(true); setError(''); setNotice('');
             try {
               const result = await createMemberAccount(new FormData(form));
-              if (result.ok && result.signedIn) { window.location.replace('/player'); return; }
+              if (result.ok && result.signedIn) { navigateDocument('/player',true); return; }
               if (result.ok && result.sent) setNotice('Verification requested again. Use the latest link in your inbox.');
               else setError('Could not resend. Wait a few minutes, then try again.');
             } catch { setError('Could not resend. Try again later.'); }
@@ -245,7 +244,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
           }}>Resend verification email</button>}
           {signIn && !recover && <><div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
-            <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);window.location.assign('/auth/google')}} aria-label="Continue with Google">
+            <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);navigateDocument('/auth/google')}} aria-label="Continue with Google">
               {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
             </button>
           </div></>}

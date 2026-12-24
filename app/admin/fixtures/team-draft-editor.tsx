@@ -1,4 +1,6 @@
 'use client';
+
+import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowDown,ArrowUp,Check,ChevronDown,LockKeyhole,Minus,Plus,Shuffle,Trash2,Users,X} from 'lucide-react';
 import {fixtureFormats,type FixtureFormat} from '@/lib/fixtures';
@@ -52,7 +54,7 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
   }
   async function erase(){
     setBusy(true);setDeleteError('');
-    try{const result=await removeFixture(saved.id,saved.revision);if(result===true){window.location.replace('/admin/fixtures');return}setDeleteError(result==='denied'?'Firestore blocked deletion. Check the Guardians server permissions.':result==='unavailable'?'Firestore could not complete deletion. Try again.':'The draft changed or your session expired. Reopen the fixture before deleting.')}
+    try{const result=await removeFixture(saved.id,saved.revision);if(result===true){navigateDocument('/admin/fixtures',true);return}setDeleteError(result==='denied'?'Firestore blocked deletion. Check the Guardians server permissions.':result==='unavailable'?'Firestore could not complete deletion. Try again.':'The draft changed or your session expired. Reopen the fixture before deleting.')}
     catch{setDeleteError('Connection lost. Check the fixtures list before trying again.')}
     finally{setBusy(false)}
   }

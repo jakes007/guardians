@@ -714,7 +714,9 @@ h1 {
 .intro-enter {
   position: absolute;
   z-index: 2;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: max(5svh, env(safe-area-inset-bottom));
   width: min(58vw, 280px);
   min-height: 58px;
@@ -724,12 +726,12 @@ h1 {
   background: transparent;
   overflow: hidden;
   cursor: pointer;
-  transform: translateX(-50%);
+  transform: none;
   --intro-reveal-offset: 14px;
   box-shadow: 0 12px 34px rgba(0,0,0,.28), 0 0 0 rgba(255,122,26,0);
   transition: transform .24s cubic-bezier(.2,.8,.2,1), filter .24s ease, box-shadow .24s ease;
 }
-.intro-enter span {
+.intro-enter > .intro-enter-face {
   display: grid;
   min-height: 54px;
   place-items: center;
@@ -762,8 +764,8 @@ h1 {
 
 @keyframes intro-edge-rotate { to { --intro-edge-angle: 360deg; } }
 .intro-enter:hover { filter: brightness(1.12); box-shadow: 0 14px 38px rgba(0,0,0,.34), 0 0 20px rgba(255,122,26,.12); }
-.intro-enter:active { transform: translate(-50%,3px) scale(.965); box-shadow: 0 3px 9px rgba(0,0,0,.4), 0 0 0 rgba(255,122,26,0); }
-.intro-enter:active span { background: linear-gradient(180deg, #08090e, #10121a); box-shadow: inset 0 5px 10px rgba(0,0,0,.7), inset 0 1px 3px rgba(255,255,255,.12); transform: scale(.99); }
+.intro-enter:active { transform: translateY(2px) scale(.985); box-shadow: 0 3px 9px rgba(0,0,0,.4), 0 0 0 rgba(255,122,26,0); }
+.intro-enter:active > .intro-enter-face { background: linear-gradient(180deg, #08090e, #10121a); box-shadow: inset 0 5px 10px rgba(0,0,0,.7), inset 0 1px 3px rgba(255,255,255,.12); transform: scale(.99); }
 .intro-enter:disabled { cursor: wait; }
 .intro-replay {
   position: absolute;
@@ -1083,48 +1085,41 @@ dialog.visit-data-modal{--dialog-content-height:720px}
   color:var(--midnight);filter:none;box-shadow:var(--orange-action-ring,0 0 0 transparent),var(--orange-action-shadow);
 }
 
-/* One route crossfade. Keep the old frame intact under the incoming frame.
-   Match updates, dialog interaction and same-route filters are not route transitions. */
+/* A single opaque handoff: never blend an old page or modal with a route skeleton. */
 .guardians-route-surface{width:100%;height:100%;position:relative}
-@view-transition{navigation:auto}
-@media(prefers-reduced-motion:no-preference){
-  ::view-transition-group(root),::view-transition-group(.guardians-route){animation-duration:300ms;animation-timing-function:cubic-bezier(.2,.65,.3,1)}
-  ::view-transition-old(root),::view-transition-old(.guardians-route){animation:none;mix-blend-mode:normal}
-  ::view-transition-new(root),::view-transition-new(.guardians-route){animation:guardians-route-reveal 300ms cubic-bezier(.2,.65,.3,1) both;mix-blend-mode:normal}
-  ::view-transition-image-pair(root),::view-transition-image-pair(.guardians-route){isolation:isolate}
+dialog.guardians-route-handoff{
+  display:none;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;border-radius:0;overflow:hidden;
+  background:var(--midnight);color:var(--white);z-index:2147483647;place-items:center;animation:none!important
 }
-@keyframes guardians-route-reveal{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+dialog.guardians-route-handoff::backdrop{background:transparent}
+html[data-route-handoff=pending] .guardians-route-surface{visibility:hidden}
+html[data-route-handoff=pending] dialog:not(.guardians-route-handoff){visibility:hidden!important}
+html[data-route-handoff=pending] dialog:not(.guardians-route-handoff)::backdrop{opacity:0!important}
+html[data-route-handoff] dialog.guardians-route-handoff,dialog.guardians-route-handoff[open]{display:grid}
+.route-handoff-status{display:grid;justify-items:center;gap:10px;color:#a9aebd;font:500 13px var(--font-body)}
+.route-handoff-track{display:block;width:88px;height:3px;border-radius:99px;background:#1a243e;overflow:hidden;position:relative}
+.route-handoff-track::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--blue);width:44%}
+@media(prefers-reduced-motion:no-preference){
+  .route-handoff-status{animation:route-status-in .18s .3s both}
+  .route-handoff-track::after{animation:route-track 1.2s ease-in-out infinite alternate}
+}
+@keyframes route-status-in{from{opacity:0}to{opacity:1}}
+@keyframes route-track{from{transform:translateX(0)}to{transform:translateX(127%)}}
 
-/* Signature sign-in progress: three small darts arrive at the board in sequence.
-   The orange pill and label stay fixed; this communicates waiting, not a fake percentage. */
-.signin-progress{display:inline-flex;align-items:center;justify-content:center;gap:10px;line-height:1;white-space:nowrap}
-.signin-dartboard{display:block;width:clamp(52px,14vw,70px);height:30px;max-height:30px;flex:none;overflow:hidden;color:var(--midnight)}
-.signin-dart{opacity:1;transform-box:fill-box}
-.signin-impact{opacity:0;transform-box:fill-box;transform-origin:center}
-.primary-action[aria-busy=true]{cursor:progress}
-@media(prefers-reduced-motion:no-preference){
-  .signin-dart{animation:signin-dart-visit 2.35s cubic-bezier(.2,.75,.3,1) infinite both}
-  .signin-dart-one{animation-delay:0s}
-  .signin-dart-two{animation-delay:.28s}
-  .signin-dart-three{animation-delay:.56s}
-  .signin-impact{animation:signin-impact 2.35s ease-out infinite both}
+/* One translucent orange fill, with text contrast clipped to the moving fill.
+   Pending stops short; real success alone finishes the last segment. */
+@property --action-fill{syntax:'<percentage>';inherits:true;initial-value:0%}
+.fill-action[data-fill-state]{--action-fill:0%;position:relative;isolation:isolate;overflow:hidden;cursor:progress}
+.primary-action.fill-action[data-fill-state]{background:#ff7a1a22;color:var(--white);box-shadow:inset 0 0 0 1px #ff7a1a80}
+.primary-action.fill-action[data-fill-state]::before,.intro-enter.fill-action[data-fill-state]>.intro-enter-face::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:var(--action-fill);background:var(--orange);border-radius:0;pointer-events:none
 }
-@keyframes signin-dart-visit{
-  0%{translate:-32px 0;opacity:0}
-  6%{opacity:1}
-  15%,64%{translate:0 0;opacity:1}
-  82%{translate:0 0;opacity:0}
-  100%{translate:-32px 0;opacity:0}
-}
-@keyframes signin-impact{
-  0%,13%{scale:.8;opacity:0}
-  15%{scale:1;opacity:.7}
-  24%{scale:2.2;opacity:0}
-  25%{scale:.8;opacity:0}
-  27%{scale:1;opacity:.7}
-  36%{scale:2.2;opacity:0}
-  37%{scale:.8;opacity:0}
-  39%{scale:1;opacity:.7}
-  48%,100%{scale:2.2;opacity:0}
-}
+.action-fill-label,.action-fill-contrast{position:absolute;inset:0;display:grid;place-items:center;line-height:1;color:var(--white);white-space:nowrap;z-index:1;text-shadow:none}
+.action-fill-contrast{color:var(--midnight);clip-path:inset(0 calc(100% - var(--action-fill)) 0 0)}
+.intro-enter.fill-action[data-fill-state]{position:absolute;background:transparent;filter:none}
+.intro-enter.fill-action[data-fill-state]>.intro-enter-face{position:relative;overflow:hidden;background:#151017d9;box-shadow:inset 0 0 0 1px #ff7a1a90;transform:none}
+.intro-enter.fill-action[data-fill-state] .intro-enter-edge{animation:none;background:var(--orange)}
+@media(prefers-reduced-motion:no-preference){.fill-action[data-fill-state=pending]{animation:action-fill-pending 2300ms cubic-bezier(.22,.61,.36,1) both}}
+@keyframes action-fill-pending{from{--action-fill:0%}to{--action-fill:84%}}
+@media(prefers-reduced-motion:reduce){.fill-action[data-fill-state=pending]{--action-fill:36%;animation:none}}

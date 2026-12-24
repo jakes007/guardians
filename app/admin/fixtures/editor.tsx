@@ -1,4 +1,6 @@
 'use client';
+
+import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useState,useRef,type ReactNode} from 'react';
 import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
 import {emptyDraw,sourceRound,rankedDraw,preservePairs,kinds,makeRound,stageNames,groups,groupMatches,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
@@ -302,7 +304,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     wait(true);setTask('Deleting…');
     try{
       const result=await removeFixture(id,data.revision);
-      if(result===true){window.location.replace('/admin/fixtures');return}
+      if(result===true){navigateDocument('/admin/fixtures',true);return}
       setDispatchError(result==='denied'?'Firestore blocked deletion. Check the Guardians server permissions.':
         result==='unavailable'?'Firestore could not complete the deletion. Try again.':
         'The fixture changed or your session expired. Reopen the fixture before deleting.');

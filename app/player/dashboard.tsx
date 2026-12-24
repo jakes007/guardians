@@ -1,4 +1,6 @@
 'use client';
+
+import {navigateDocument} from '@/app/route-handoff';
 import Link from '@/app/page-link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useState,useTransition,useRef} from 'react';
@@ -132,7 +134,7 @@ export function Dashboard({data,preview=false}:{data:Personal;preview?:boolean})
       feed=new EventSource('/api/player-session');
       feed.onmessage=event=>{
         if(event.data==='ended'){
-          disconnect();lock();window.location.replace('/auth?error=session-ended');
+          disconnect();lock();navigateDocument('/auth?error=session-ended',true);
         }else if(event.data==='active'){
           if(panel)panel.style.visibility='';
           window.clearTimeout(timer);

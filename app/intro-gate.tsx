@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {ActionFillLabel,completeActionFill,waitForAction} from './action-fill';
+import {beginRouteHandoff} from './route-handoff';
 import Image from 'next/image';
 import { prepareLandingTypography, settleLandingTypography, setLandingTypographyHandoff } from './home/landing-typography';
 
@@ -26,6 +28,7 @@ function waitUntilPlayable(video: HTMLVideoElement, signal: AbortSignal) {
 export function IntroGate() {
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const enterButton=useRef<HTMLButtonElement>(null);
   const [revealed, setRevealed] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -134,7 +137,7 @@ export function IntroGate() {
         }
       }}>Play intro</button>}
       {revealed && <>
-        <button type="button" className="intro-replay" aria-label="Replay intro" onClick={() => {
+        <button type="button" className="intro-replay" disabled={isEntering} aria-label="Replay intro" onClick={() => {
           const video = videoRef.current;
           if (!video) return;
           setRevealed(false);
@@ -148,15 +151,18 @@ export function IntroGate() {
         }}>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4"/><path d="M20 4v7h-7"/></svg>
         </button>
-        <button className="intro-enter" aria-label="Enter Guardians" aria-busy={isEntering} disabled={isEntering} onClick={async () => {
+        <button ref={enterButton} className="intro-enter fill-action" data-fill-state={isEntering?'pending':undefined} aria-label={isEntering?'Entering Guardians':'Enter Guardians'} aria-busy={isEntering} disabled={isEntering} onClick={async () => {
           if (isEntering) return;
           setIsEntering(true);
           // Keep the intro visible while fonts finish, then hand the intact frame
           // to the shared route transition (no separate outgoing fade).
-          setLandingTypographyHandoff(await settleLandingTypography(prepareLandingTypography()));
-          router.replace('/home',{transitionTypes:['guardians-route']});
+          const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const [fonts]=await Promise.all([settleLandingTypography(prepareLandingTypography()),waitForAction(reduced?0:2300)]);
+          setLandingTypographyHandoff(fonts);
+          await completeActionFill(enterButton.current);
+          beginRouteHandoff('/home');router.replace('/home');
         }}>
-          <span>{isEntering?'Entering…':'Enter'}</span>
+          <span className="intro-enter-face">{isEntering?<ActionFillLabel text="Entering…"/>:'Enter'}</span>
           <i className="intro-enter-edge" aria-hidden="true" />
         </button>
       </>}

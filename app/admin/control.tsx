@@ -1,4 +1,6 @@
 'use client';
+
+import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useState,useRef} from 'react';
 import {clubDay} from '@/lib/ledger';
 import Link from '@/app/page-link';
@@ -62,7 +64,7 @@ export function Control(){
     if(participant!=='Singles'){
       if(!name.trim()||!date||!time||teamSelection.length<2||!boards.length)return say('Enter the event name, date and time, select at least two rosters and choose a board.');
       setBusy(true);say('');
-      try{const result=await createTeamFixture(name,date+'T'+time,participant,defaultTeamSettings(format,teamSelection,boards));if(result.ok)window.location.assign('/admin/fixtures/'+result.draft.id);else{setBusy(false);say(result.error)}}catch{setBusy(false);say('Could not save the draft. Check Fixtures before retrying.')}
+      try{const result=await createTeamFixture(name,date+'T'+time,participant,defaultTeamSettings(format,teamSelection,boards));if(result.ok)navigateDocument('/admin/fixtures/'+result.draft.id);else{setBusy(false);say(result.error)}}catch{setBusy(false);say('Could not save the draft. Check Fixtures before retrying.')}
       return;
     }
     if(guestText.trim())return say('Add or clear the typed guest names in Select players before creating fixtures.');
@@ -71,7 +73,7 @@ export function Control(){
     try{
       const id=await createFixtures(name,date+'T'+time,format,ids,boards,guests);
       if(!id){setBusy(false);return say('Check the details and whether this event already exists.')}
-      window.location.assign('/admin/fixtures/'+id);
+      navigateDocument('/admin/fixtures/'+id);
     }catch{setBusy(false);say('Unable to save. Check Fixtures before retrying.')}
   }
   return <div className="control-grid">
@@ -100,7 +102,7 @@ export function Control(){
       <Link href="/admin/players?action=links"><Link2/>Manage account links<ChevronRight/></Link>
     </article>
     <article className="glass tools" id="finance"><h2>Finance<Wallet/></h2>
-      <div className="pair"><button onClick={()=>location.assign('/admin/finance/bank?action=payment')}><Plus/><span>Record payment</span></button><button onClick={()=>location.assign('/admin/finance/bank?action=expense')}><Minus/><span>Add expense</span></button></div>
+      <div className="pair"><button onClick={()=>navigateDocument('/admin/finance/bank?action=payment')}><Plus/><span>Record payment</span></button><button onClick={()=>navigateDocument('/admin/finance/bank?action=expense')}><Minus/><span>Add expense</span></button></div>
       {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link key={v} href={'/admin/finance/'+['subs','wine','bank'][i]}><Icon/>{v}<ChevronRight/></Link>})}
     </article>
     <dialog ref={dialog} className={mode==='Select players'?'data-loading-modal roster-data-modal fixture-picker-modal':undefined} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
