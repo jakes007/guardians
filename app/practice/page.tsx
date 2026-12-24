@@ -1,10 +1,11 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {beginRouteHandoff} from '../route-handoff';
-import {ArrowRight,ChartNoAxesColumn,ChevronDown,ChevronLeft,ChevronRight,Delete,House,Maximize,Minimize,RotateCcw,Undo2,Users,X} from 'lucide-react';
+import {ArrowLeftRight,ArrowRight,ChartNoAxesColumn,ChevronDown,ChevronLeft,ChevronRight,Delete,House,Maximize,Minimize,RotateCcw,Undo2,Users,X} from 'lucide-react';
 import {routes} from '@/lib/scoring';
 import {remaining,startTarget,step,reachable,checkVisit,practiceTargets,type Race,type Visit} from '@/lib/practice';
+import {practiceKeyboardDesktop,readPracticeScoreSide,savePracticeScoreSide,swapPracticeScoreSide,type PracticeScoreSide} from './hero-layout';
 import './practice.css';
 
 type Session={board:number;code:string;token:string};
@@ -21,6 +22,13 @@ async function send(action:string,session?:Session,extra={}){
 
 export default function Practice(){
   const router=useRouter();
+  const [scoreSide,setScoreSide]=useState<PracticeScoreSide|null>(null);
+  useLayoutEffect(()=>{try{setScoreSide(readPracticeScoreSide(window.localStorage))}catch{}},[]);
+  function swapHero(){
+    const next=swapPracticeScoreSide(scoreSide,window.matchMedia(practiceKeyboardDesktop).matches);
+    setScoreSide(next);
+    try{savePracticeScoreSide(window.localStorage,next)}catch{}
+  }
   const [players,count]=useState(1),[offset,rotate]=useState(0),[target,setTarget]=useState(startTarget);
   const [visits,setVisits]=useState<Visit[]>([]),[history,record]=useState<Attempt[]>([]);
   const [panel,show]=useState<Panel>(''),[input,enter]=useState(''),[message,say]=useState(''),[problem,error]=useState('');
@@ -186,7 +194,8 @@ export default function Practice(){
     </header>
     <div className="play">
     <section className="score">
-      <div className="hero">
+      <div className="hero" data-score-side={scoreSide??undefined}>
+        <button type="button" className="hero-swap" aria-label={scoreSide?'Swap score and knight, score on the '+scoreSide:'Swap score and knight'} title="Swap score and knight" onClick={swapHero}><ArrowLeftRight aria-hidden="true"/></button>
         <img src="/guardians/guardian-folded.webp" alt=""/>
         <div className="target"><button className="target-select" aria-label={room?'Shared target '+target:'Choose target, current '+target} aria-haspopup={room?undefined:'dialog'} disabled={!!room||busy||!target} onClick={()=>open('target')}>Target <b>{target}</b>{!room&&<ChevronDown aria-hidden="true"/>}</button><span>|</span> Attempt {attempts}</div>
         <strong aria-label="Remaining" aria-live="polite">{left}</strong>

@@ -111,3 +111,22 @@
 .nine .target-choices>button{width:100%;min-height:44px;font-size:clamp(16px,3.8vw,21px);padding:4px}
 .nine .target-choices>button[aria-pressed=true]{background:#203c83;border-color:#5985ff;color:var(--white)}
 @media(max-width:480px){.nine .hero .target-select{min-height:34px;padding-inline:2px}.nine .target-choices{gap:5px}}
+
+/* A local presentation switch only. The score, target, attempt and checkout
+   are one flex column, so their alignment moves together without reordering
+   scoring controls, resetting a visit, or affecting another board. */
+.nine .hero{--hero-art-edge:-5%}
+.nine .hero .hero-swap{position:absolute;top:clamp(6px,1.2vmin,12px);right:10px;left:auto;z-index:2;width:44px;height:44px;min-height:44px;padding:0;background:#10182ae6;border:1px solid #90a8f360;border-radius:12px;color:var(--orange)}
+.nine .hero .hero-swap svg{width:21px;height:21px}
+.nine .hero .hero-swap:enabled:hover{background:#233967;border-color:var(--blue)}
+@media(orientation:portrait),(max-width:680px){.nine .hero{--hero-art-edge:0%}}
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .nine .hero{--hero-art-edge:3%}
+ .nine .hero .hero-swap{right: auto;left:10px}
+}
+.nine .hero[data-score-side=left]{align-items:flex-start;text-align:left}
+.nine .hero[data-score-side=left] img{right:var(--hero-art-edge);left:auto}
+.nine .hero[data-score-side=left] .hero-swap{right:10px;left:auto}
+.nine .hero[data-score-side=right]{align-items:flex-end;text-align:right}
+.nine .hero[data-score-side=right] img{left:var(--hero-art-edge);right:auto}
+.nine .hero[data-score-side=right] .hero-swap{left:10px;right:auto}
