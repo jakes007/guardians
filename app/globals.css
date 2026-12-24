@@ -655,24 +655,42 @@ h1 {
   .intro-launch-screen { display: none; }
 }
 
-.install-prompt-backdrop {
+.install-prompt {
   position: fixed;
-  z-index: 20;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px max(24px, env(safe-area-inset-right)) 24px max(24px, env(safe-area-inset-left));
+  margin: auto;
+  width: min(calc(100% - 48px), 392px);
+  max-height: calc(100dvh - 2 * max(24px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  overflow: auto;
+  padding: 27px;
+  border: 1px solid rgba(244, 245, 248, .17);
+  border-radius: 20px;
+  background: #141720;
+  color: var(--white);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(244, 245, 248, .07);
+}
+.install-prompt::backdrop {
   background: rgba(0, 0, 0, .62);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
-.install-prompt {
-  width: min(100%, 392px);
-  padding: 27px;
-  border: 1px solid rgba(244, 245, 248, .17);
-  border-radius: 20px;
-  background: rgba(20, 23, 32, .96);
-  box-shadow: 0 28px 90px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(244, 245, 248, .07);
+.install-prompt-steps {
+  margin: 0 0 22px;
+  padding-inline-start: 1.25em;
+  display: grid;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.install-prompt-steps li { padding-inline-start: 4px; }
+.install-prompt-steps li::marker { color: var(--orange); font-weight: var(--weight-control); }
+.install-prompt-steps svg {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 6px;
+  vertical-align: -.2em;
+  color: var(--orange);
 }
 .install-prompt h2 {
   margin: 0 0 22px;
@@ -682,6 +700,9 @@ h1 {
   line-height: 1;
   letter-spacing: .02em;
 }
+.notification-prompt-icon { width: 30px; height: 30px; margin-bottom: 12px; color: var(--orange); }
+.notification-prompt-copy { margin: 0 0 22px; font-size: 15px; line-height: 1.5; color: var(--muted, #A9AEBD); }
+.notification-prompt-error { margin: 0 0 16px; color: #ff9a64; font-size: 14px; line-height: 1.45; }
 .install-prompt-actions { display: grid; gap: 10px; }
 .install-prompt-primary,
 .install-prompt-dismiss {

@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Guardians Darts Club',
     start_url: '/',
     scope: '/',
-    display: 'standalone',
+    display: 'fullscreen',
     prefer_related_applications: false,
     background_color: '#090A10',
     theme_color: '#090A10',

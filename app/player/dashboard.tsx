@@ -7,6 +7,7 @@ import {useEffect,useState,useTransition,useRef} from 'react';
 import {House,Radio,CalendarDays,ChevronRight,ChevronLeft,RefreshCw,Wine,Wallet,ChartNoAxesColumn,Coins,X,Trophy,LayoutDashboard} from 'lucide-react';
 import {clubStatement} from './club';
 import {MemberSignOut} from './sign-out';
+import {NotificationBell} from './notification-bell';
 import type {Personal} from './data';
 
 type Night=Personal['events'][number];
@@ -99,7 +100,7 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
   </article>;
 }
 
-export function Dashboard({data,preview=false}:{data:Personal;preview?:boolean}){
+export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;preview?:boolean;initialUnread?:number}){
   const {events,entries,name}=data;
   const router=useRouter(),[pending,start]=useTransition();
   const [tab,choose]=useState(0),[night,setNight]=useState(-1),[account,select]=useState(''),[game,inspect]=useState<Game>();
@@ -159,13 +160,14 @@ export function Dashboard({data,preview=false}:{data:Personal;preview?:boolean})
     window.addEventListener('pageshow',restore);
     return ()=>window.removeEventListener('pageshow',restore);
   },[]);
-  return <main className="member" ref={scroll}><div className="shell">
+  return <main className="member" ref={scroll}><div className="member-header">
     {preview&&<div className="preview"><span>Admin preview | {name}</span><Link href="/admin/players"><ChevronLeft/>Players</Link></div>}
     <header><Link href="/home" aria-label="Guardians home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
       <nav>{[LayoutDashboard,ChartNoAxesColumn,Wallet].map((Icon,i)=><button key={i} aria-pressed={tab===i} onClick={()=>go(i)}><Icon/>{['Overview','My game','Statement'][i]}</button>)}</nav>
       <button aria-label="Refresh dashboard" disabled={pending||loading} onClick={()=>{if(club){setCash(undefined);openClub(true)}else start(()=>router.refresh())}}><RefreshCw className={pending||loading?'spin':''}/></button>
-      <Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut/>}
+      {!preview&&<NotificationBell initialUnread={initialUnread}/>}<Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut/>}
     </header>
+  </div><div className="shell">
     {tab===0&&<>
       <section className="portrait"><img src="/guardians/guardian-folded.webp" alt=""/>
         <h1>{name}</h1>

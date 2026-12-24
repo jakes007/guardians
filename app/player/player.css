@@ -1,6 +1,6 @@
 .member{
  --soft:#b7c2de;--edge:#414967;--panel:#111932bf;
- height:100dvh;overflow:auto;background:#090d1c url('/guardians/flight-lines.svg') center top/cover fixed;
+ height:100dvh;overflow:auto;scroll-padding-top:calc(84px + env(safe-area-inset-top));background:#090d1c url('/guardians/flight-lines.svg') center top/cover fixed;
  color:var(--white);scrollbar-color:#41517b #090a10;scrollbar-width:thin;
  & .shell{width:min(1120px,92%);margin:auto;padding-bottom:100px}
  & :is(button,a){color:inherit;display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;background:none;border:0;font:var(--weight-control) 15px var(--font-body);cursor:pointer;transition:background .24s,transform .18s,color .25s;border-radius:10px;padding:0 10px;-webkit-tap-highlight-color:transparent}
@@ -8,6 +8,8 @@
  & button:disabled{opacity:.48;cursor:default}
  & svg{width:20px;flex:none;color:#82abff}
  & :is(header,nav,.row,.record,.actions,.pair,.steps,.options,.upcoming){display:flex;align-items:center;gap:12px}
+ & .member-header{position:sticky;top:0;z-index:4;background:#090d1c;padding-top:env(safe-area-inset-top)}
+ & .member-header>header,& .member-header>.preview{width:min(1120px,92%);margin-inline:auto}
  & header{min-height:84px;border-bottom:1px solid var(--line);gap:6px}
  & header img{width:108px;display:block}
  & header>a:first-child{padding:0;margin-right:auto}
@@ -102,6 +104,7 @@
  .member{
   & nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#101429f7;border:1px solid #505a81;border-radius:18px;width:min(95%,520px);padding:6px;z-index:3;box-shadow:0 8px 26px #0009}
   & nav button{flex:1;flex-direction:column;font-size:12px;gap:4px;padding:6px}
+  &{scroll-padding-top:calc(70px + env(safe-area-inset-top))}
   & header{min-height:70px}
   & .columns{grid-template-columns:1fr}
   & .chart button{font-size:13px}
@@ -175,3 +178,24 @@
 .member .account-tabs button[aria-pressed=false]{background:#0e1426;border:1px solid #343e55;color:#bac6de}
 
 .member .row:not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius);box-shadow:var(--press-inset)}
+
+.member .notification-bell { position:relative;flex:none;min-width:44px; }
+.member .notification-bell svg { color:#f4f5f8;transform-origin:50% 15%; }
+.member .notification-bell[data-unread=true] svg { animation:member-bell-ring 4s ease-in-out infinite; }
+.member .notification-badge { position:absolute;top:3px;right:2px;background:var(--orange);color:#090a10;min-width:17px;height:17px;padding:0 3px;border-radius:10px;font-size:10px;font-weight:700;line-height:17px;text-align:center; }
+@keyframes member-bell-ring { 0%,16%,100%{transform:rotate(0)} 3%,9%{transform:rotate(15deg)} 6%,12%{transform:rotate(-15deg)} }
+@media(prefers-reduced-motion:reduce){.member .notification-bell svg{animation:none!important}}
+.member .notification-inbox[open] { display:grid;grid-template-rows:auto auto minmax(0,1fr);height:min(530px,calc(100dvh - 2 * max(12px,env(safe-area-inset-top),env(safe-area-inset-bottom))));overflow:hidden; }
+.member .notification-inbox-toolbar { display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);color:var(--soft);font-size:13px; }
+.member .notification-inbox-toolbar button svg { color:var(--orange); }
+.member .notification-inbox-list { overflow:auto;min-height:0;padding:8px 8px 8px 0;overscroll-behavior:contain; }
+.member .notification-message { padding:14px 4px;border-bottom:1px solid var(--line); }
+.member .notification-message[data-read=false] { border-left:3px solid var(--orange);padding-left:10px; }
+.member .notification-message>div { display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 12px;justify-content:space-between; }
+.member .notification-message p { margin:8px 0;overflow-wrap:anywhere; }
+.member .notification-message button,.member .notification-more { color:var(--orange);font-size:14px; }
+.member .notification-more { width:100%; }
+.member .notification-inbox-skeleton { display:grid;gap:12px; }
+.member .notification-inbox-skeleton i { display:block;height:78px;border-radius:12px;background:#1b2440;animation:player-wait 1.3s ease-in-out infinite alternate; }
+@media(prefers-reduced-motion:reduce){.member .notification-inbox-skeleton i{animation:none}}
+@media(max-width:360px){.member .member-header header{gap:2px}.member .member-header header>a:first-child img{width:70px}.member .member-header header :is(a,button){gap:3px;padding-inline:5px}}

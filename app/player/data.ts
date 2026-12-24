@@ -1,4 +1,5 @@
 import 'server-only';
+import {createHash} from 'node:crypto';
 import {FieldPath,type Firestore} from 'firebase-admin/firestore';
 import {requireAdmin,requirePlayer,services} from '@/lib/guardians';
 import {matches,type Plan} from '@/lib/fixtures';
@@ -54,6 +55,11 @@ async function nights(db:Firestore,id:string){
 
 export async function playerData(){
   return personal(await requirePlayer());
+}
+
+export async function playerDashboardData(){
+  const member=await requirePlayer();
+  return {data:await personal(member),pushOwner:createHash('sha256').update('push:player:'+member.uid).digest('hex')};
 }
 
 export async function previewData(playerId:string){
