@@ -28,3 +28,5 @@ export const join:typeof server.join=(...args)=>request(['join',...args]);
 export const leave:typeof server.leave=id=>request(['leave',id]);
 export const openMatch=(id:string,index:number,key:string,revision:number)=>request<boolean>(['open',id,index,key,revision]);
 export const record:typeof server.record=(...args)=>request(['record',...args]);
+
+export function reviewFrames(id:string,index:number,gameId:string,signal?:AbortSignal):ReturnType<typeof server.reviewFrames>{return request(['review',id,index,gameId],signal)}

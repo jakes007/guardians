@@ -6,7 +6,8 @@ import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin,digest,secureCookie} from '@/lib/admin-security';
 import {roundPrefix} from '@/lib/live-boards';
 import {isScoringEvent,matches,validScore,type Plan,type Names,type Results} from '@/lib/fixtures';
-import {applyCommand,newGame,tally,type Game,type Command} from '@/lib/scoring';
+import {applyCommand,newGame,tally,fromVisits,replayVisits,type Game,type Command,type Leg} from '@/lib/scoring';
+import {legFrame,type StatsFrame} from '@/lib/match-stats';
 
 const cookie=(id:string)=>'__Host-board-'+id;
 const lease=45000;
@@ -180,4 +181,24 @@ export async function record(id:string,index:number,key:string,token:string,vers
     if(station.get('seen')<Date.now()-15000)tx.update(station.ref,{seen:Date.now()});
     return true;
   });
+}
+
+// Read-only review of the latest completed game on this exact authorized board.
+// Only requested when opening stats; never included in heartbeat/polling.
+export async function reviewFrames(id:string,index:number,gameId:string):Promise<StatsFrame[]|null>{
+  if(!/^[a-f0-9]{64}$/.test(id)||!Number.isInteger(index)||index<0||index>99||!/^[a-f0-9]{20}-(?:\d+-\d+|[pk]\d+)$/.test(gameId)||!await sameOrigin())return null;
+  const session=await identity(id);if(!session)return null;
+  const ref=event(id),db=services().db;
+  const [doc,station,row]=await db.getAll(ref,slot(id,session.board),ref.collection('rounds').doc(String(index)));
+  if(!doc.exists||doc.get('deleting')||!isScoringEvent(doc.get('participantType'))||!['Live','Round complete'].includes(doc.get('status'))||!doc.get('secret')?.salt||station.get('owner')!==session.owner||station.get('expires')<=Date.now()||station.get('salt')!==doc.get('secret')?.salt||!doc.get('boards')?.includes(session.board)||!row.exists)return null;
+  const plan:Plan=doc.get('plan'),r=plan?.rounds[index],started=row.get('started');
+  if(!r||!started)return null;const prefix=roundPrefix(id,index,started);if(!gameId.startsWith(prefix))return null;
+  const key=gameId.slice(prefix.length),results:Results=row.get('results')||{},result=results[key];
+  if(row.get('lastResult')?.[session.board]!==key||!result)return null;
+  const m=matches(r,results,row.get('manual')||{}).find(v=>v.key===key&&v.a&&v.b);if(!m)return null;
+  const log=await ref.collection('games').doc(started+'_'+key).get();if(!log.exists)return null;
+  try{const raw=log.get('legs') as Leg[]|undefined,actions=log.get('actions') as Record<string,Command&{at:number;version:number}>|undefined;if(!raw&&!actions)return null;
+    const legs=raw??replayVisits(Object.values(actions||{}),r,m),final=fromVisits(legs,r,m).score;
+    if(!final.finished||final.legs[0]!==result.a||final.legs[1]!==result.b)return null;return legs.map(l=>legFrame(l,r,m));
+  }catch{return null}
 }

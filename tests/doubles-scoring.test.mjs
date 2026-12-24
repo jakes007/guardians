@@ -19,7 +19,7 @@ const {gameStats,clubResults}=await import('../lib/club-results.ts');
 const {competitionRanking}=await import('../lib/competition-rankings.ts');
 const {legFrame,combineFrames}=await import('../lib/match-stats.ts');
 const {doublesPlan,activateDoublesScoring,startDoublesRound}=await import('../lib/doubles-scoring-store.ts');
-const {availableEvents,join,liveRound,openMatch,record}=await import('../app/board/actions.ts');
+const {availableEvents,join,liveRound,openMatch,record,reviewFrames}=await import('../app/board/actions.ts');
 const {publicRound,spectatorFeed,publicMatchHistory,hasConnectedBoard}=await import('../lib/live-boards.ts');
 const {finishRound,loadFixturePage}=await import('../app/admin/fixtures/actions.ts');
 hook.deregister();
@@ -97,6 +97,7 @@ test('Existing active schedule becomes a real scoring round; board, live bracket
  const row=rows.get(root+'/rounds/0');assert.deepEqual(row.results[key],{a:2,b:0,avgA:60.6,avgB:27});
  assert.equal(await finishRound(id,0),true);assert.equal(rows.get(root).status,'Round complete');
  const report=await publicMatchHistory(id,0,publicId);assert.equal(report.completed,true);assert.equal(report.frames.length,2);
+ rows.get(root).publicHidden=true;assert.equal(await publicMatchHistory(id,0,publicId),null);const priorWrites=writes.length;const review=await reviewFrames(id,0,publicId);assert.deepEqual(review,report.frames);assert.equal(writes.length,priorWrites);assert.equal(await reviewFrames(id,0,publicId+'x'),null);assert.equal(await reviewFrames(id,1,publicId),null);const savedJar=new Map(jar);jar.clear();assert.equal(await reviewFrames(id,0,publicId),null);jar=savedJar;const oldLast=row.lastResult[1];row.lastResult[1]='other-match';assert.equal(await reviewFrames(id,0,publicId),null);row.lastResult[1]=oldLast;rows.get(root).publicHidden=false;
  const plan=rows.get(root).plan,event={id,name:f.name,start:f.start,plan,history:{0:{finished:true,manual:{},results:row.results,logs:{[key]:rows.get(root+'/games/12345_'+key)}}}};
  const results=clubResults([event],{});assert.equal(results.results[0].rounds[0].games[0].a,2);assert.equal(results.rankings.length,0);
  const rank=competitionRanking(event,{});assert.equal(rank.participantType,'Doubles');assert.equal(rank.overall[0].rows[0].rank,1);assert.equal(rank.overall[0].rows[0].guest,false);

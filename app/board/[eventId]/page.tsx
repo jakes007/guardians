@@ -7,7 +7,7 @@ import {ArrowLeft,LogOut,Radio} from 'lucide-react';
 import {join,leave,liveRound,openMatch,record,availableEvents} from '../connection';
 import {Tables} from '../../admin/fixtures/table';
 import {matches,type Match} from '@/lib/fixtures';
-import {applyCommand,type Command} from '@/lib/scoring';
+import {applyCommand,tally,type Command} from '@/lib/scoring';
 import {Scorer} from '../scorer';
 import '../../admin/dashboard.css';
 import '../../admin/fixtures/fixtures.css';
@@ -15,6 +15,7 @@ import '../board.css';
 
 type Live=NonNullable<Awaited<ReturnType<typeof liveRound>>>;
 type EventInfo=Awaited<ReturnType<typeof availableEvents>>[number];
+type Review={live:Live;assigned:NonNullable<Live['current']>;match:Match};
 
 export default function Board({params}:{params:Promise<{eventId:string}>}){
   const {eventId:id}=use(params);
@@ -22,6 +23,10 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   const [board,choose]=useState(0),[message,say]=useState(''),[busy,setBusy]=useState(false);
   const [otherBoard,setOtherBoard]=useState(0);
   const [leaving,setLeaving]=useState(false);
+  const [review,setReview]=useState<Review>();
+  const [deferredToken,setDeferredToken]=useState<string>();
+  const reviewing=useRef(false),finishCandidate=useRef<Review|null>(null);
+  const retainReview=useCallback((snapshot:Review)=>{reviewing.current=true;finishCandidate.current=null;setReview(snapshot)},[]);
 
   const [interrupted,setInterrupted]=useState(false);
   const last=useRef<Live|null>(null),working=useRef(false);
@@ -40,7 +45,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
       const next=session&&!last.current&&[1,2,3].includes(requested)&&requested!==session.board?null:session;
       if(signal.aborted)return;
       if(next&&next.revision===last.current?.revision)next.names=last.current.names;
-      if(!next){
+      if(!next&&!reviewing.current){
         const events=await availableEvents(signal,id);
         if(signal.aborted)return;
         if(last.current)say('The round ended or your board session expired.');
@@ -53,6 +58,12 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
       if(check&&next?.current?.token===check.token&&next.current.version===check.version){
         say('Change not confirmed. Check the score and try again.');
       }
+      const candidate=finishCandidate.current;
+      if(candidate&&next?.roundId===candidate.live.roundId){
+        const saved=next.results[candidate.assigned.key],expected=tally(candidate.assigned.game,candidate.live.r,candidate.match);
+        if(saved&&saved.a===expected.legs[0]&&saved.b===expected.legs[1]&&saved.avgA===expected.averages[0]&&saved.avgB===expected.averages[1])retainReview(candidate);
+        else finishCandidate.current=null;
+      }
       uncertain.current=null;
       last.current=next;
       setData(next);
@@ -63,7 +74,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     }finally{
       if(pending.current===controller)pending.current=null;
     }
-  },[id]);
+  },[id,retainReview]);
   const retry=useCallback(()=>{
     if(!working.current&&!document.hidden)void refresh();
   },[refresh]);
@@ -71,7 +82,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     retry();
     let ticks=0;
     const timer=setInterval(()=>{
-      const interval=last.current?.current&&!last.current.current.paused?3:last.current?1:4;
+      const interval=reviewing.current?4:last.current?.current&&!last.current.current.paused?3:last.current?1:4;
       if(!pending.current&&(last.current||failures.current)&&(failures.current||++ticks%interval===0))retry();
     },2500);
     function offline(){setInterrupted(true)}
@@ -88,7 +99,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
       window.removeEventListener('offline',offline);
     };
   },[retry]);
-  async function run(action:()=>Promise<boolean>,failure:string,accepted?:Live){
+  async function run(action:()=>Promise<boolean>,failure:string,accepted?:Live,confirmed?:()=>void){
     if(working.current)return false;
     working.current=true;
     pending.current?.abort();
@@ -105,6 +116,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         else say('Check the board before trying again.');
         setInterrupted(true);
       }
+      if(ok)confirmed?.();
       if(ok&&accepted){last.current=accepted;setData(accepted)}else await refresh();
       return ok;
     }finally{working.current=false;setBusy(false)}
@@ -137,6 +149,14 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     await run(()=>openMatch(id,data.index,match.key,data.revision),'Board, match or player already in use.');
   }
   const current=data?.current;
+  function exitReview(){
+    reviewing.current=false;
+    setDeferredToken(last.current?.current?.token);
+    setReview(undefined);
+    if(!last.current){navigateDocument('/board/'+id+'/fixtures',true);return}
+    void refresh();
+  }
+  if(review){const {live,assigned,match}=review;return <Scorer key={'review-'+assigned.token} version={assigned.version} game={assigned.game} match={match} round={live.r} names={live.names} board={live.board} lineups={live.lineups??undefined} statsEvent={{id,roundIndex:live.index,gameId:live.roundId+match.key,revision:live.revision}} review onReviewExit={exitReview} send={async()=>false} busy={false} message="" recovery={null}/>}
   if(!data)return <main className="board-lobby"><section>
     <header><Link href={'/board/'+id+'/fixtures'} aria-label="Live fixtures"><ArrowLeft/></Link><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></header>
     <h1>{info?.name||'Join board'}</h1>
@@ -162,9 +182,10 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
 
   const match=current&&matches(data.r,data.results,data.manual).find(m=>m.key===current.key);
   function resume(){
+    if(current&&!current.paused){setDeferredToken(undefined);return}
     if(data&&current?.paused)return run(()=>record(id,data.index,current.key,current.token,current.version,{type:'resume'}),'Unable to resume. Check the board.')
   }
-  if(current&&match&&!current.paused){
+  if(current&&match&&!current.paused&&current.token!==deferredToken){
     async function send(command:Command){
       const live=data!,assigned=current!;
       // The server applies the same command against the exact token and version.
@@ -174,8 +195,10 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         preview={...live,current:{...assigned,game,version:assigned.version+1}};
         setData(preview);
       }
+      const snapshot=command.type==='finish'?{live,assigned,match:match!}:undefined;
+      if(snapshot)finishCandidate.current=snapshot;
       return run(()=>record(id,live.index,assigned.key,assigned.token,assigned.version,command),
-        'Score changed or board unavailable. Check the latest visit.',preview);
+        'Score changed or board unavailable. Check the latest visit.',preview,snapshot?()=>retainReview(snapshot):undefined);
     }
     return <Scorer key={current.token} version={current.version} game={current.game} match={match} round={data.r} names={data.names}
       board={data.board} lineups={data.lineups??undefined} statsEvent={{id,roundIndex:data.index,gameId:data.roundId+match.key,revision:data.revision}} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
@@ -187,7 +210,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     </div>
     {recovery}
     {message&&<p role="status">{message}</p>}
-    {current&&match?<button className="orange resume-game" disabled={busy} onClick={resume}>Resume {data.names[match.a]} vs {data.names[match.b]}</button>:
+    {current&&match?<button className="orange resume-game" disabled={busy} onClick={resume}>{current.paused?'Resume':'Open match'} {data.names[match.a]} vs {data.names[match.b]}</button>:
       <p>Select a match or wait for an admin assignment.</p>}
     <Tables r={data.r} s={data} names={data.names} lineups={data.lineups??undefined} participantLabel={data.r.doubles?'Pair':undefined} pick={busy||interrupted?undefined:select}/>
   </div>

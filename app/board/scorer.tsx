@@ -1,20 +1,22 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Trophy,Undo2} from 'lucide-react';
+import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,LogOut,Trophy,Undo2} from 'lucide-react';
 import type {Round,Names,Match} from '@/lib/fixtures';
 import {applyCommand,routes,tally,scoreboardWinner,validThrowOrder,memberFor,type Game,type Command} from '@/lib/scoring';
 import {PairIdentity} from './pair-members';
 import {DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
+import {reviewFrames} from './connection';
 import './scorer.css';
 
 type Props={
   version:number;game:Game;match:Match;round:Round;names:Names;board:number;lineups?:Record<string,string[]>;
   send:(command:Command)=>Promise<boolean>;busy:boolean;message:string;recovery:React.ReactNode;
+  review?:boolean;onReviewExit?:()=>void;
   statsEvent?:{id:string;roundIndex:number;gameId:string;revision:number};
 };
 
-export function Scorer({version,game,match,round,names,board,send,busy,message,recovery,statsEvent,lineups}:Props){
+export function Scorer({version,game,match,round,names,board,send,busy,message,recovery,statsEvent,lineups,review=false,onReviewExit}:Props){
   const [digits,input]=useState(''),[editing,edit]=useState<number|null>(null);
   const [panel,show]=useState<'menu'|'swap'|'stats'|'checkout'|'lineup'|''>('');
   const [first,setFirst]=useState<number[]>(game.order??[0,0]),[starter,setStarter]=useState(game.starter);
@@ -34,16 +36,17 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const paths=routes(remaining,round.doubleIn&&remaining===round.game);
   const hint=Object.values(paths)[0];
   const result=winner>=0;
+  const awaitingResult=result&&!review;
   const nextSide=(game.starter+rows.length)%2;
   const displayedMember=(side:number)=>result?(rows.slice().reverse().find(row=>row.player===side)?.member??game.order?.[side]):memberFor(game,rows.length+(nextSide===side?0:1));
-  const title=orderPanel?'Choose throwing order':panel==='swap'?'Swap all scores':result?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
+  const title=orderPanel?'Choose throwing order':panel==='swap'?'Swap all scores':awaitingResult?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
     panel==='checkout'?'Checkout':panel==='stats'?'Match and leg stats':'Match options';
 
   useEffect(()=>{
     const el=dialog.current;
-    if((panel||result||setup)&&!el?.open)el?.showModal();
-    else if(!panel&&!result&&!setup)el?.close();
-  },[panel,result,setup]);
+    if((panel||awaitingResult||setup)&&!el?.open)el?.showModal();
+    else if(!panel&&!awaitingResult&&!setup)el?.close();
+  },[panel,awaitingResult,setup]);
   useEffect(()=>{
     const el=history.current;
     if(el&&editing===null)el.scrollTop=el.scrollHeight;
@@ -59,7 +62,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   }
   useEffect(()=>{clear()},[version]);
   async function execute(command:Command){
-    if(busy||sending.current)return;
+    if(review||busy||sending.current)return;
     sending.current=true;setPending(command.type);
     try{if(await send(command))clear()}finally{sending.current=false;setPending('')}
   }
@@ -76,7 +79,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     void execute(action);
   }
   function key(value:string){
-    if(busy||result||orderPanel)return;
+    if(review||busy||result||orderPanel)return;
     if(panel){
       if(panel==='checkout'&&/^[123]$/.test(value)&&paths[Number(value)])submit(remaining,Number(value));
       return;
@@ -91,7 +94,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   }
   useEffect(()=>{
     function pressed(e:KeyboardEvent){
-      if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+      if(review||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
       if(panel||result||orderPanel){
         if(panel==='checkout'&&/^[123]$/.test(e.key)){e.preventDefault();key(e.key)}
         return;
@@ -121,26 +124,25 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       const info=current&&(hint||round.doubleIn&&remaining===round.game)?<span className="pending-hint">{hint?<><small>Checkout</small><b>{hint.join(' > ')}</b></>:'Double in'}</span>:<span/>;
       return p?<>{info}{waiting}</>:<>{waiting}{info}</>;
     }
-    const button=<button disabled={busy} onClick={()=>correct(i)}
+    const button=<button disabled={busy||review} onClick={()=>correct(i)}
       aria-label={'Edit '+throwName(p,i)+' visit '+(start/2+1)}
       className={editing===i?'selected':row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>
       {editing===i&&digits?digits:row.value}{row.remaining===0&&!(editing===i&&digits)&&<small className="visit-checkout"> {'×'}{game.checkout}</small>}
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
-  return <main className="club-scorer match-scorer" data-recording={pending==='visit'} data-doubles={!!members||undefined}>
+  return <main className="club-scorer match-scorer" data-review={review||undefined} data-recording={pending==='visit'} data-doubles={!!members||undefined}>
     <header>
-      <img className="logo" alt="Guardians" src="/brand/guardians-dart-club.webp"/>
-      <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
+      <button className="scorer-exit" aria-label="Exit" onClick={()=>review?onReviewExit?.():show('menu')} disabled={busy&&!review}><LogOut aria-hidden="true"/><span>Exit</span></button>
+      <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}{review?'Final | ':''}Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
       <div className="tools">
-        <button aria-label="Leg stats" onClick={()=>show('stats')}><ChartNoAxesColumn/></button><i/>
-        <button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button>
+        <button aria-label="Leg stats" onClick={()=>show('stats')}><ChartNoAxesColumn/></button>{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
       </div>
     </header>
     <section className="players" data-outcome={outcome?.kind}>
       {players.map((name,p)=><div key={p} className={'player'+(outcome?.player===p?(outcome.kind==='match'?' won':' leg-won'):!result&&!setup&&p===(game.starter+rows.length)%2?' active':'')}>
         {members?<div className="score-name"><PairIdentity team={name} members={members[p]} primary={displayedMember(p)} showTeam={false} active={!result&&!setup&&p===nextSide}/></div>:<div className="name">{name}</div>}
-        <div className="remaining-score-area"><button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length||!!members}
+        <div className="remaining-score-area"><button className={'score'+(left[p]>=1000?' long':'')} disabled={review||busy||!!rows.length||!!members}
           aria-label={rows.length||members?players[p]+' remaining '+left[p]:'Start with '+players[p]}
           onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button></div>
         <div className="avg">{score.averages[p].toFixed(2)} <small>avg</small></div>
@@ -158,7 +160,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       {rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{cell(0,i)}<DartCount count={Math.max(row.count,rows[i+1]?.count||0)}/>{cell(1,i)}</div>)}
       {!result&&rows.length%2===0&&<div className="row visit">{cell(0,rows.length)}<span/>{cell(1,rows.length)}</div>}
     </section>
-    <div className={'entry quick-entry'+(editing!==null?' editing':'')}>
+    {!review&&<><div className={'entry quick-entry'+(editing!==null?' editing':'')}>
       <div className="quick-scores" role="group" aria-label={editing!==null?'Quick visit corrections':'Quick visit scores'}>{[26,45,60,85,100].map(n=><button key={n} type="button" disabled={busy||!!pending||result||orderPanel||!!panel} aria-label={'Score '+n} onClick={()=>quickScore(n)}>{n}</button>)}</div>
       <button className="keyboard-enter" disabled={busy||result||!digits} onClick={()=>key('Enter')} aria-label="Submit visit">Enter<CornerDownLeft aria-hidden="true"/></button>
     </div>
@@ -170,16 +172,16 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <button disabled={busy||!rows.length} onClick={()=>editing===null?execute({type:'undo'}):clear()}><Undo2/>{editing!==null?'Cancel':pending==='undo'?'Undoing…':'Undo'}</button><i/>
       <button disabled={busy} onClick={()=>submit(0)}><Ban/>Bust</button><i/>
       <button className="win-visit" disabled={busy||!!pending||result||setup||editing!==null||!hint} title={hint?'Finish this leg':'No valid double checkout'} onClick={win}><Trophy/>Win</button>
-    </div>
-    <dialog ref={dialog} className={result?'result-dialog':panel==='stats'?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy&&!setup)show('')}}>
+    </div></>}
+    <dialog ref={dialog} className={awaitingResult?'result-dialog':panel==='stats'?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!awaitingResult&&!busy&&!setup)show('')}}>
       <h2 id="score-title">{title}</h2>
-      {(panel||result||setup)&&recovery}
+      {(panel||awaitingResult||setup)&&recovery}
       {message&&<p role="alert">{message}</p>}
       {orderPanel&&members?<div className="throw-order"><p>Select the first thrower in each pair and the starting pair. This order stays fixed for the match.</p>{members.map((pair,p)=><fieldset key={p}><legend>{players[p]}</legend><div className="choices">{pair.map((name,i)=><button type="button" key={i} aria-pressed={first[p]===i} disabled={busy} onClick={()=>setFirst(old=>old.map((v,j)=>j===p?i:v))}>{name}{first[p]===i?' | First':''}</button>)}</div></fieldset>)}<fieldset><legend>Starts leg 1</legend><div className="choices">{players.map((name,p)=><button type="button" key={p} aria-pressed={starter===p} disabled={busy} onClick={()=>setStarter(p)}>{name}</button>)}</div></fieldset><div className="choices"><button className="primary" disabled={busy} onClick={()=>execute({type:'lineup',first,starter})}>{pending==='lineup'?'Confirming.':'Confirm order'}</button><button disabled={busy} onClick={()=>setup?execute({type:'exit'}):show('')}>{setup?'Exit and release match':'Cancel'}</button></div></div>:panel==='swap'?<>
         <p>Exchange all visits, legs, averages and the first throw between {players[0]} and {players[1]}?</p>
         <div className="choices"><button className="primary" disabled={busy} onClick={()=>execute({type:'swap'})}>{pending==='swap'?'Swapping…':'Confirm swap'}</button>
         <button disabled={busy} onClick={()=>show('')}>Cancel</button></div>
-      </>:result?<>
+      </>:awaitingResult?<>
         <p>{rows.at(-1)?.value} ×{game.checkout} | {score.darts[winner]} darts | Legs {legs.join(' : ')}</p>
         <div className="choices">
           <button className="primary" disabled={busy} onClick={()=>execute({type:finished?'finish':'next'})}>{pending==='finish'?'Saving…':pending==='next'?'Starting…':finished?'Save result':'Next leg'}</button>
@@ -191,7 +193,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         <div className="choices">{[1,2,3].map(n=><button className="dart" disabled={busy||!paths[n]} key={n} onClick={()=>submit(remaining,n)}>{n} {n===1?'dart':'darts'}</button>)}
         <button className="cancel" disabled={busy} onClick={()=>show('')}>Cancel</button></div>
       </>:panel==='stats'?<>
-        <LegStats eventId={statsEvent?.id} roundIndex={statsEvent?.roundIndex} gameId={statsEvent?.gameId} board={{players,playerNames:[],...(members?{members}:{}),legs,left,detail:{rows,currentLeg:game.legs[0]+game.legs[1]+1,roundIndex:statsEvent?.roundIndex??0,historyKey:[statsEvent?.revision,...game.legs,...game.points,...game.darts,game.starter].join('-'),id:statsEvent?.gameId??'',game:round.game,checkout:game.checkout,averages:score.averages}}}/>
+        <LegStats completed={review} loadReviewFrames={review&&statsEvent?signal=>reviewFrames(statsEvent.id,statsEvent.roundIndex,statsEvent.gameId,signal):undefined} revision={statsEvent?.revision} eventId={statsEvent?.id} roundIndex={statsEvent?.roundIndex} gameId={statsEvent?.gameId} board={{players,playerNames:[],...(members?{members}:{}),legs,left,detail:{rows,currentLeg:game.legs[0]+game.legs[1]+1,roundIndex:statsEvent?.roundIndex??0,historyKey:[statsEvent?.revision,...game.legs,...game.points,...game.darts,game.starter].join('-'),id:statsEvent?.gameId??'',game:round.game,checkout:game.checkout,averages:score.averages}}}/>
         <div className="choices"><button onClick={()=>show('')}>Close</button></div>
       </>:<>
         <p>{players.join(' vs ')}<br/>{round.game} | {round.doubleIn?'Double in & out':'Double out'} | {match.label}</p>
@@ -204,7 +206,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         </div>
       </>}
     </dialog>
-    {!panel&&!result&&recovery}
+    {!panel&&!awaitingResult&&recovery}
     <div id="toast" role="status">{!recovery&&(message||error)}</div>
   </main>;
 }

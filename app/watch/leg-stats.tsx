@@ -21,8 +21,8 @@ export function FixtureLegHeader({players,legs,playerNames}:{players:string[];le
 
 type FeedBoard=Feed[number]['boards'][number];
 type Board=Pick<FeedBoard,'players'|'playerNames'|'left'|'legs'>&{members?:string[][];detail:Pick<NonNullable<FeedBoard['detail']>,'rows'|'currentLeg'|'roundIndex'|'historyKey'|'id'|'game'|'checkout'|'averages'>|null;lastGame?:Pick<NonNullable<FeedBoard['lastGame']>,'historyKey'>|null};
-type Props={board?:Board;eventId?:string;roundIndex?:number;gameId?:string;completed?:boolean;revision?:string|number};
-export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revision}:Props){
+type Props={board?:Board;eventId?:string;roundIndex?:number;gameId?:string;completed?:boolean;revision?:string|number;loadReviewFrames?:(signal:AbortSignal)=>Promise<StatsFrame[]|null>};
+export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revision,loadReviewFrames}:Props){
   const d=b?.detail;
   const prior=d?Math.max(0,(d.currentLeg??((b!.legs[0]+b!.legs[1])-(d.checkout?1:0)+1))-1):0;
   const current=d&&b?frameFromRows(d.rows,b.left,d.game):null;
@@ -32,14 +32,16 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
   const [retry,setRetry]=useState(0);
   const round=roundIndex??d?.roundIndex,game=gameId??d?.id;
   const stamp=completed?'final-'+(revision??b?.lastGame?.historyKey??d?.historyKey??''):d?.historyKey??String(prior);
-  const url=(completed||prior>0)&&eventId&&round!=null&&game?'/api/public-match?'+new URLSearchParams({event:eventId,round:String(round),game,at:stamp}):'';
+  const privateReview=completed&&!!loadReviewFrames;
+  const local=privateReview&&current&&prior===0?[current]:undefined;
+  const url=!local&&(completed||prior>0)&&eventId&&round!=null&&game?(privateReview?'board-review:':'/api/public-match?')+new URLSearchParams({event:eventId,round:String(round),game,at:stamp}):'';
   useEffect(()=>{
     if(!url)return;
     const controller=new AbortController();
     setFailed('');
-    fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])}).then(async res=>{
-      if(!res.ok)throw Error();
-      const value:PublicMatchHistory|null=await res.json();
+    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(9000)]);
+    const load=privateReview&&b?loadReviewFrames(signal).then(frames=>{if(!frames)throw Error();return {players:b.players,playerNames:b.playerNames,legs:b.legs,...(b.members?{members:b.members}:{}),completed:true,prior,averages:d?.averages??null,frames}}):fetch(url,{signal}).then(async res=>{if(!res.ok)throw Error();return await res.json() as PublicMatchHistory|null});
+    load.then(value=>{
       if(!controller.signal.aborted)setHistory({url,data:value});
     }).catch(()=>{if(!controller.signal.aborted)setFailed(url)});
     return ()=>controller.abort();
@@ -50,14 +52,14 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
   const legs=completed?data?.legs??b?.legs:b?.legs??data?.legs;
   const playerNames=completed?data?.playerNames??b?.playerNames:b?.playerNames??data?.playerNames;
   const members=completed?data?.members??b?.members:b?.members??data?.members;
-  const past=data?.frames;
+  const past=local??data?.frames;
   const frames=completed?(past??[]):(prior===0?[]:past?.length===prior?past:[]);
   const all:StatsFrame[]|null=completed?(past??null):prior===0?(current?[current]:null):frames.length===prior&&current?[...frames,current]:null;
-  const count=completed?(past?.length??0):prior+1;
+  const count=completed?(past?.length??(privateReview&&current?prior+1:0)):prior+1;
   const selected=choice==='auto'?(completed?'match':prior):typeof choice==='number'&&choice>=count?(completed?'match':prior):choice;
   const match=selected==='match';
-  const frame=match?(all?combineFrames(all):null):completed?frames[selected]??null:selected===prior?current:frames[selected]??null;
-  const saved=completed&&match?data?.averages:null;
+  const frame=match?(all?combineFrames(all):null):completed?frames[selected]??(privateReview&&selected===prior?current:null):selected===prior?current:frames[selected]??null;
+  const saved=completed&&match?data?.averages??(privateReview?d?.averages:null):null;
   const averages=match&&!completed?d?.averages:saved??(frame?[0,1].map(p=>frameAverage(frame,p)):null);
   const winner=completed&&legs&&legs[0]!==legs[1]?players?.[legs[0]>legs[1]?0:1]:null;
   if(!players||!legs)return <div className="stats-modal-content">{loading?<DialogSkeleton label="Loading match stats" variant="stats" tabs/>:<p role="status">Match stats unavailable.</p>}{error&&<button onClick={()=>setRetry(n=>n+1)}>Retry</button>}</div>;
