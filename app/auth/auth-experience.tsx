@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createMemberAccount, login, requestPasswordReset } from '../admin/actions';
 import {CircleAlert, MailCheck, X, Eye, EyeOff} from 'lucide-react';
 import {CodeSetup} from './code-setup';
+import {SignInProgress} from './signin-progress';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 
 type Mode = 'signin' | 'signup';
 
@@ -227,7 +228,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             <span>{error || notice}</span>
             <button type="button" aria-label="Dismiss message" onClick={()=>{setNotice('');setError('')}}><X/></button>
           </div>}
-          <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : waiting ? (busy ? 'Checking…' : 'Continue') : busy ? signIn ? 'Signing in…' : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
+          <button className="primary-action" form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : waiting ? (busy ? 'Checking…' : 'Continue') : busy ? signIn ? <SignInProgress/> : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
           {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={()=>{setWaiting(false);setNotice('');setError('')}}>Edit details</button>
           }
           {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={async()=>{

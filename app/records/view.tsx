@@ -1,7 +1,7 @@
 'use client';
 import {matchStats} from './actions';
 import {DialogSkeleton} from '../modal-skeleton';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState,useTransition} from 'react';
 import {ArrowDown,ArrowUp,ArrowUpDown,Check,ChevronDown,ChevronLeft,ChevronRight,House,RefreshCw,Search,ClipboardList,X,ChartNoAxesColumn} from 'lucide-react';

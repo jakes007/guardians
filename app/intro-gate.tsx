@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { prepareLandingTypography, settleLandingTypography, setLandingTypographyHandoff } from './home/landing-typography';
 
 function waitUntilPlayable(video: HTMLVideoElement, signal: AbortSignal) {
   if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return Promise.resolve();
@@ -36,6 +37,8 @@ export function IntroGate() {
     if (!video) return;
     const destination = '/home';
     router.prefetch(destination);
+    // The intro uses the body font, so explicitly fetch the landing display face now.
+    void prepareLandingTypography();
     const startup = new AbortController();
     let cancelled = false;
     let frameRequested = false;
@@ -85,7 +88,7 @@ export function IntroGate() {
   }, [router]);
 
   return (
-    <main className={`intro-screen${videoReady ? ' intro-screen--video-ready' : ''}${revealed ? ' intro-screen--revealed' : ''}${isEntering ? ' intro-screen--leaving' : ''}`} aria-label="Guardians introduction">
+    <main className={`intro-screen${videoReady ? ' intro-screen--video-ready' : ''}${revealed ? ' intro-screen--revealed' : ''}`} aria-label="Guardians introduction">
       <div className="intro-launch-screen" aria-hidden="true">
         <Image src="/brand/guardians-dart-club.webp" alt="" width={829} height={322} priority unoptimized />
       </div>
@@ -145,13 +148,15 @@ export function IntroGate() {
         }}>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4"/><path d="M20 4v7h-7"/></svg>
         </button>
-        <button className="intro-enter" aria-label="Enter Guardians" disabled={isEntering} onClick={() => {
+        <button className="intro-enter" aria-label="Enter Guardians" aria-busy={isEntering} disabled={isEntering} onClick={async () => {
           if (isEntering) return;
           setIsEntering(true);
-          const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          window.setTimeout(() => router.replace('/home'), reduceMotion ? 0 : 460);
+          // Keep the intro visible while fonts finish, then hand the intact frame
+          // to the shared route transition (no separate outgoing fade).
+          setLandingTypographyHandoff(await settleLandingTypography(prepareLandingTypography()));
+          router.replace('/home',{transitionTypes:['guardians-route']});
         }}>
-          <span>Enter</span>
+          <span>{isEntering?'Entering…':'Enter'}</span>
           <i className="intro-enter-edge" aria-hidden="true" />
         </button>
       </>}

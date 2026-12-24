@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleUserRound, House, LogOut, Menu, Plus, Radio, Search, Settings, Shield, Trophy, Users, Wallet, X } from 'lucide-react';
 import { changePassword, logout, readDashboard } from './actions';
 import './dashboard.css';

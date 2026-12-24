@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useState,useTransition,useRef} from 'react';
 import {House,Radio,CalendarDays,ChevronRight,ChevronLeft,RefreshCw,Wine,Wallet,ChartNoAxesColumn,Coins,X,Trophy,LayoutDashboard} from 'lucide-react';

@@ -68,7 +68,7 @@ button, label { font-weight: var(--weight-control); }
 button, input, select, textarea { text-transform: none; }
 ```
 
-Load the fonts from their official sources and preserve their licence details when adding the font files to the app.
+Load the fonts from their official sources and preserve their licence details when adding the font files to the app. Warm the exact Anton and Mona Sans faces during the intro. The landing page must not reveal before its chosen fonts are settled: start its normal fade only when the faces are ready, or use one stable fallback for that visit after a bounded wait if loading fails. Never show a stretched fallback heading and swap to Anton mid-reveal.
 
 ## Typeface sources
 

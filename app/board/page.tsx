@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,House} from 'lucide-react';
 type Fixture={complete?:boolean;name:string;start:string;format:string;id:string|null};

@@ -32,6 +32,9 @@ body {
 }
 
 a { color: inherit; text-decoration: none; }
+/* Root-scoped so the gate also applies before the landing route CSS arrives. */
+.landing-font-gate[data-typography=pending]{visibility:hidden}
+.landing-font-gate[data-typography=fallback]{--font-title:Impact,"Arial Narrow",sans-serif;--font-body:"Segoe UI",Arial,sans-serif;--font-number:"Segoe UI",Arial,sans-serif;font-family:var(--font-body)}
 :root { --press-inset: inset 0 3px 9px #0008; --press-radius: 10px; }
 /* Rounded tactile feedback on interactive controls, mouse and touch alike. */
 :where(button,a[href],summary,[role="button"]) { border-radius:var(--press-radius); -webkit-tap-highlight-color:transparent; }
@@ -72,7 +75,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   padding: 52px clamp(32px, 7vw, 116px);
   overflow: hidden;
   background: var(--midnight);
-  animation: auth-screen-appear 520ms cubic-bezier(.2, .65, .3, 1) both;
+
 }
 
 @keyframes auth-screen-appear {
@@ -540,7 +543,7 @@ h1 {
   opacity: 1;
   transition: opacity .46s cubic-bezier(.4,0,.6,1);
 }
-.intro-screen--leaving { opacity: .12; pointer-events: none; }
+
 .intro-screen::before {
   content: "";
   position: absolute;
@@ -949,7 +952,7 @@ h1 {
 @keyframes club-pulse{to{opacity:.44}}
 @keyframes club-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
- body>:is(main,div:not([hidden])),.guardian-admin main>.fx,.fixture-list,.board-lobby>section,.club-scorer,dialog[open]{animation:club-in .32s ease-out}
+ dialog[open]{animation:club-in .32s ease-out}
  button:active,a:active,summary:active{transition:transform .15s ease-out,box-shadow .15s ease-out,background-color .15s ease-out}
 }
 @media(prefers-reduced-motion:reduce){.skeleton,.loading-ring{animation:none}}
@@ -1078,4 +1081,50 @@ dialog.visit-data-modal{--dialog-content-height:720px}
   --orange-action-fill:var(--orange-pressed);
   --orange-action-shadow:inset 0 3px 9px #4d210080;
   color:var(--midnight);filter:none;box-shadow:var(--orange-action-ring,0 0 0 transparent),var(--orange-action-shadow);
+}
+
+/* One route crossfade. Keep the old frame intact under the incoming frame.
+   Match updates, dialog interaction and same-route filters are not route transitions. */
+.guardians-route-surface{width:100%;height:100%;position:relative}
+@view-transition{navigation:auto}
+@media(prefers-reduced-motion:no-preference){
+  ::view-transition-group(root),::view-transition-group(.guardians-route){animation-duration:300ms;animation-timing-function:cubic-bezier(.2,.65,.3,1)}
+  ::view-transition-old(root),::view-transition-old(.guardians-route){animation:none;mix-blend-mode:normal}
+  ::view-transition-new(root),::view-transition-new(.guardians-route){animation:guardians-route-reveal 300ms cubic-bezier(.2,.65,.3,1) both;mix-blend-mode:normal}
+  ::view-transition-image-pair(root),::view-transition-image-pair(.guardians-route){isolation:isolate}
+}
+@keyframes guardians-route-reveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+/* Signature sign-in progress: three small darts arrive at the board in sequence.
+   The orange pill and label stay fixed; this communicates waiting, not a fake percentage. */
+.signin-progress{display:inline-flex;align-items:center;justify-content:center;gap:10px;line-height:1;white-space:nowrap}
+.signin-dartboard{display:block;width:clamp(52px,14vw,70px);height:30px;max-height:30px;flex:none;overflow:hidden;color:var(--midnight)}
+.signin-dart{opacity:1;transform-box:fill-box}
+.signin-impact{opacity:0;transform-box:fill-box;transform-origin:center}
+.primary-action[aria-busy=true]{cursor:progress}
+@media(prefers-reduced-motion:no-preference){
+  .signin-dart{animation:signin-dart-visit 2.35s cubic-bezier(.2,.75,.3,1) infinite both}
+  .signin-dart-one{animation-delay:0s}
+  .signin-dart-two{animation-delay:.28s}
+  .signin-dart-three{animation-delay:.56s}
+  .signin-impact{animation:signin-impact 2.35s ease-out infinite both}
+}
+@keyframes signin-dart-visit{
+  0%{translate:-32px 0;opacity:0}
+  6%{opacity:1}
+  15%,64%{translate:0 0;opacity:1}
+  82%{translate:0 0;opacity:0}
+  100%{translate:-32px 0;opacity:0}
+}
+@keyframes signin-impact{
+  0%,13%{scale:.8;opacity:0}
+  15%{scale:1;opacity:.7}
+  24%{scale:2.2;opacity:0}
+  25%{scale:.8;opacity:0}
+  27%{scale:1;opacity:.7}
+  36%{scale:2.2;opacity:0}
+  37%{scale:.8;opacity:0}
+  39%{scale:1;opacity:.7}
+  48%,100%{scale:2.2;opacity:0}
 }

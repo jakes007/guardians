@@ -1,6 +1,6 @@
 'use client';
 import {publishFixture} from './actions';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {useState} from 'react';
 import {ArrowRight,ChevronLeft,ChevronRight,Plus,Search,X} from 'lucide-react';
 

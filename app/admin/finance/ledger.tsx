@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
 import {accounts,bankTotals,statement,allocation,balances,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,deleteEntry} from './actions';

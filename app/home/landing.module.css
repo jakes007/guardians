@@ -10,8 +10,11 @@
   padding: 0 max(var(--gutter), env(safe-area-inset-right)) max(3.5svh, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
   background: var(--midnight);
   color: #f5f4f0;
-  animation: landing-appear 600ms cubic-bezier(.2, .65, .3, 1) both;
+
 }
+
+.page[data-typography=pending]{animation:none;visibility:hidden}
+@media(prefers-reduced-motion:no-preference){.page[data-cold-typography=true]:not([data-typography=pending]){animation:landing-appear 240ms ease-out both}}
 
 @keyframes landing-appear {
   from { opacity: 0; }

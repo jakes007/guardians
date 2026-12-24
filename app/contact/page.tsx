@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {House,MapPin,MessageCircle,Mail,ArrowUpRight,Globe} from 'lucide-react';
 import '../board/board.css';
 

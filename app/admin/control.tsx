@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,useRef} from 'react';
 import {clubDay} from '@/lib/ledger';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Workflow,GitFork,Repeat2,Shield} from 'lucide-react';
 import {fixtureRoster,createFixtures} from './control-actions';
 import {DialogSkeleton} from '../modal-skeleton';

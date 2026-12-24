@@ -2,10 +2,11 @@
 
 import {ExitPrompt} from './exit';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './landing.module.css';
+import { prepareLandingTypography, settleLandingTypography, landingTypographyHandoff } from './landing-typography';
 
 const destinations = ['Home', 'Practice', 'The Club', 'Contact'] as const;
 const shortcuts = ['Events', 'Results', 'Rankings'] as const;
@@ -19,6 +20,14 @@ const shortcutPaths = {
 
 export default function PublicLanding() {
   const router = useRouter();
+  const [typography,setTypography]=useState<'pending'|'ready'|'fallback'>(()=>landingTypographyHandoff()??'pending');
+  const coldTypography=useRef(typography==='pending');
+  useEffect(()=>{
+    if(typography!=='pending')return;
+    let active=true;
+    void settleLandingTypography(prepareLandingTypography()).then(state=>{if(active)setTypography(state)});
+    return ()=>{active=false};
+  },[typography]);
   const [onAir,setOnAir]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
@@ -67,21 +76,7 @@ export default function PublicLanding() {
   },[]);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const landing = useRef<HTMLElement>(null);
-  const exitAnimation = useRef<Animation | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const resetFade = () => {
-      exitAnimation.current?.cancel();
-      exitAnimation.current = null;
-    };
-    window.addEventListener('pageshow', resetFade);
-    return () => {
-      window.removeEventListener('pageshow', resetFade);
-      resetFade();
-    };
-  }, []);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -91,23 +86,13 @@ export default function PublicLanding() {
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }, []);
 
-  async function openAuth(path: string) {
-    if (exitAnimation.current) return;
-    if (landing.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const animation = landing.current.animate([{ opacity: 1 }, { opacity: .18 }], {
-        duration: 340,
-        easing: 'cubic-bezier(.4, 0, .6, 1)',
-        fill: 'forwards',
-      });
-      exitAnimation.current = animation;
-      await animation.finished.catch(() => undefined);
-      if (exitAnimation.current !== animation) return;
-    }
-    router.push(path);
+  function openAuth(path: string) {
+    router.push(path,{transitionTypes:['guardians-route']});
   }
 
   return (
-    <main className={styles.page} ref={landing}>
+    <main className={styles.page+' landing-font-gate'} data-typography={typography} data-cold-typography={coldTypography.current}>
+      <noscript><style>{'.landing-font-gate[data-typography=pending]{visibility:visible!important}'}</style></noscript>
       <ExitPrompt signedIn={!!dashboard} onExit={()=>setDashboard('')}/>
       <div className={styles.smoke} aria-hidden="true" />
       <div ref={art} data-visible={flanks} className={styles.art} aria-hidden="true">

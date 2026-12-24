@@ -1,7 +1,7 @@
 'use client';
 
 import {LegStats} from './leg-stats';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,ChartNoAxesColumn,Trophy} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';

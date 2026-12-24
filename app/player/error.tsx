@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import './player.css';
 
 export default function ErrorPage({reset}:{reset:()=>void}){

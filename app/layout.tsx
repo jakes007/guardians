@@ -3,6 +3,7 @@ import '@fontsource-variable/mona-sans';
 import '@fontsource/anton/400.css';
 import './globals.css';
 import { InstallPrompt } from './install-prompt';
+import { PageTransition } from './page-transition';
 
 export const metadata: Metadata = {
   title: 'Guardians | Club darts, together',
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-ZA">
       <body>
-        {children}
+        <PageTransition>{children}</PageTransition>
         <InstallPrompt />
       </body>
     </html>

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {use,useState,useEffect,useRef} from 'react';
 import {ArrowLeft,ArrowRight,House,Radio,X,MonitorPlay,LockKeyhole} from 'lucide-react';
 import type {PublicEvent,Feed} from '@/lib/live-boards';

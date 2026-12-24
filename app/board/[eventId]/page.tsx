@@ -1,6 +1,6 @@
 'use client';
 import {use,useCallback,useEffect,useRef,useState} from 'react';
-import Link from 'next/link';
+import Link from '@/app/page-link';
 import {ArrowLeft,LogOut,Radio} from 'lucide-react';
 import {join,leave,liveRound,openMatch,record,availableEvents} from '../connection';
 import {Tables} from '../../admin/fixtures/table';

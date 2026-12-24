@@ -106,7 +106,7 @@ export default function Practice(){
     try{
       const data=await send(kind,room,{code:room?.code||code,target,visits:completed});
       if(kind==='leave'){
-        unlink();record([]);rotate(0);changeTarget(startTarget);show('');if(goHome)router.push('/home');
+        unlink();record([]);rotate(0);changeTarget(startTarget);show('');if(goHome)router.push('/home',{transitionTypes:['guardians-route']});
       }else if(kind==='finish'&&room){
         if(data.target===target)throw Error('Check the score and try again.');
         applyRace(data,room.board,completed);
@@ -170,7 +170,7 @@ export default function Practice(){
   function open(v:Panel){error('');show(v)}
   function close(){if(!busy&&panel!=='over')open('')}
   return <main className="nine"><div className="practice-shell">
-    <header><button aria-label="Home" onClick={()=>{leaving(true);room?open('leave'):router.push('/home')}}><House/></button><h1>Nine darts</h1>
+    <header><button aria-label="Home" onClick={()=>{leaving(true);room?open('leave'):router.push('/home',{transitionTypes:['guardians-route']})}}><House/></button><h1>Nine darts</h1>
       <button onClick={()=>open('group')}><Users/>{room?'Board '+room.board:players===1?'Solo':'Group '+players}</button>
       <button aria-label="Session stats" onClick={()=>open('stats')}><ChartNoAxesColumn/></button>
       {fullscreen&&<button aria-label="Full screen" onClick={()=>void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>error('Full screen unavailable.'))}>{full?<Minimize/>:<Maximize/>}</button>}

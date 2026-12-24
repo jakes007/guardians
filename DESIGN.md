@@ -63,6 +63,9 @@ Use blue and orange together with labels, shape, or position so colour is never 
 
 ## Motion and interaction
 
+- Page navigation uses a single 300ms crossfade of the intact old and new frames, rather than darkening the outgoing page before routing. All same-app navigation links use the shared navigation type; same-route filters, score polling, form changes and dialog updates do not animate as navigation. Use a restrained incoming-only fallback on older browsers, preserve browser history, and disable route movement under reduced motion. Warm landing fonts during the intro and reveal only after the typefaces settle, with a bounded stable fallback.
+- The credential sign-in action keeps its orange pill and dimensions while busy. A compact animated dartboard with three sequential dart arrivals accompanies the Signing in label; never imply measurable progress. Keep the label and static graphic under reduced motion, prevent repeated submits, and restore the normal button after failure.
+
 - Data-loading modals must open at their intended responsive width and height immediately. Show a content-shaped skeleton inside that reserved space while reads are pending, then replace it in place; do not open a small dialog and expand it when data arrives. Keep header and close controls available, preserve scroll containment on small screens, respect reduced motion, and use the same reserved size for empty or error states. Use compact sizing for synchronous confirmation dialogs. Reuse the shared data-loading modal and DialogSkeleton styles.
 
 - Make interaction states feel immediate: claim, start, score, undo/correct, finish, and release should each visibly confirm what changed.
