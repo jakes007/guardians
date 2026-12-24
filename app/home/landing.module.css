@@ -362,3 +362,11 @@
 .page .nav button:disabled{position:relative;cursor:default;background:transparent;border-color:transparent;color:#dedde6}
 .nav button small{position:absolute;top:calc(50% + 9px);left:50%;transform:translateX(-50%);color:#ff9b53;font-size:10px;line-height:1.2}
 @media(max-width:640px){.nav button small{position:static;transform:none;margin-left:auto}}
+
+/* Tablet title is deliberately bolder than the phone and desktop scales. */
+@media (min-width:540px) and (max-width:1280px) and (orientation:portrait){
+ .hero h1{font-size:min(18.5vw,13svh)}
+}
+@media (min-width:721px) and (max-width:1280px) and (orientation:landscape) and (pointer:coarse){
+ .hero h1{font-size:min(10.5vw,20svh)}
+}

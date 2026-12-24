@@ -8,8 +8,8 @@ export const blank:Sheet={results:{},claims:{},manual:{}};
 function playerName(name:string){
   return <span className="player-name-text">{name}</span>
 }
-export function Tables({r,names,s=blank,pick,planned=false,complete=false,spectator=false,structureOnly=false,choosePlayer,seats=r.order,duplicates,lineups,showLegRules=false,participantLabel}:{r:Round;names:Names;s?:Sheet;planned?:boolean;complete?:boolean;spectator?:boolean;structureOnly?:boolean;showLegRules?:boolean;participantLabel?:string;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;lineups?:Record<string,string[]>;pick?:(m:Match)=>unknown}){
-  const [selected,mark]=useState('');
+export function Tables({r,names,s=blank,pick,planned=false,complete=false,spectator=false,structureOnly=false,choosePlayer,seats=r.order,duplicates,lineups,showLegRules=false,participantLabel,showPickLoading=false}:{r:Round;names:Names;s?:Sheet;planned?:boolean;complete?:boolean;spectator?:boolean;structureOnly?:boolean;showLegRules?:boolean;participantLabel?:string;showPickLoading?:boolean;seats?:string[];choosePlayer?:(slot:number)=>void;duplicates?:Set<string>;lineups?:Record<string,string[]>;pick?:(m:Match)=>unknown}){
+  const [selected,mark]=useState(''),[opening,setOpening]=useState('');
   const [lineup,setLineup]=useState<string>();
   const lineupDialog=useRef<HTMLDialogElement>(null);
   const lineupTrigger=useRef<HTMLButtonElement>(null);
@@ -32,11 +32,12 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
   }
   function cell(m:Match,reverse=false){
     const knockout=r.kind!=='Round robin';
-    const spot=m.key+(reverse?'b':'a');
+    const spot=m.key+(reverse?'b':'a'),isOpening=opening===spot;
     const score=s.results[m.key],claim=s.claims[m.key],live=liveScore(m),display=score??live,avg=reverse?display?.avgB:display?.avgA;
     const ready=spectator&&knockout&&!score&&!claim&&!planned&&!complete&&!incomplete&&!upcoming.has(m.key)&&!!m.a&&!!m.b;
-    return <button data-schedule-slot={structureOnly||undefined} data-picked={selected===spot} data-ready={ready||undefined} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={planned||!!(knockout&&seats!==r.order)||!!(spectator&&(!claim?.board&&!score))||!pick||!m.a||!m.b} onClick={async()=>{mark(spot);try{await pick?.(m)}finally{setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={(planned||incomplete||knockout&&seats!==r.order)?'Match '+m.number:(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')+(spectator&&claim?.board?' | Board '+claim.board:'')}>
+    return <button data-schedule-slot={structureOnly||undefined} data-picked={selected===spot} data-opening={isOpening||undefined} aria-busy={isOpening||undefined} data-ready={ready||undefined} data-next={upcoming.has(m.key)||undefined} aria-description={upcoming.has(m.key)?'Next match':undefined} className={score?'complete':claim?'occupied':''} disabled={planned||!!(knockout&&seats!==r.order)||!!(spectator&&(!claim?.board&&!score))||!pick||!m.a||!m.b} onClick={async()=>{mark(spot);if(showPickLoading)setOpening(spot);try{await pick?.(m)}finally{if(showPickLoading)setOpening(old=>old===spot?'':old);setTimeout(()=>mark(old=>old===spot?'':old),280)}}} aria-label={(planned||incomplete||knockout&&seats!==r.order)?'Match '+m.number:(names[m.a]||'TBD')+' vs '+(names[m.b]||'TBD')+(spectator&&claim?.board?' | Board '+claim.board:'')+(isOpening?' | Opening match':'')}>
       {knockout&&score?'Final':!knockout&&display?<><span className="numeric-data">{reverse?display.b:display.a} : {reverse?display.a:display.b}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}{!score&&claim&&!spectator&&<small className="live-board-label">{claim.board?'B'+claim.board:'Paused'}</small>}</>:claim?spectator?<span>{claim.board?'Live':'Paused'}</span>:<><span>{claim.board?'B':''}</span><span className="numeric-data">{claim.board||'Paused'}</span></>:knockout&&planned?'Pending':knockout&&incomplete?'TBD':knockout?upcoming.has(m.key)?'Next':m.a&&m.b?'Ready':'TBD':r.showOrder?<span className="numeric-data">{m.number}</span>:'○'}
+      {isOpening&&<i className="loading-ring fixture-opening-spinner" aria-hidden="true"/>}
     </button>
   }
   if(r.kind!=='Round robin'){

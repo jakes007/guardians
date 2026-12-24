@@ -22,7 +22,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   const [data,setData]=useState<Live|null>(),[info,setInfo]=useState<EventInfo>();
   const [board,choose]=useState(0),[message,say]=useState(''),[busy,setBusy]=useState(false);
   const [otherBoard,setOtherBoard]=useState(0);
-  const [leaving,setLeaving]=useState(false);
+  const [leaving,setLeaving]=useState(false),[resuming,setResuming]=useState(false);
   const [review,setReview]=useState<Review>();
   const [deferredToken,setDeferredToken]=useState<string>();
   const reviewing=useRef(false),finishCandidate=useRef<Review|null>(null);
@@ -145,7 +145,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   </div>:null;
   async function select(match:Match){
     if(!data||data.results[match.key])return;
-    if(data.claims[match.key]?.mine){void resume();return}
+    if(data.claims[match.key]?.mine)return resume();
     await run(()=>openMatch(id,data.index,match.key,data.revision),'Board, match or player already in use.');
   }
   const current=data?.current;
@@ -181,9 +181,14 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   </section></main>;
 
   const match=current&&matches(data.r,data.results,data.manual).find(m=>m.key===current.key);
-  function resume(){
+  async function resume(){
+    if(working.current)return;
     if(current&&!current.paused){setDeferredToken(undefined);return}
-    if(data&&current?.paused)return run(()=>record(id,data.index,current.key,current.token,current.version,{type:'resume'}),'Unable to resume. Check the board.')
+    if(data&&current?.paused){
+      setResuming(true);
+      try{return await run(()=>record(id,data.index,current.key,current.token,current.version,{type:'resume'}),'Unable to resume. Check the board.')}
+      finally{setResuming(false)}
+    }
   }
   if(current&&match&&!current.paused&&current.token!==deferredToken){
     async function send(command:Command){
@@ -210,8 +215,8 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     </div>
     {recovery}
     {message&&<p role="status">{message}</p>}
-    {current&&match?<button className="orange resume-game" disabled={busy} onClick={resume}>{current.paused?'Resume':'Open match'} {data.names[match.a]} vs {data.names[match.b]}</button>:
+    {current&&match?<button className="orange resume-game" disabled={busy||interrupted} aria-busy={resuming||undefined} aria-label={resuming?'Resuming match':undefined} onClick={resume}><span className="resume-label" aria-hidden={resuming||undefined}>{current.paused?'Resume':'Open match'} {data.names[match.a]} vs {data.names[match.b]}</span>{resuming&&<span className="resume-pending"><i className="loading-ring" aria-hidden="true"/>Resuming…</span>}</button>:
       <p>Select a match or wait for an admin assignment.</p>}
-    <Tables r={data.r} s={data} names={data.names} lineups={data.lineups??undefined} participantLabel={data.r.doubles?'Pair':undefined} pick={busy||interrupted?undefined:select}/>
+    <Tables r={data.r} s={data} names={data.names} lineups={data.lineups??undefined} participantLabel={data.r.doubles?'Pair':undefined} showPickLoading pick={busy||interrupted?undefined:select}/>
   </div>
 }
