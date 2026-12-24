@@ -111,7 +111,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
-  return <main className="club-scorer" data-recording={pending==='visit'}>
+  return <main className="club-scorer match-scorer" data-recording={pending==='visit'}>
     <header>
       <img className="logo" alt="Guardians" src="/brand/guardians-dart-club.webp"/>
       <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
@@ -142,6 +142,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         <div className="total">{digits||(rows[index]?.value??'')}</div></div>
       <div className="hint">{editing!==null?<button id="cancel" onClick={clear}>Cancel</button>:
         hint?<>Checkout <b>{hint.join(' › ')}</b></>:round.doubleIn&&remaining===round.game?'Double in':''}</div>
+      <button className="keyboard-enter" disabled={busy||result||!digits} onClick={()=>key('Enter')} aria-label="Submit visit">Enter<CornerDownLeft aria-hidden="true"/></button>
     </div>
     <section className="pad">{['1','2','3','4','5','6','7','8','9','Backspace','0','Enter'].map(k=>
       <button key={k} disabled={busy} className={'key'+(k==='Enter'?' enter':'')} aria-label={k} onClick={()=>key(k)}>

@@ -1,7 +1,7 @@
 import {randomBytes,randomInt} from 'node:crypto';
 import {services} from '@/lib/guardians';
 import {allowAttempt,digest,sameOrigin} from '@/lib/admin-security';
-import {advance,startTarget,type Race} from '@/lib/practice';
+import {advance,startTarget,practiceTargets,type Race} from '@/lib/practice';
 
 type Room=Race & {keys:string[]};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -11,12 +11,16 @@ export async function POST(request:Request){
   try{
     const raw=await request.text();
     if(raw.length>1024)return reply({},400);
-    const {action,code,token,target,visits}=JSON.parse(raw);
+    const {action,code,token,target,visits,roomTarget}=JSON.parse(raw);
+    // Old clients omit the explicit starting target and still begin at 171.
+    const selected=roomTarget===undefined?startTarget:roomTarget;
+    if(action==='create'&&!practiceTargets.includes(selected))return reply({error:'Choose a valid practice target.'},400);
+    if(action==='join'&&(typeof code!=='string'||!/^\d{4}$/.test(code)))return reply({error:'Enter the four-digit room code.'},400);
     const db=services().db,rooms=db.collection('practiceRooms');
     const now=Date.now();
     if(action==='create'||action==='join'){
-      const ip=request.headers.get('x-forwarded-for')?.split(',')[0]||'unknown';
-      if(!await allowAttempt('practice:'+ip,60))return reply({error:'Too many room requests. Try again later.'},429);
+      const ip=(request.headers.get('x-vercel-forwarded-for')||request.headers.get('x-forwarded-for'))?.split(',')[0]||'unknown';
+      if(!await allowAttempt('practice:'+ip,20))return reply({error:'Too many room requests. Try again later.'},429);
     }
     if(action==='create'){
       // Remove abandoned rooms in small batches. A normal host exit deletes immediately.
@@ -26,12 +30,19 @@ export async function POST(request:Request){
         stale.forEach(d=>batch.delete(d.ref,{lastUpdateTime:d.updateTime}));
         await batch.commit().catch(()=>undefined);
       }
-      const code=String(randomInt(10000000,100000000)),token=randomBytes(24).toString('hex');
-      const room:Room={target:startTarget,winner:0,wins:[0,0,0],expires:now+3*3600000,keys:[digest(token)]};
-      await rooms.doc(digest(code)).create(room);
-      return reply({...visible(room),code,token,board:1});
+      const token=randomBytes(24).toString('hex');
+      const room:Room={target:selected,winner:0,wins:[0,0,0],expires:now+3*3600000,keys:[digest(token)]};
+      // Create atomically rather than checking for a code and then overwriting
+      // a room. Retry only on a collision, with no extra reads.
+      for(let attempt=0;attempt<8;attempt++){
+        const code=String(randomInt(1000,10000));
+        try{await rooms.doc(digest(code)).create(room);return reply({...visible(room),code,token,board:1})}
+        catch(error){const reason=(error as {code?:number|string}).code;if(reason!==6&&reason!=='already-exists'&&reason!=='ALREADY_EXISTS')throw error}
+      }
+      return reply({error:'No room code available. Try again.'},503);
     }
-    if(typeof code!=='string'||!/^\d{8}$/.test(code))return reply({error:'Enter the eight-digit room code.'},400);
+    // Already-connected legacy eight-digit rooms keep working until they expire.
+    if(typeof code!=='string'||!/^\d{4}(?:\d{4})?$/.test(code))return reply({error:'Enter the four-digit room code.'},400);
     const ref=rooms.doc(digest(code));
     if(action!=='join'&&(typeof token!=='string'||!/^([a-f0-9]{48})$/.test(token)))return reply({},403);
     if(action==='read'){

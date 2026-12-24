@@ -2,6 +2,8 @@ import {routes,validVisit} from './scoring';
 
 export const startTarget=171;
 export const step=11;
+// All contiguous reachable rungs of the existing nine-dart ladder.
+export const practiceTargets=Object.freeze(Array.from({length:(512-startTarget)/step+1},(_,i)=>startTarget+i*step));
 export type Visit={points:number;darts:number};
 export type Race={target:number;winner:number;wins:number[];expires:number};
 export function remaining(target:number,visits:Visit[]){

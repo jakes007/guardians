@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {ActionFillLabel,completeActionFill,waitForAction} from './action-fill';
+import {ActionFillLabel,startActionFill,completeActionFill,cancelActionFill,enterFillMs} from './action-fill';
 import {beginRouteHandoff} from './route-handoff';
 import Image from 'next/image';
 import { prepareLandingTypography, settleLandingTypography, setLandingTypographyHandoff } from './home/landing-typography';
@@ -90,6 +90,8 @@ export function IntroGate() {
     };
   }, [router]);
 
+  useEffect(()=>{const button=enterButton.current;return ()=>cancelActionFill(button)},[revealed]);
+
   return (
     <main className={`intro-screen${videoReady ? ' intro-screen--video-ready' : ''}${revealed ? ' intro-screen--revealed' : ''}`} aria-label="Guardians introduction">
       <div className="intro-launch-screen" aria-hidden="true">
@@ -153,13 +155,13 @@ export function IntroGate() {
         </button>
         <button ref={enterButton} className="intro-enter fill-action" data-fill-state={isEntering?'pending':undefined} aria-label={isEntering?'Entering Guardians':'Enter Guardians'} aria-busy={isEntering} disabled={isEntering} onClick={async () => {
           if (isEntering) return;
+          const button=enterButton.current;
           setIsEntering(true);
-          // Keep the intro visible while fonts finish, then hand the intact frame
-          // to the shared route transition (no separate outgoing fade).
-          const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-          const [fonts]=await Promise.all([settleLandingTypography(prepareLandingTypography()),waitForAction(reduced?0:2300)]);
+          startActionFill(button,enterFillMs);
+          // The button advances at a visible, fixed pace even if fonts are cached.
+          const fonts=await settleLandingTypography(prepareLandingTypography());
           setLandingTypographyHandoff(fonts);
-          await completeActionFill(enterButton.current);
+          if(!await completeActionFill(button))return;
           beginRouteHandoff('/home');router.replace('/home');
         }}>
           <span className="intro-enter-face">{isEntering?<ActionFillLabel text="Entering…"/>:'Enter'}</span>

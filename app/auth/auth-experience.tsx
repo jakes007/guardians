@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createMemberAccount, login, requestPasswordReset } from '../admin/actions';
 import {CircleAlert, MailCheck, X, Eye, EyeOff} from 'lucide-react';
 import {CodeSetup} from './code-setup';
-import {ActionFillLabel,completeActionFill} from '../action-fill';
+import {ActionFillLabel,startActionFill,completeActionFill,cancelActionFill} from '../action-fill';
 import {navigateDocument} from '../route-handoff';
 import Image from 'next/image';
 import Link from '@/app/page-link';
@@ -34,6 +34,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
   const currentMode = useRef(initialMode);
   const transitionTimer = useRef<number | null>(null);
   const signIn = mode === 'signin';
+  useEffect(()=>{const button=submitButton.current;return ()=>cancelActionFill(button)},[mode,recover,useCode,waiting]);
 
   const switchMode = useCallback((nextMode: Mode, updateHistory = true) => {
     const previousMode = currentMode.current;
@@ -146,6 +147,8 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             if (!recover && !password) return setError('Enter your password.');
             if (!signIn && password.length < 6) return setError('Use at least 6 characters for your password.');
             if (!signIn && data.get('confirmPassword') !== password) return setError('Passwords do not match. Check both fields.');
+            const fillButton=signIn&&!recover&&!waiting?submitButton.current:null;
+            if(fillButton)startActionFill(fillButton);
             setBusy(true);
             setError("");
             setNotice('');
@@ -157,7 +160,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
               } else if (signIn || waiting) {
                 const result = await login(new FormData(form));
                 if (result === 'admin' || result === 'player') {
-                  if(signIn&&!recover)await completeActionFill(submitButton.current);
+                  if(fillButton&&!await completeActionFill(fillButton)){setBusy(false);return}
                   navigateDocument(result==='admin'?'/admin':'/player',true);
                   return;
                 }
@@ -187,6 +190,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             } catch {
               setError(recover ? 'Unable to send a reset link. Please try again later.' : signIn ? 'Unable to sign in. Please try again later.' : 'Password setup is temporarily unavailable. Please try again later.');
             }
+            if(fillButton)cancelActionFill(fillButton);
             setBusy(false);
           }}>
             <div className="field">

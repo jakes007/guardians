@@ -2,13 +2,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {beginRouteHandoff} from '../route-handoff';
-import {ArrowRight,ChartNoAxesColumn,ChevronLeft,ChevronRight,Delete,House,Maximize,Minimize,RotateCcw,Undo2,Users,X} from 'lucide-react';
+import {ArrowRight,ChartNoAxesColumn,ChevronDown,ChevronLeft,ChevronRight,Delete,House,Maximize,Minimize,RotateCcw,Undo2,Users,X} from 'lucide-react';
 import {routes} from '@/lib/scoring';
-import {remaining,startTarget,step,reachable,checkVisit,type Race,type Visit} from '@/lib/practice';
+import {remaining,startTarget,step,reachable,checkVisit,practiceTargets,type Race,type Visit} from '@/lib/practice';
 import './practice.css';
 
 type Session={board:number;code:string;token:string};
-type Panel=''|'group'|'checkout'|'stats'|'restart'|'leave'|'over';
+type Panel=''|'group'|'checkout'|'stats'|'restart'|'leave'|'over'|'target';
 type Attempt={target:number;visits:Visit[];won:boolean};
 const digits=['1','2','3','4','5','6','7','8','9','clear','0','back'];
 async function send(action:string,session?:Session,extra={}){
@@ -92,7 +92,7 @@ export default function Practice(){
     return ()=>{stopped=true;clearInterval(timer);document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll)};
   },[room]);
   useEffect(()=>{
-    if(panel&&!dialog.current?.open)dialog.current?.showModal();
+    if(panel&&!dialog.current?.open){dialog.current?.showModal();if(panel==='target'){const selected=dialog.current?.querySelector<HTMLButtonElement>('.target-choices [aria-pressed=true]');selected?.focus({preventScroll:true});selected?.scrollIntoView({block:'nearest',inline:'nearest'})}}
     if(!panel)dialog.current?.close();
   },[panel]);
   useEffect(()=>{
@@ -101,11 +101,11 @@ export default function Practice(){
     document.addEventListener('fullscreenchange',changed);
     return ()=>document.removeEventListener('fullscreenchange',changed);
   },[]);
-  async function action(kind:'create'|'join'|'leave'|'finish',completed?:Visit[]){
+  async function action(kind:'create'|'join'|'leave'|'finish',completed?:Visit[],roomTarget?:number){
     if(lock.current)return;
     lock.current=true;wait(true);error('');
     try{
-      const data=await send(kind,room,{code:room?.code||code,target,visits:completed});
+      const data=await send(kind,room,{code:room?.code||code,target,visits:completed,...(kind==='create'?{roomTarget:roomTarget??target}:{})});
       if(kind==='leave'){
         unlink();record([]);rotate(0);changeTarget(startTarget);show('');if(goHome)(beginRouteHandoff('/home'),router.push('/home'));
       }else if(kind==='finish'&&room){
@@ -168,6 +168,14 @@ export default function Practice(){
     window.addEventListener('keydown',onKey);
     return ()=>window.removeEventListener('keydown',onKey);
   });
+  function chooseTarget(next:number){
+    if(room||busy||!practiceTargets.includes(next))return;
+    if(next===target){show('');return}
+    // Preserve recorded visits as an unsuccessful attempt rather than clearing
+    // session statistics or accidentally affecting a shared room.
+    if(visits.length){record(h=>[...h,{target,visits,won:false}]);rotate(n=>n+visits.length)}
+    changeTarget(next);show('');say('Target '+next+' selected');
+  }
   function open(v:Panel){error('');show(v)}
   function close(){if(!busy&&panel!=='over')open('')}
   return <main className="nine"><div className="practice-shell">
@@ -180,7 +188,7 @@ export default function Practice(){
     <section className="score">
       <div className="hero">
         <img src="/guardians/guardian-folded.webp" alt=""/>
-        <div className="target">Target <b>{target}</b><span>|</span> Attempt {attempts}</div>
+        <div className="target"><button className="target-select" aria-label={room?'Shared target '+target:'Choose target, current '+target} aria-haspopup={room?undefined:'dialog'} disabled={!!room||busy||!target} onClick={()=>open('target')}>Target <b>{target}</b>{!room&&<ChevronDown aria-hidden="true"/>}</button><span>|</span> Attempt {attempts}</div>
         <strong aria-label="Remaining" aria-live="polite">{left}</strong>
         <div className="route">{done?'Nine darts used':route?route.join('   ·   '):'Double out'}</div>
       </div>
@@ -203,10 +211,17 @@ export default function Practice(){
         <button className="primary" disabled={!done&&!input} onClick={()=>key('Enter')}>{done?'Retry '+target:'Enter'} <ArrowRight/></button></div>
       <div role="status" className="notice">{offline?'Reconnecting…':problem||message||(done?'Retry the same target':room?'Board '+room.board+' | Shared target':'Three darts per visit')}</div>
     </section></div>
-    <dialog ref={dialog} onCancel={e=>{e.preventDefault();close()}} aria-label={panel||'Practice'}>
+    <dialog ref={dialog} className={panel==='target'?'target-picker':undefined} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(panel==='target'&&e.target===e.currentTarget)close()}} aria-label={panel==='target'?'Choose practice target':panel||'Practice'}>
       <div className="pop">
-        <div className="line"><h2>{{group:'Practice setup',checkout:'Checkout',stats:'Session stats',restart:'Start over?',leave:'Leave practice?',over:'Ladder complete','':''}[panel]}</h2>
+        <div className="line"><h2>{{group:'Practice setup',checkout:'Checkout',stats:'Session stats',restart:'Start over?',leave:'Leave practice?',over:'Ladder complete',target:'Choose target','':''}[panel]}</h2>
         {panel!=='over'&&<button aria-label="Close" disabled={busy} onClick={close}><X/></button>}</div>
+        {panel==='target'&&<>
+          {visits.length>0||input?<p>Choosing a different target starts a new attempt. Recorded visits stay in your session stats.</p>:<p>Select your starting target.</p>}
+          <div className="target-choices" role="group" aria-label="Practice targets">
+            {practiceTargets.map(value=><button key={value} aria-pressed={value===target} onClick={()=>chooseTarget(value)}>{value}</button>)}
+          </div>
+          <button onClick={close}>Cancel</button>
+        </>}
         {panel==='checkout'&&<>
           <p>{left} remaining | How many darts did you use?</p>
           <div className="finish">{[1,2,3].map(n=><button key={n} disabled={busy||!paths[n]} onClick={()=>finish(n)}>{n}<small>{n===1?'dart':'darts'}</small></button>)}</div>
@@ -219,13 +234,14 @@ export default function Practice(){
           {room?<><strong className="code">{room.code}</strong><p>Board {room.board} | When one board closes, all boards advance.</p>
             <button onClick={()=>{leaving(false);open('leave')}}>{room.board===1?'End shared room':'Disconnect board'}</button></>:
           <><h3>Race up to three boards</h3>
-            <button onClick={()=>action('create')} disabled={busy}>Create room at 171</button>
-            <form onSubmit={e=>{e.preventDefault();void action('join')}}><input aria-label="Room code" inputMode="numeric" placeholder="Room code" maxLength={8} value={code} onChange={e=>type(e.target.value.replace(/\D/g,''))}/><button disabled={busy||code.length!==8}>Join room</button></form>
+            <button onClick={()=>action('create',undefined,target)} disabled={busy||!target}>Create room at {target||startTarget}</button>
+            {target!==startTarget&&<button onClick={()=>action('create',undefined,startTarget)} disabled={busy}>Create room from {startTarget}</button>}
+            <form onSubmit={e=>{e.preventDefault();if(code.length===4)void action('join')}}><input aria-label="Room code" inputMode="numeric" placeholder="4-digit code" maxLength={4} value={code} onChange={e=>type(e.target.value.replace(/\D/g,'').slice(0,4))}/><button disabled={busy||code.length!==4}>Join room</button></form>
             <small>Creating or joining starts a new session. The room ends after three hours.</small></>}
         </>}
         {panel==='stats'&&<>
           <div className="line">Targets closed <b>{room&&race?race.wins[room.board-1]:wins.length}</b></div>
-          <div className="line">Highest closed <b>{wins.at(-1)?.target||'—'}</b></div>
+          <div className="line">Highest closed <b>{(wins.length?Math.max(...wins.map(w=>w.target)):0)||'—'}</b></div>
           <div className="line">Attempts at {target}<b>{attempts}</b></div>
           <div className="line">Darts used <b>{dartsUsed}</b></div>
           <div className="line">Three-dart average <b>{dartsUsed?(3*thrown.reduce((n,v)=>n+v.points,0)/dartsUsed).toFixed(2):'—'}</b></div>
@@ -236,7 +252,7 @@ export default function Practice(){
         </>}
         {panel==='restart'&&<><p>This clears your practice stats and returns to 171.</p><button className="primary" onClick={()=>{record([]);rotate(0);changeTarget(startTarget);show('')}}>Restart</button></>}
         {(panel==='leave'||panel==='over')&&<>
-          <p>{room?.board===1?'Ending the room stops the race for all boards.':room?'The other boards can keep playing.':'Every reachable target is closed.'}</p>
+          <p>{room?.board===1?'Ending the room stops the race for all boards.':room?'The other boards can keep playing.':'You reached the final target of the ladder.'}</p>
           <button className="primary" disabled={busy} onClick={()=>{if(room)void action('leave');else{record([]);rotate(0);changeTarget(startTarget);show('')}}}>{busy?'Leaving…':room?.board===1?'End room':room?'Leave room':'Play again'}</button>
           {panel==='leave'&&<button disabled={busy} onClick={close}>Cancel</button>}
         </>}

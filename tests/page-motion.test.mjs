@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {warmLandingTypography,settleLandingTypography} from '../app/home/landing-typography.ts';
-import {completeActionFill,completedFillHoldMs} from '../app/action-fill-state.ts';
+import {startActionFill,completeActionFill,cancelActionFill,advanceActionFill,completedFillHoldMs,enterFillMs,signInFillMs} from '../app/action-fill-state.ts';
 
 test('the intro warms the two actual landing faces, and a missing face is not counted as loaded',async()=>{
   const calls=[];
@@ -37,10 +37,13 @@ test('the shared route handoff covers old page and modals, waits for destination
   assert.ok(read('app/player/loading.tsx').includes('data-route-loading'));
   assert.ok(read('app/page-link.tsx').includes('if(!cancelled&&changesPage)beginRouteHandoff(destination)'));
   assert.ok(intro.includes('settleLandingTypography(prepareLandingTypography())'));
-  assert.ok(intro.includes('waitForAction(reduced?0:2300)'));
+  assert.ok(intro.includes('startActionFill(button,enterFillMs)'));
   assert.ok(intro.indexOf('await completeActionFill')<intro.indexOf("beginRouteHandoff('/home')"));
   assert.match(css,/left: 0;\s*right: 0;\s*margin-inline: auto;/);
-  assert.ok(css.includes('action-fill-pending{from{--action-fill:0%}to{--action-fill:84%}}'));
+  assert.ok(!css.includes('@keyframes action-fill-pending'));
+  assert.ok(css.includes('.fill-action[data-fill-state]{animation:none!important;transition:none;transform:none;contain:paint}'));
+  assert.ok(css.includes('scaleX(var(--action-fill-scale,0))'));
+  assert.ok(css.includes('.auth-screen:has(.fill-action[data-fill-state]) .auth-panel::before{animation-play-state:paused!important}'));
 });
 test('only a successful credential response completes the orange fill before navigation',()=>{
   const auth=readFileSync('app/auth/auth-experience.tsx','utf8');
@@ -51,21 +54,52 @@ test('only a successful credential response completes the orange fill before nav
   assert.ok(auth.includes('setBusy(false)'));
   assert.ok(!auth.includes('SignInProgress'));
 });
-test('finishing waits for the actual animation, preserving the current fill fraction',async()=>{
-  let resolveAnimation;
-  const finished=new Promise(resolve=>{resolveAnimation=resolve});
-  globalThis.getComputedStyle=()=>({getPropertyValue:()=> '47%'});
-  globalThis.matchMedia=()=>({matches:false});
-  const values=[];
-  const button={dataset:{fillState:'pending'},style:{setProperty:(key,value)=>values.push([key,value])},animate:(frames)=>{assert.deepEqual(frames,[{'--action-fill':'47%'},{'--action-fill':'100%'}]);return {finished,cancel(){}}}};
-  let completed=false;const promise=completeActionFill(button).then(()=>{completed=true});
-  await Promise.resolve();
-  assert.equal(completed,false);assert.equal(button.dataset.fillState,'complete');assert.deepEqual(values,[['--action-fill','47%']]);
-  const fulfilled=Date.now();resolveAnimation();await new Promise(r=>setTimeout(r,30));
-  assert.equal(button.dataset.fillState,'filled');assert.equal(completed,false);assert.deepEqual(values.at(-1),['--action-fill','100%']);
-  await promise;assert.equal(completed,true);assert.ok(Date.now()-fulfilled>=completedFillHoldMs-20);
+function fakeFrames(t,reduced=false){
+  let now=0,id=0;
+  const callbacks=new Map(),listeners=new Set(),styles=new Map();
+  const previous={matchMedia:globalThis.matchMedia,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame,document:globalThis.document};
+  globalThis.matchMedia=()=>({matches:reduced});
+  globalThis.requestAnimationFrame=cb=>{callbacks.set(++id,cb);return id};
+  globalThis.cancelAnimationFrame=id=>callbacks.delete(id);
+  globalThis.document={hidden:false,addEventListener:(event,fn)=>listeners.add(fn),removeEventListener:(event,fn)=>listeners.delete(fn)};
+  const button={isConnected:true,dataset:{},style:{setProperty:(key,value)=>styles.set(key,value),removeProperty:key=>styles.delete(key)}};
+  function frame(ms=16){now+=ms;const run=[...callbacks];callbacks.clear();for(const [,cb] of run)cb(now)}
+  function value(){return Number.parseFloat(styles.get('--action-fill')||'0')}
+  t.after(()=>{cancelActionFill(button);for(const [k,v] of Object.entries(previous)){if(v===undefined)delete globalThis[k];else globalThis[k]=v}});
+  return {button,frame,value,styles,callbacks,listeners};
+}
+test('fast success still paints a complete continuous fill and holds it before navigation',async t=>{
+  const {button,frame,value}=fakeFrames(t);
+  startActionFill(button,enterFillMs);assert.equal(value(),0);
+  let completed=false;const promise=completeActionFill(button).then(ok=>{completed=ok});
+  frame(1000);assert.equal(value(),0,'first delayed frame is still empty');
+  let previous=0,frames=0;
+  while(button.dataset.fillState!=='filled'&&frames++<500){
+    frame(frames===10?1000:16);
+    assert.ok(value()>=previous&&value()-previous<=2,'no frame skips progress');previous=value();
+  }
+  assert.equal(value(),100);assert.ok(frames>=150);assert.equal(completed,false);
+  frame();frame();
+  const hold=Date.now();await promise;assert.equal(completed,true);assert.ok(Date.now()-hold>=completedFillHoldMs-20);
 });
-
+test('slow sign in stops at 84%, then resumes from the same position even after a long desktop stall',async t=>{
+  const {button,frame,value,callbacks}=fakeFrames(t);
+  startActionFill(button,signInFillMs);
+  for(let n=0;n<150;n++)frame();
+  assert.equal(value(),84);assert.equal(callbacks.size,0);assert.equal(button.dataset.fillState,'pending');
+  const promise=completeActionFill(button);assert.equal(value(),84);
+  frame(3000);assert.equal(value(),84);frame(2000);assert.ok(value()>84&&value()<=90);
+  while(button.dataset.fillState!=='filled')frame();
+  assert.equal(value(),100);frame();frame();await promise;
+});
+test('auth failure and reduced motion have explicit safe reset and completion states',async t=>{
+  const {button,frame,value,styles,listeners}=fakeFrames(t,true);
+  startActionFill(button);assert.equal(value(),36);const promise=completeActionFill(button);
+  assert.equal(value(),100);assert.equal(button.dataset.fillState,'filled');
+  cancelActionFill(button);assert.equal(await promise,false);assert.equal(styles.size,0);assert.equal(listeners.size,0);assert.equal(button.dataset.fillState,undefined);
+  startActionFill(button);assert.equal(value(),36);cancelActionFill(button);
+  assert.equal(advanceActionFill(33,10000,signInFillMs,true),39);
+});
 test('Enter entrance animation is idle-only; all fill phases stay opaque and centered',()=>{
   const css=readFileSync('app/globals.css','utf8');
   assert.match(css,/\.intro-enter:not\(\[data-fill-state\]\),\s*\.intro-replay\s*\{\s*animation: intro-control-appear/);
