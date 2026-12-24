@@ -205,3 +205,9 @@
 .guardian-admin .live-event .nav-page-link{justify-content:space-between;color:#a8c6ff}
 .guardian-admin .live-event :is(a,span){overflow-wrap:anywhere}
 .guardian-admin .live-event strong{white-space:nowrap}
+
+/* More is navigation: orange icon only, neutral label, normal blue selected state. */
+@media(max-width:1050px){
+  .guardian-admin.command .dock>.dock-more{color:var(--white)}
+  .guardian-admin.command .dock>.dock-more>svg{color:var(--orange)}
+}

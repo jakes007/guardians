@@ -32,3 +32,12 @@ test('finance transaction heading includes a semantic date and a vertical divide
   assert.ok(css.includes('.book-row>svg:last-child{grid-area:2 / 4 / 3 / 5'));
   assert.ok(css.includes('.book-row>b{grid-area:2 / 3 / 3 / 4'));
 });
+
+test('More uses an orange icon and white label while the open navigation state remains blue',()=>{
+  const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),css=readFileSync('app/admin/dashboard.css','utf8');
+  assert.ok(dashboard.includes("className={panel==='More'?'dock-more selected':'dock-more'}"));
+  assert.ok(dashboard.includes("aria-expanded={panel==='More'}"));
+  assert.ok(dashboard.includes('aria-controls="admin-panel-dialog"'));
+  assert.ok(css.includes('.dock>.dock-more{color:var(--white)}'));
+  assert.ok(css.includes('.dock>.dock-more>svg{color:var(--orange)}'));
+});
