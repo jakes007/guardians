@@ -594,3 +594,16 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 }
 @media((max-width:959px) or (pointer:coarse)) and (orientation:landscape){.club-scorer.match-scorer #history .row.visit{font-size:clamp(22px,4.6dvh,36px)}}
 @media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){.club-scorer.match-scorer #history .row.visit{font-size:clamp(28px,4.55dvh,46px)}}
+
+/* Keep the leg tally together at the center of the above-card strip. */
+.club-scorer.match-scorer .players>.match-leg-strip{min-height:clamp(27px,3.4dvh,42px)}
+.club-scorer.match-scorer .match-leg-strip .leg-side{max-width:calc(100% - clamp(84px,12vw,132px))}
+.club-scorer.match-scorer .match-leg-strip .legs-center{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;align-items:center;gap:clamp(5px,.8vw,10px);white-space:nowrap}
+.club-scorer.match-scorer .match-leg-strip .legs-label{position:static;translate:none}
+.club-scorer.match-scorer .match-leg-strip .legs-center b{display:flex;align-items:center;gap:clamp(5px,.75vw,10px)}
+.club-scorer.match-scorer .match-leg-strip .legs-center i{height:.8em}
+
+/* The left knight has more transparent space in its artwork; compensate only on tablet. */
+@media (min-width:601px) and (max-width:959px), (min-width:601px) and (pointer:coarse){
+ .club-scorer.match-scorer .player:first-child::before{background-size:min(90%,50dvh,340px) auto;background-position:right 4% top 0}
+}

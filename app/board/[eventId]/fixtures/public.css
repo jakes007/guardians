@@ -29,6 +29,7 @@
 .fixture-options .match-status{display:flex;align-items:center;color:var(--orange);gap:8px;font-weight:650;margin-top:6px}
 .fixture-options .leg-stats{margin:14px 0 20px}
 .fixture-options a{width:100%}
+.fixture-options a.go-live{margin-top:10px}
 @media(max-width:650px){.spectator .join-station{width:100%}.spectator .board-heading{gap:18px}}
 
 .spectator .board-heading .join-station svg{color:inherit}

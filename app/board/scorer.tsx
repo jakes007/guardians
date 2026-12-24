@@ -137,9 +137,9 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         <div className="turn">{outcome?.player===p?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
       <div className="legs match-leg-strip" aria-label={`Legs: ${players[0]} ${legs[0]}, ${players[1]} ${legs[1]}`}>
-        <span className="leg-side">{members&&<span className="leg-team" title={players[0]}>{players[0]}</span>}<b>{legs[0]}</b></span>
-        <small className="legs-label">Legs</small>
-        <span className="leg-side">{members&&<span className="leg-team" title={players[1]}>{players[1]}</span>}<b>{legs[1]}</b></span>
+        <span className="leg-side">{members&&<span className="leg-team" title={players[0]}>{players[0]}</span>}</span>
+        <span className="legs-center"><small className="legs-label">Legs</small><b>{legs[0]}<i/>{legs[1]}</b></span>
+        <span className="leg-side">{members&&<span className="leg-team" title={players[1]}>{players[1]}</span>}</span>
       </div>
     </section>
     <section id="history" ref={history}>

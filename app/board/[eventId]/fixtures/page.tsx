@@ -56,8 +56,8 @@ function Options({event,game,board,roundIndex,completed,revision,close}:{event:s
       {failed&&!done&&<p role="status">Reconnecting.</p>}
       {done?<><p className="match-status" role="status">Completed</p><LegStats eventId={event} roundIndex={roundIndex} gameId={game} completed revision={revision}/></>:!data?<DialogSkeleton label="Loading stats" variant="stats" tabs/>:!b?<p>This match is no longer live.</p>:<>
         <div className="match-status"><Radio size={17}/>{b.detail?.paused?'Game paused':!b.online?'Board offline':b.detail?.finished?'Awaiting result':'Live'} | {b.detail?.game}</div>
-        <LegStats board={b} eventId={event} roundIndex={roundIndex} gameId={game}/>
         <Link className="go-live" href={'/watch?game='+encodeURIComponent(game)}><MonitorPlay/>Watch Live<ArrowRight/></Link>
+        <LegStats board={b} eventId={event} roundIndex={roundIndex} gameId={game}/>
       </>}
     </section>
   </dialog>
