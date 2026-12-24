@@ -128,9 +128,9 @@ export default function Watch(){
         const started=!!b.detail&&(b.detail.rows.length>0||b.detail.currentLeg>1);
         const canThrow=!!b.detail&&b.online&&!offline&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!outcome;
         return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
-          <span className="watch-title"><span>Board {b.board}</span>
+          <span className="watch-title"><span className="watch-board-name">Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
-            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Board idle':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}{b.detail&&<ViewerCount count={viewers?viewers.byScope[b.detail.id]??0:undefined} className="board-viewer-count"/>}
+            <span className="watch-board-status"><small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Board idle':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ViewerCount count={viewers?viewers.byScope[b.detail.id]??0:undefined} className="board-viewer-count"/>}</span>{b.detail&&<ArrowUpRight/>}
           </span>
           {b.detail?<><span className="watch-line"><span/> <small>Legs</small><small>Left</small></span>
             {b.players.map((name,i)=><span key={i} className={'watch-line'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
