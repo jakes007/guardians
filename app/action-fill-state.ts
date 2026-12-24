@@ -1,6 +1,9 @@
 export const completedFillHoldMs=650;
 export const enterFillMs=2500;
 export const signInFillMs=1600;
+// Guardians explicitly retains a stationary, color-only progress fill on
+// desktop, even when the operating system disables decorative animation.
+export const desktopActionProgress='(any-pointer:fine), (min-width:960px) and (pointer:none), (min-width:1280px) and (orientation:landscape)';
 const pendingLimit=84;
 const maxEnterFrameMs=48;
 const maxSignInFrameMs=96;
@@ -76,7 +79,7 @@ export function startActionFill(button:HTMLButtonElement|null,duration=signInFil
   if(!button)return;
   cancelActionFill(button);
   const state:Fill={button,duration,value:0,last:null,frame:null,timer:null,finishing:false,filled:false,
-    reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,visibility:()=>{
+    reduced:matchMedia('(prefers-reduced-motion: reduce)').matches&&!matchMedia(desktopActionProgress).matches,visibility:()=>{
       if(document.hidden){clearFrame(state);if(state.finishing)finish(state)}
       else if(!state.reduced&&state.value<(state.finishing?100:pendingLimit))schedule(state);
     }};

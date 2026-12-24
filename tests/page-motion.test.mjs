@@ -54,11 +54,11 @@ test('only a successful credential response completes the orange fill before nav
   assert.ok(auth.includes('setBusy(false)'));
   assert.ok(!auth.includes('SignInProgress'));
 });
-function fakeFrames(t,reduced=false){
+function fakeFrames(t,reduced=false,desktop=false){
   let now=0,id=0;
   const callbacks=new Map(),listeners=new Set(),styles=new Map();
   const previous={matchMedia:globalThis.matchMedia,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame,document:globalThis.document};
-  globalThis.matchMedia=()=>({matches:reduced});
+  globalThis.matchMedia=query=>({matches:query.includes('prefers-reduced-motion')?reduced:desktop});
   globalThis.requestAnimationFrame=cb=>{callbacks.set(++id,cb);return id};
   globalThis.cancelAnimationFrame=id=>callbacks.delete(id);
   globalThis.document={hidden:false,addEventListener:(event,fn)=>listeners.add(fn),removeEventListener:(event,fn)=>listeners.delete(fn)};
@@ -105,4 +105,21 @@ test('Enter entrance animation is idle-only; all fill phases stay opaque and cen
   assert.match(css,/\.intro-enter:not\(\[data-fill-state\]\),\s*\.intro-replay\s*\{\s*animation: intro-control-appear/);
   assert.match(css,/\.intro-enter\.fill-action\[data-fill-state\]\{[^}]*opacity:1;translate:none/);
   assert.ok(!css.includes('.intro-enter,\n.intro-replay {\n  animation: intro-control-appear'));
+});
+
+test('desktop reduced-motion preference does not skip the deliberate color fill for either action',async t=>{
+  const {button,frame,value}=fakeFrames(t,true,true);
+  for(const duration of [enterFillMs,signInFillMs]){
+    startActionFill(button,duration);assert.equal(value(),0);assert.equal(button.dataset.fillState,'pending');
+    // A fast response still requires actual intermediate progress, even with
+    // Windows/Chrome reduced motion enabled.
+    const completion=completeActionFill(button);frame();frame();
+    assert.ok(value()>0&&value()<10);let previous=value(),steps=0;
+    while(button.dataset.fillState!=='filled'&&steps++<500){
+      frame(16);assert.ok(value()>=previous&&value()-previous<2);previous=value();
+    }
+    assert.ok(steps>50);assert.equal(value(),100);
+    frame();frame();assert.equal(await completion,true);
+    cancelActionFill(button);
+  }
 });

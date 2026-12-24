@@ -101,16 +101,27 @@
 }
 
 /* Local target selection: the existing ladder, no database loading or writes. */
-.nine .hero .target-select{display:inline-flex;align-items:center;gap:5px;padding:0 5px;min-height:40px;border:1px solid transparent;background:transparent;color:inherit;font-size:inherit;border-radius:9px;white-space:nowrap}
-.nine .hero .target-select:enabled:hover{background:#1a2543aa;border-color:#90a8f344}
+/* One native button covers the entire target/attempt row, including padding.
+   Use a restrained warm hover for both text actions without moving content. */
+.nine .hero .target-select{display:inline-flex;align-items:center;justify-content:flex-start;gap:clamp(5px,.6vw,9px);padding:4px clamp(8px,1.1vw,14px);min-height:44px;width:max-content;max-width:100%;border:1px solid #ff7a1a24;background:#ff7a1a08;color:inherit;font-weight:650;font-size:clamp(13px,3.2cqw,24px);border-radius:12px;white-space:nowrap;flex-shrink:0}
+.nine .hero .target-select>* , .nine .strip .link-boards>svg{pointer-events:none}
+.nine .hero .target-select .target-value{display:inline-flex;align-items:center;gap:4px;color:inherit}
+.nine .hero .target-select .target-attempt{color:inherit}
+.nine .hero .target-select .target-divider{color:#7085b7}
 .nine .hero .target-select svg{width:1em;height:1em;color:var(--orange);flex:none}
 .nine .hero .target-select:disabled{cursor:default}
+.nine .strip .link-boards{min-height:44px;padding:0 clamp(12px,1.4vw,20px);border:1px solid transparent;border-radius:12px;background:transparent;color:var(--orange);white-space:nowrap}
+@media(hover:hover){
+ .nine .hero .target-select:enabled:hover,.nine .strip .link-boards:enabled:hover{background:#ff7a1a16;border-color:#ff7a1a45}
+}
+.nine :is(.target-select,.link-boards):enabled:active{background:#ff7a1a22;border-color:#ff7a1a66;box-shadow:var(--press-inset);transform:none}
+.nine :is(.target-select,.link-boards):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .nine dialog.target-picker{width:min(94vw,540px);overflow:hidden}
 .nine dialog.target-picker .pop{max-height:91dvh;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto}
 .nine .target-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 7px 2px 2px;scrollbar-gutter:stable}
 .nine .target-choices>button{width:100%;min-height:44px;font-size:clamp(16px,3.8vw,21px);padding:4px}
 .nine .target-choices>button[aria-pressed=true]{background:#203c83;border-color:#5985ff;color:var(--white)}
-@media(max-width:480px){.nine .hero .target-select{min-height:34px;padding-inline:2px}.nine .target-choices{gap:5px}}
+@media(max-width:480px){.nine .target-choices{gap:5px}}
 
 /* A local presentation switch only. The score, target, attempt and checkout
    are one flex column, so their alignment moves together without reordering

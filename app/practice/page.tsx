@@ -197,7 +197,9 @@ export default function Practice(){
       <div className="hero" data-score-side={scoreSide??undefined}>
         <button type="button" className="hero-swap" aria-label={scoreSide?'Swap score and knight, score on the '+scoreSide:'Swap score and knight'} title="Swap score and knight" onClick={swapHero}><ArrowLeftRight aria-hidden="true"/></button>
         <img src="/guardians/guardian-folded.webp" alt=""/>
-        <div className="target"><button className="target-select" aria-label={room?'Shared target '+target:'Choose target, current '+target} aria-haspopup={room?undefined:'dialog'} disabled={!!room||busy||!target} onClick={()=>open('target')}>Target <b>{target}</b>{!room&&<ChevronDown aria-hidden="true"/>}</button><span>|</span> Attempt {attempts}</div>
+        <button type="button" className="target target-select" aria-label={(room?'Shared target ':'Choose target, current ')+target+', attempt '+attempts} aria-haspopup={room?undefined:'dialog'} disabled={!!room||busy||!target} onClick={()=>open('target')}>
+          <span className="target-value">Target <b>{target}</b>{!room&&<ChevronDown aria-hidden="true"/>}</span><span className="target-divider" aria-hidden="true">|</span><span className="target-attempt">Attempt {attempts}</span>
+        </button>
         <strong aria-label="Remaining" aria-live="polite">{left}</strong>
         <div className="route">{done?'Nine darts used':route?route.join('   ·   '):'Double out'}</div>
       </div>
@@ -210,7 +212,7 @@ export default function Practice(){
         <b>{visits[i]?.points??(i===visits.length?input||'…':'—')}</b>
         <small>{visits[i]?remaining(target,visits.slice(0,i+1))+' left':(i*3+1)+' to '+(i*3+3)}</small>
       </button>)}</div>
-      <div className="strip">{room&&race?<><button onClick={()=>open('group')}>{room.code}</button>{race.wins.map((v,i)=><span key={i} data-mine={room.board===i+1}>B{i+1} <b>{v}</b></span>)}</>:<><span>Closed <b>{wins.length}</b></span><button onClick={()=>open('group')}>Link boards <ArrowRight/></button></>}</div>
+      <div className="strip">{room&&race?<><button onClick={()=>open('group')}>{room.code}</button>{race.wins.map((v,i)=><span key={i} data-mine={room.board===i+1}>B{i+1} <b>{v}</b></span>)}</>:<><span>Closed <b>{wins.length}</b></span><button type="button" className="link-boards" onClick={()=>open('group')}>Link boards <ArrowRight aria-hidden="true"/></button></>}</div>
     </section>
     <section className="pad">
       <div className="input"><button aria-label="Undo visit" disabled={!visits.length} onClick={()=>undo()}><Undo2/></button>
