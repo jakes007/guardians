@@ -1,4 +1,5 @@
 'use server';
+import {isPublicFixture,visibilityFields} from '@/lib/public-visibility';
 import {deleteFixtureData} from '@/lib/delete-fixture';
 import {isSinglesEvent,teamFixtureFromDoc} from '@/lib/team-fixtures';
 import {validGuestNames} from '@/lib/event-guests';
@@ -55,7 +56,7 @@ async function projectSinglesEditor(ref:FirebaseFirestore.DocumentReference,doc:
   const stations=doc.get('active')>=0?await ref.collection('stations').get():null;
   const connected=stations?.docs.filter(d=>d.get('seen')>Date.now()-45000&&d.get('expires')>Date.now()&&
     d.get('salt')===doc.get('secret')?.salt).map(d=>Number(d.id))||[];
-  return {plan,names,ids,connected,revision:Number(doc.get('revision')||0),active:Number(doc.get('active')??-1),locked:!!doc.get('secret'),recoverable:!!doc.get('secret')?.sealed,
+  return {plan,names,ids,connected,publicVisible:isPublicFixture(doc),revision:Number(doc.get('revision')||0),active:Number(doc.get('active')??-1),locked:!!doc.get('secret'),recoverable:!!doc.get('secret')?.sealed,
     history:Object.fromEntries(history.docs.map(d=>[d.id,state(d)])) as Record<string,State>};
 }
 // Refresh just the live sheet. A plan revision or round change requires a full snapshot.
@@ -72,7 +73,7 @@ export async function editorPulse(id:string,revision:number,index:number){
   if(!row.exists||row.get('finished'))return {reload:true as const};
   const connected=stations.docs.filter(d=>d.get('seen')>Date.now()-45000&&d.get('expires')>Date.now()&&
     d.get('salt')===doc.get('secret')?.salt).map(d=>Number(d.id));
-  return {reload:false as const,sheet:state(row),connected};
+  return {reload:false as const,sheet:state(row),connected,publicVisible:isPublicFixture(doc)};
 }
 
 export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[],password:string,start:number){
@@ -134,7 +135,7 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
     if(start>=0){
       tx.create(ref.collection('rounds').doc(String(start)),{started:Date.now(),results:{},claims:{},manual:{}});
     }
-    tx.update(ref,{...(start>=0?{published:false}:{}),name:plan.name,ids,plan,guestRegistrySynced:true,boards:plan.boards,format:plan.rounds.map(r=>r.kind).join(' | '),
+    tx.update(ref,{...(start>=0?{published:doc.get('publicHidden')!==true}:{}),name:plan.name,ids,plan,guestRegistrySynced:true,boards:plan.boards,format:plan.rounds.map(r=>r.kind).join(' | '),
       status:active>=0||start>=0?'Live':history.empty?'Draft':'Round complete',active:active>=0?active:start,revision:revision+1,updatedBy:admin.uid,...(secret?{secret}:{})});
     return '';
   });
@@ -227,7 +228,7 @@ export async function reviseCompleted(id:string,revision:number,index:number,cha
 
 export async function liveBoards(){
   await requireAdmin();
-  return (await boardFeed()).map(event=>({...event,boards:event.boards.map(
+  return (await boardFeed(true)).map(event=>({...event,boards:event.boards.map(
     ({board,online,players,left,legs})=>({board,online,players,left,legs})
   )}));
 }
@@ -373,7 +374,23 @@ export async function publishFixture(id:string,published:boolean){
   return services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(doc.get('status')!=='Draft'||doc.get('deleting')||!isSinglesEvent(doc.get('participantType')))return false;
-    tx.update(ref,{published,updatedBy:admin.uid});
+    tx.update(ref,{...visibilityFields(published),updatedBy:admin.uid});
+    return true;
+  });
+}
+
+export async function setPublicSchedule(id:string,visible:boolean){
+  const admin=await requireAdmin();
+  if(typeof visible!=='boolean'||!await sameOrigin()||!await allowAttempt('publish:'+admin.uid,60))return false;
+  const ref=event(id);
+  return services().db.runTransaction(async tx=>{
+    const doc=await tx.get(ref);
+    if(!doc.exists||doc.get('deleting')||!['Draft','Live','Round complete'].includes(doc.get('status')))return false;
+    if(!isSinglesEvent(doc.get('participantType'))&&!teamFixtureFromDoc(doc))return false;
+    if(isPublicFixture(doc)===visible)return true;
+    // No revision change: scorer sessions, match IDs, round status, logs and
+    // settings remain untouched, even if the competition is actively scoring.
+    tx.update(ref,{...visibilityFields(visible),updatedBy:admin.uid});
     return true;
   });
 }

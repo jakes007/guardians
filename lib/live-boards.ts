@@ -1,9 +1,10 @@
+import {isPublicFixture} from './public-visibility';
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
 import {isSinglesEvent,plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
 import {newGame,routes,tally,liveFixtureScore,fromVisits,replayVisits,type Game,type Leg,type Command} from './scoring';
 import {legFrame,combineFrames,type StatsFrame} from './match-stats';
-import {makeTeamDraftRounds,publicDoublesSchedule,type TeamFixtureDraft} from './team-fixtures';
+import {makeTeamDraftRounds,publicTeamSchedule,teamFixtureFromDoc,type TeamFixtureDraft} from './team-fixtures';
 
 function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
   return !!station&&!!salt&&station.get('seen')>now-45000&&station.get('expires')>now&&station.get('salt')===salt;
@@ -12,9 +13,9 @@ function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:str
 // Landing page needs only a presence flag, never the round or its players.
 export async function hasConnectedBoard(){
   const docs=await services().db.collection('events').where('status','==','Live')
-    .select('boards','secret.salt','participantType').get();
+    .select('boards','secret.salt','participantType','publicHidden','deleting','status').get();
   for(const doc of docs.docs){
-    if(!isSinglesEvent(doc.get('participantType')))continue;
+    if(doc.get('publicHidden')===true||doc.get('deleting')||!isSinglesEvent(doc.get('participantType')))continue;
     const stations=await doc.ref.collection('stations').select('seen','expires','salt').get();
     if(stations.docs.some(s=>doc.get('boards')?.includes(Number(s.id))&&connected(s,doc.get('secret.salt'),Date.now())))return true;
   }
@@ -22,9 +23,11 @@ export async function hasConnectedBoard(){
 }
 
 // Share simultaneous reads, never retain station credentials or game commands.
-let loading:Promise<Awaited<ReturnType<typeof readFeed>>>|undefined;
-export function boardFeed(){
-  return loading??=readFeed().finally(()=>{loading=undefined});
+const loading=new Map<boolean,Promise<Awaited<ReturnType<typeof readFeed>>>>();
+export function boardFeed(includeHidden=false){
+  let task=loading.get(includeHidden);
+  if(!task){task=readFeed(includeHidden).finally(()=>loading.delete(includeHidden));loading.set(includeHidden,task)}
+  return task;
 }
 export type PlayerNameParts={firstName:string;surname:string};
 const playerLabels=new Map<string,{name:string;parts:PlayerNameParts;until:number}>();
@@ -77,17 +80,26 @@ function doublesRound(fixture:TeamFixtureDraft){
 export async function publicRound(id:string){
   const ref=services().db.doc('events/'+id);
   const doc=await ref.get();
-  if(!doc.exists||doc.get('deleting'))return null;
+  if(!doc.exists||!isPublicFixture(doc))return null;
   if(!isSinglesEvent(doc.get('participantType'))){
-    const fixture=publicDoublesSchedule(doc);
+    const fixture=publicTeamSchedule(doc);
     if(!fixture)return null;
     const {stages,first,roundId}=doublesRound(fixture);
     if(!first)return null;
     // No member IDs, roster IDs, credentials or scoring records leave the server.
     const sheet=publicSheet(first.r,first.names,{},{},{});
-    return {name:fixture.name,revision:fixture.revision,active:fixture.active===0?roundId:undefined,scheduleOnly:true,participantType:'Doubles',
+    return {name:fixture.name,revision:fixture.revision,active:fixture.active===0?roundId:undefined,scheduleOnly:true,participantType:fixture.participantType,
       stages:stages.map((stage,index)=>({index,kind:stage.r.kind,layout:index===0?undefined:plannedLayout(stage.r)})),
       rounds:[{index:0,complete:false,roundId,...sheet}]};
+  }
+  if(doc.get('status')==='Draft'){
+    const plan=doc.get('plan') as Plan|undefined;
+    if(!plan?.rounds.length)return null;
+    const r=plan.rounds[0],names={...plan.guests};
+    const ids=r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
+    await fillNames(ids.filter(id=>!names[id]&&!r.vacant?.includes(r.order.indexOf(id))),names);
+    for(const i of r.vacant||[])names[r.order[i]]='To be decided';
+    return {name:plan.name,revision:Number(doc.get('revision')||0),active:undefined,scheduleOnly:true,participantType:'Singles',stages:plan.rounds.map((round,index)=>({index,kind:round.kind,layout:index?plannedLayout(round):undefined})),rounds:[{index:0,complete:false,roundId:roundPrefix(id,0,'draft'),...publicSheet(r,names,{},{},{})}]};
   }
   if(!['Live','Round complete'].includes(doc.get('status')))return null;
   const index=Number(doc.get('active')),revision=Number(doc.get('revision')),plan:Plan=doc.get('plan');
@@ -117,12 +129,13 @@ export async function publicRound(id:string){
 }
 export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
 
-async function readFeed(){
+async function readFeed(includeHidden:boolean){
   const db=services().db;
-  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision','participantType','name','status','published','teamDraft','scheduleStartedAt','deleting').get();
+  const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision','participantType','name','status','published','publicHidden','teamDraft','scheduleStartedAt','deleting').get();
   const feed=await Promise.all(events.docs.map(async doc=>{
+    if(doc.get('deleting')||!includeHidden&&doc.get('publicHidden')===true)return null;
     if(!isSinglesEvent(doc.get('participantType'))){
-      const fixture=publicDoublesSchedule(doc);
+      const fixture=includeHidden?teamFixtureFromDoc(doc):publicTeamSchedule(doc);
       if(!fixture||fixture.active!==0)return null;
       const {first,roundId}=doublesRound(fixture);
       if(!first)return null;
@@ -194,8 +207,10 @@ export type Feed=Awaited<ReturnType<typeof spectatorFeed>>;
 export async function publicMatchHistory(id:string,index:number,gameId:string){
   if(!/^[a-f0-9]{64}$/.test(id)||!Number.isInteger(index)||index<0||index>99||!/^([a-f0-9]{20})-(\d+-\d+|[pk]\d+)$/.test(gameId))return null;
   const ref=services().db.doc('events/'+id);
-  const [doc,row]=await Promise.all([ref.get(),ref.collection('rounds').doc(String(index)).get()]);
-  if(!doc.exists||!row.exists||!isSinglesEvent(doc.get('participantType'))||doc.get('deleting')||!['Live','Round complete'].includes(doc.get('status')))return null;
+  const doc=await ref.get();
+  if(!doc.exists||!isSinglesEvent(doc.get('participantType'))||!isPublicFixture(doc)||!['Live','Round complete'].includes(doc.get('status')))return null;
+  const row=await ref.collection('rounds').doc(String(index)).get();
+  if(!row.exists)return null;
   const plan:Plan=doc.get('plan'),r=plan.rounds[index],started=row.get('started');
   if(!r||!started)return null;
   const prefix=roundPrefix(id,index,started);

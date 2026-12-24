@@ -15,11 +15,12 @@ function event(id:string){
   return services().db.doc('events/'+id);
 }
 
-export async function availableEvents(){
-  const docs=await services().db.collection('events').where('status','==','Live')
-    .select('name','start','active','boards','format','participantType').get();
-  return docs.docs.filter(d=>isSinglesEvent(d.get('participantType'))&&d.get('active')>=0).map(d=>({
-    id:d.id,name:String(d.get('name')),start:String(d.get('start')),
+export async function availableEvents(id?:string){
+  const db=services().db;
+  const docs=id&&/^[a-f0-9]{64}$/.test(id)?[await event(id).get()]:(await db.collection('events').where('status','==','Live')
+    .select('name','start','active','boards','format','participantType','publicHidden','status','deleting').get()).docs;
+  return docs.filter(d=>d.exists&&!d.get('deleting')&&d.get('status')==='Live'&&isSinglesEvent(d.get('participantType'))&&d.get('active')>=0&&(id||d.get('publicHidden')!==true)).map(d=>({
+    id:d.id,name:d.get('publicHidden')===true?'Private competition':String(d.get('name')),start:d.get('publicHidden')===true?'':String(d.get('start')),
     boards:d.get('boards') as number[],round:Number(d.get('active'))+1
   })).sort((a,b)=>b.start.localeCompare(a.start));
 }

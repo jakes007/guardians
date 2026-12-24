@@ -4,9 +4,10 @@ import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useState,useRef,type ReactNode} from 'react';
 import {Maximize,Minimize,ArrowUp,ArrowDown,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Pencil,Plus,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
 import {emptyDraw,sourceRound,rankedDraw,preservePairs,kinds,makeRound,stageNames,groups,groupMatches,standings,type Round,type Kind,type Match,type Results,validScore,correctedResults} from '@/lib/fixtures';
+import {PublicActions} from './public-actions';
 import {MatchTools} from './match-tools';
 import {DeleteConfirmation} from './delete-confirmation';
-import {editorNames,editorPulse,removeFixture,showPassword,loadEditor,saveEditor,finishRound,changeMatch,reviseCompleted} from './actions';
+import {editorNames,editorPulse,removeFixture,showPassword,loadEditor,saveEditor,setPublicSchedule,finishRound,changeMatch,reviseCompleted} from './actions';
 import {openMatch} from '../../board/actions';
 import {tally} from '@/lib/scoring';
 import {Tables,Score,blank} from './table';
@@ -126,7 +127,7 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
           const next=await loadEditor(id);
           if(valid&&next){setData(next);set(next.plan);roster(next.ids);tab(old=>Math.min(old,next.plan.rounds.length-1))}
         }else{
-          setData(old=>({...old,connected:pulse.connected,history:{...old.history,[old.active]:pulse.sheet}}));
+          setData(old=>({...old,connected:pulse.connected,publicVisible:pulse.publicVisible,history:{...old.history,[old.active]:pulse.sheet}}));
         }
       }catch{/* Keep the last confirmed sheet during transient failures. */}
       finally{pending=false}
@@ -300,6 +301,11 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
     }
     see(true);
   }
+  async function changeVisibility(visible:boolean){
+    setTask('Updating visibility');wait(true);say('');
+    try{if(await setPublicSchedule(id,visible)){setData(old=>({...old,publicVisible:visible}));say(visible?'Published to Club Events.':'Removed from public schedule.')}else say('Could not update visibility. Reload and try again.')}
+    catch{say('Could not confirm visibility. Reload to check the event.')}finally{wait(false)}
+  }
   async function erase(){
     wait(true);setTask('Deleting…');
     try{
@@ -317,14 +323,15 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const occupied=new Set(Object.values(s.claims).map(c=>c.board));
   const boardPath='/board/'+id;
   return <div ref={area} className={full?"fx expanded":"fx"}>
-    <div className="fx-head"><h1>{p.name}</h1><button aria-label="Edit event" disabled={!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button>
+    <div className="fx-head"><h1>{p.name}</h1><button className="fixture-edit-title" aria-label="Edit event" disabled={!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button><div className="fixture-head-actions">
       {corrections?<><button disabled={busy} onClick={()=>{set(data.plan);correct(undefined);say('')}}>Cancel</button><button className="orange" disabled={busy} onClick={()=>revise()}>{busy?'Saving…':'Save changes'}</button></>:
       data.active<0&&locked&&!dirty?<><button disabled={busy} onClick={()=>{correct(s.results);say('Select a result to correct it, then save changes.')}}>Edit round</button><button className="delete-round" disabled={busy} onClick={()=>show('Delete round')}>{busy&&task==='Deleting…'?task:'Delete round'}</button></>:
       data.active<0?<><button disabled={busy||!!seats} onClick={()=>save()}>{busy&&task==='Saving…'?task:locked?'Save changes':'Save draft'}</button><button className="orange" disabled={busy||locked||!!seats||blocked||draw.slice(0,capacity).includes('')} onClick={()=>save(i)}>{locked?'Completed':busy&&task==='Starting…'?task:'Start round'}<ArrowRight/></button></>:<>{dirty&&<button disabled={busy||!!seats} onClick={()=>save()}>{busy?'Saving…':'Save changes'}</button>}<button className="orange" disabled={busy||dirty} onClick={async()=>{
         if(!live){tab(data.active);return}
         setTask('Finishing…');wait(true);try{if(await finishRound(id,i)){const next=await loadEditor(id);if(next){setData(next);set(next.plan);say('Round complete')}}else say('Record every result and advance all manual winners first.')}catch{say('Could not finish round.')}finally{wait(false)}
       }}>{live?busy&&task==='Finishing…'?task:'Finish round':'View live round'}</button></>}
-    </div>
+      <PublicActions id={id} visible={data.publicVisible} busy={busy} canPublish={!dirty&&data.plan.rounds[0]?.order.length>=2} change={changeVisibility}/>
+    </div></div>
     <nav className="round-tabs">{p.rounds.map((round,j)=><button disabled={!!corrections||!!seats||busy} key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?<>Round <span className="numeric-data">{j+1}</span></>:round.kind}{data.history[j]&&<Check/>}</button>)}
       {!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}{canRemoveRound&&<button onClick={()=>show('Remove round')}><Trash2/>Delete round</button>}</nav>
     {dirty&&!corrections&&!seats&&!busy&&<button className="discard" onClick={()=>{set(data.plan);roster(data.ids);tab(Math.min(i,data.plan.rounds.length-1));pass('');reveal('');see(false);say('')}}>Discard changes</button>}

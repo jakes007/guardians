@@ -1,3 +1,4 @@
+import {isPublicFixture} from './public-visibility';
 import {makeRound,isFixtureFormat,stageNames,type FixtureFormat,type Round,type Names} from './fixtures';
 import {teamIdPattern,snapshotTeamLineup,rosterFromDoc,isGuestMember,rosterDraftName,rosterSortKey,validRosterDraft,type RosterKind,type RosterDraft,type TeamRoster} from './team-rosters';
 import {guestNameKey} from './event-guests';
@@ -84,13 +85,13 @@ export async function resolveTeamLineups(tx:FirebaseFirestore.Transaction,db:Fir
   const error=lineupIssue(lineups,kind);
   return error?{ok:false,error}:{ok:true,lineups,registrations,guests,knownGuests};
 }
-// Schedule activation is distinct from scoring. Only doubles can be published
-// or activated in this phase; there is no singles plan, credential or game log.
+// Schedule activation is distinct from scoring. All formats may be published
+// as schedules; only doubles can be activated. There is no scoring plan or log.
 export function teamFixtureFromDoc(doc:FirebaseFirestore.DocumentSnapshot):TeamFixtureDraft|null{
-  const kind=doc.get('participantType'),draft=doc.get('teamDraft'),status=doc.get('status'),active=doc.get('active'),published=doc.get('published')===true,started=doc.get('scheduleStartedAt');
+  const kind=doc.get('participantType'),draft=doc.get('teamDraft'),status=doc.get('status'),active=doc.get('active'),published=isPublicFixture(doc),started=doc.get('scheduleStartedAt');
   if(!doc.exists||doc.get('deleting')||!isTeamType(kind)||!draft)return null;
-  const editable=status==='Draft'&&active===-1&&(kind==='Doubles'||!published);
-  const scheduled=kind==='Doubles'&&status==='Live'&&active===0&&published&&Number.isSafeInteger(started)&&started>0&&!doc.get('plan')&&!doc.get('secret');
+  const editable=status==='Draft'&&active===-1;
+  const scheduled=kind==='Doubles'&&status==='Live'&&active===0&&Number.isSafeInteger(started)&&started>0&&!doc.get('plan')&&!doc.get('secret');
   if(!editable&&!scheduled)return null;
   return {id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),participantType:kind,revision:Number(doc.get('revision')||0),format:draft.format,boards:draft.boards,groups:draft.groups,qualifiers:draft.qualifiers,third:draft.third,rosters:draft.rosters,published,active,...(scheduled?{scheduleStartedAt:started}:{})};
 }
@@ -98,9 +99,9 @@ export function teamDraftFromDoc(doc:FirebaseFirestore.DocumentSnapshot):TeamFix
   const fixture=teamFixtureFromDoc(doc);
   return fixture?.active===-1?fixture:null;
 }
-export function publicDoublesSchedule(doc:FirebaseFirestore.DocumentSnapshot){
+export function publicTeamSchedule(doc:FirebaseFirestore.DocumentSnapshot){
   const fixture=teamFixtureFromDoc(doc);
-  return fixture?.participantType==='Doubles'&&fixture.published?fixture:null;
+  return fixture?.published?fixture:null;
 }
 export function makeTeamDraftRounds(format:FixtureFormat,rosters:TeamLineup[],groups:number,qualifiers:number,third:boolean):{r:Round;names:Names;upcoming:boolean}[]{
   const order=rosters.map(t=>t.rosterId),names=Object.fromEntries(rosters.map(t=>[t.rosterId,t.name]));

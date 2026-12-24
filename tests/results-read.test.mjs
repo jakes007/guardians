@@ -16,7 +16,7 @@ test('15 player night reads no game logs until requested and reuses stats', asyn
   })}};
   let logs=0;
   globalThis.testDb={
-    collection:()=>({where:()=>({select:()=>({get:async()=>({docs:[doc]})})}),doc:id=>({id})}),
+    collection:()=>({where:()=>({select:()=>({get:async()=>({docs:[doc]})})}),doc:id=>({id,get:async()=>({exists:true,get:k=>event[k]})})}),
     getAll:async(...args)=>args.slice(0,-1).map(({id})=>{
       if(id.startsWith('123_'))logs++;
       return {id,exists:true,get:k=>k==='legs'?[{starter:0,visits:[180,60,180,60,141],checkout:3}]:'Test'};
@@ -36,8 +36,10 @@ test('15 player night reads no game logs until requested and reuses stats', asyn
   assert.equal((await reportStats('2026',games[0].report))[0].max,2);
   await reportStats('2026',games[0].report);
   assert.equal(logs,1);
+  event.publicHidden=true;assert.equal(await reportStats('2026',games[0].report),null);assert.equal(logs,1);event.publicHidden=false;
   assert.equal((await records('2026',true)).rankings[0].rows.length,15);
   assert.equal(logs,105);
   await records('2026',true);
   assert.equal(logs,105);
+  const realNow=Date.now;try{const later=realNow()+11000;Date.now=()=>later;event.publicHidden=true;assert.deepEqual((await records('2026',false)).results,[]);assert.equal(logs,105)}finally{Date.now=realNow}
 });

@@ -41,7 +41,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
       if(signal.aborted)return;
       if(next&&next.revision===last.current?.revision)next.names=last.current.names;
       if(!next){
-        const events=await availableEvents(signal);
+        const events=await availableEvents(signal,id);
         if(signal.aborted)return;
         if(last.current)say('The round ended or your board session expired.');
         const event=events.find(row=>row.id===id);

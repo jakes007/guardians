@@ -10,7 +10,7 @@ export async function POST(request:Request){
   if(!Array.isArray(body)||JSON.stringify(body).length>4096)return invalid();
   const [action,id,a,b,c,d,e]=body;
   const reply=(value:unknown)=>Response.json(value,{headers:{'Cache-Control':'private, no-store'}});
-  if(action==='events')return reply(await availableEvents());
+  if(action==='events'){if(id!==undefined&&(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)))return invalid();return reply(await availableEvents(id));}
   if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id))return invalid();
   switch(action){
     case 'live':return reply(await liveRound(id,typeof a==='number'?a:undefined));

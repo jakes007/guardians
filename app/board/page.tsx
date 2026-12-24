@@ -26,8 +26,10 @@ export default function Events(){
     catch{if(!controller.signal.aborted)setError(true)}
   }
   useEffect(()=>{
-    if(!events)void refresh();
-    return ()=>pending.current?.abort();
+    void refresh();
+    function onVisible(){if(!document.hidden)void refresh()}
+    document.addEventListener('visibilitychange',onVisible);
+    return ()=>{pending.current?.abort();document.removeEventListener('visibilitychange',onVisible)};
   },[archive]);
   return <main className="board-lobby schedule">
     <section>

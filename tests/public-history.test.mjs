@@ -5,11 +5,11 @@ import {makeRound} from '../lib/fixtures.ts';
 
 registerHooks({resolve(name,ctx,next){
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.testServices'};
-  if(ctx.parentURL?.includes('/lib/')&&['./fixtures','./scoring','./match-stats','./team-fixtures','./team-rosters','./event-guests'].includes(name))return next(name+'.ts',ctx);
+  if(ctx.parentURL?.includes('/lib/')&&['./fixtures','./scoring','./match-stats','./team-fixtures','./team-rosters','./event-guests','./public-visibility'].includes(name))return next(name+'.ts',ctx);
   if(ctx.parentURL?.endsWith('match-stats.ts')&&name==='./scoring')return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
-const {publicRound,spectatorFeed,publicMatchHistory,roundPrefix}=await import('../lib/live-boards.ts');
+const {publicRound,spectatorFeed,boardFeed,publicMatchHistory,roundPrefix}=await import('../lib/live-boards.ts');
 test('Public event retains completed rounds, skips drafts and reuses history until revision changes',async()=>{
   const order=['privateA','privateB'];
   const plan={name:'Test',guests:{privateA:'Alpha',privateB:'Bravo'},rounds:[makeRound(order),makeRound(order),makeRound(order,'Knockout')]};
@@ -51,7 +51,8 @@ test('public watch feed retains registered first names and whole surnames, inclu
   let reads=0;
   const round=row('0',{started:42,claims:{'0-0':{board:1,token:'secret-token'}}});
   const station=row('1',{seen:Date.now(),expires:Date.now()+60000,salt:'secret-salt'});
-  const event={...row('name-test',{plan,active:0,start:'2026-12-23',secret:{salt:'secret-salt'}}),ref:{collection:name=>name==='rounds'?{doc:()=>({get:async()=>round})}:{select:()=>({get:async()=>({docs:[station]})})}}};
+  const meta={plan,active:0,start:'2026-12-23',secret:{salt:'secret-salt'}};
+  const event={...row('name-test',meta),ref:{collection:name=>name==='rounds'?{doc:()=>({get:async()=>round})}:{select:()=>({get:async()=>({docs:[station]})})}}};
   globalThis.testServices={db:{collection:()=>({where:()=>({select:()=>({get:async()=>({docs:[event]})})})}),doc:id=>id.split('/').at(-1),getAll:async(...args)=>{reads++;assert.deepEqual(args.pop(),{fieldMask:['firstName','surname']});return args.map(id=>row(id,profiles[id]))}}};
   for(let i=0;i<2;i++){
     const [feed]=await spectatorFeed();
@@ -61,6 +62,7 @@ test('public watch feed retains registered first names and whole surnames, inclu
     assert.doesNotMatch(JSON.stringify(feed),/private-email|secret-token|secret-salt|registry-/);
   }
   assert.equal(reads,1);
+  meta.publicHidden=true;assert.deepEqual(await spectatorFeed(),[]);assert.equal((await boardFeed(true))[0].boards[0].players[0],'Sample De Vos');assert.equal(reads,1);
 });
 
 test('on-demand public match history reads no game log for the first leg and only one later',async()=>{
@@ -85,6 +87,7 @@ test('on-demand public match history reads no game log for the first leg and onl
   const final=await publicMatchHistory(id,index,gameId);assert.equal(logReads,2);assert.equal(final.completed,true);assert.equal(final.frames.length,2);
   const combined=combineFrames(final.frames);assert.deepEqual(combined.darts,[8,6]);assert.deepEqual(combined.points,[202,80]);assert.equal(frameAverage(combined,0),75.75);assert.equal(combined.tons[0],1);assert.equal(combined.highest[0],101);
   assert.doesNotMatch(JSON.stringify(final),/secret-token|actions/);
+  meta.publicHidden=true;assert.equal(await publicMatchHistory(id,index,gameId),null);assert.equal(logReads,2);meta.publicHidden=false;
   privateLog=false;const manual=await publicMatchHistory(id,index,gameId);assert.equal(manual.frames,null);assert.deepEqual(manual.averages,[75.75,40]);
   meta.status='Draft';const blocked=await publicMatchHistory(id,index,gameId);assert.equal(blocked,null);assert.equal(logReads,3);
 });

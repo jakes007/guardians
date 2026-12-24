@@ -18,8 +18,8 @@ async function request<T>(body:unknown[],signal?:AbortSignal):Promise<T>{
   }
 }
 
-export function availableEvents(signal?:AbortSignal):ReturnType<typeof server.availableEvents>{
-  return request(['events'],signal);
+export function availableEvents(signal?:AbortSignal,id?:string):ReturnType<typeof server.availableEvents>{
+  return request(id?['events',id]:['events'],signal);
 }
 export function liveRound(id:string,revision?:number,signal?:AbortSignal):ReturnType<typeof server.liveRound>{
   return request(['live',id,revision],signal);

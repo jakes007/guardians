@@ -54,7 +54,7 @@ Classify information before exposing it:
 - **Private:** contact details, account identifiers, access requests, role assignments, moderation notes, and administrative records. These are never part of a public scoreboard or ranking response.
 - **Scoring record:** the individual events and derived match state. Access is limited to the assigned scorer, authorized administrators, and a narrowly defined public projection when a match is published.
 
-The club must decide whether player names, profile details, match histories, and individual statistics appear publicly before those views are implemented. Default to private when the intended audience is unclear.
+Visibility can be changed by the administrator from any fixture editor. Removal from public schedule only changes the parent event visibility fields; stored results, rounds, visits, active scorer sessions and admin access remain intact. Public projections and direct match reports enforce the flag server-side; existing live/completed events remain public unless explicitly hidden. Public data already viewed or cached cannot be recalled, and normal refresh intervals apply. Hidden board links are still usable by an authorised scorer with the event password; unauthenticated board lookup returns no hidden event name.
 
 ## Live scoring integrity
 

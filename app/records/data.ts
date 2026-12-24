@@ -1,4 +1,5 @@
 import 'server-only';
+import {isPublicFixture} from '@/lib/public-visibility';
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
 import {clubResults,type EventData,type Sheet} from '@/lib/club-results';
@@ -13,8 +14,8 @@ const finished=new Map<string,{stamp:string;rows:FirebaseFirestore.QueryDocument
 let listing:{until:number;value:ReturnType<typeof catalog>}|undefined;
 async function catalog(){
   const snapshot=await services().db.collection('events').where('status','in',['Live','Round complete'])
-    .select('name','start','plan','deleting','revision','status').get();
-  return snapshot.docs.filter(d=>!d.get('deleting')&&d.get('plan')&&/^\d{4}-/.test(d.get('start')))
+    .select('name','start','plan','deleting','revision','status','publicHidden').get();
+  return snapshot.docs.filter(d=>isPublicFixture(d)&&d.get('plan')&&/^\d{4}-/.test(d.get('start')))
     .sort((a,b)=>b.get('start').localeCompare(a.get('start')));
 }
 async function seasonListing(requested:string){
@@ -29,7 +30,7 @@ async function seasonListing(requested:string){
 }
 async function season(requested:string){
   const {docs,year,years}=await seasonListing(requested);
-  const key=year;
+  const key=year+':'+(listing?.until??0);
   let hit=cache.get(key);
   if(!hit||hit.until<=Date.now()){
     const value=readSeason(docs).catch(error=>{
@@ -100,10 +101,11 @@ export async function records(requested:string,ranking:boolean){
 const competitionCache=new Map<string,{until:number;value:Promise<{event:EventData;names:Names;requests:Requests}>}>();
 async function competitionSnapshot(doc:FirebaseFirestore.QueryDocumentSnapshot,year:string){
   const id=doc.id;
-  let hit=competitionCache.get(id);
+  const key=id+':'+(listing?.until??0);
+  let hit=competitionCache.get(key);
   if(!hit||hit.until<=Date.now()){
     const value=(async()=>{
-      const warmed=cache.get(year);
+      const warmed=cache.get(year+':'+(listing?.until??0));
       const reuse=!!warmed&&warmed.until>Date.now();
       const all=reuse?await warmed!.value:await readSeason([doc],true);
       // The catalog is current; a cached annual snapshot might precede a newly created event.
@@ -122,9 +124,9 @@ async function competitionSnapshot(doc:FirebaseFirestore.QueryDocumentSnapshot,y
       }
       const requests=[...data.reports.entries()].filter(([report])=>report.startsWith(id+'.')).map(([,q])=>q);
       return {event,names,requests};
-    })().catch(error=>{if(competitionCache.get(id)?.value===value)competitionCache.delete(id);throw error});
+    })().catch(error=>{if(competitionCache.get(key)?.value===value)competitionCache.delete(key);throw error});
     if(competitionCache.size>=16)competitionCache.delete(competitionCache.keys().next().value!);
-    hit={until:listing?.until??Date.now(),value};competitionCache.set(id,hit);
+    hit={until:listing?.until??Date.now(),value};competitionCache.set(key,hit);
   }
   return hit.value;
 }
@@ -148,15 +150,19 @@ export async function reportStats(year:string,report:string){
   const parsed=/^([a-f0-9]{64})\.(\d{1,2})\.(\d+-\d+|[pk]\d+)\.([a-f0-9]{64})$/.exec(report);
   if(!parsed)return null;
   const [,id,index,key,stamp]=parsed;
-  const cached=cache.get(year);
+  const cached=cache.get(year+':'+(listing?.until??0));
   let q=cached&&cached.until>Date.now()?(await cached.value).reports.get(report):undefined;
   const {db}=services();
+  if(q){
+    const doc=await db.collection('events').doc(id).get();
+    if(!doc.exists||!isPublicFixture(doc))return null;
+  }
   if(!q){
     // A cold stats request only needs its event and round, never a season scan.
     const ref=db.collection('events').doc(id);
     const [doc,row]=await db.getAll(ref,ref.collection('rounds').doc(index),
-      {fieldMask:['status','deleting','start','plan','revision','started','results','manual','finished']});
-    if(!doc.exists||!row.exists||doc.get('deleting')||!['Live','Round complete'].includes(doc.get('status'))||
+      {fieldMask:['status','deleting','publicHidden','start','plan','revision','started','results','manual','finished']});
+    if(!doc.exists||!row.exists||!isPublicFixture(doc)||!['Live','Round complete'].includes(doc.get('status'))||
        !String(doc.get('start')).startsWith(year))return null;
     const started=row.get('started'),r=(doc.get('plan') as Plan)?.rounds[Number(index)];
     const cacheKey=[id,doc.get('revision'),started,key].join('/');

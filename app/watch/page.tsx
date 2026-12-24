@@ -49,7 +49,9 @@ export default function Watch(){
     function setSelectedIfPlaying(next:Feed){
       select(old=>{
         if(!old)return old;
-        const updated=next.find(e=>e.id===old.eventId)?.boards.find(b=>b.detail?.id===old.detail?.id);
+        const event=next.find(e=>e.id===old.eventId);
+        if(!event)return undefined;
+        const updated=event.boards.find(b=>b.detail?.id===old.detail?.id);
         return updated?{...updated,eventId:old.eventId}:old;
       });
     }

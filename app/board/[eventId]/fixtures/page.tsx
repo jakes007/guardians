@@ -67,6 +67,7 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
   const [selected,select]=useState<{game:string;key:string;board?:number;roundIndex:number}>();
   const [round,setRound]=useState<number>();
   const {data:event,failed}=usePublicData<PublicEvent|null>('/api/public-round?event='+encodeURIComponent(eventId),2500);
+  useEffect(()=>{if(event===null)select(undefined)},[event]);
   const current=event?.rounds.find(v=>v.roundId===event.active)??event?.rounds.at(-1);
   const stage=event?.stages[round??-1]??event?.stages[current?.index??0];
   const data=event?.rounds.find(v=>v.index===stage?.index);
@@ -75,9 +76,9 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
       <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
       <Link href="/home" className="event-nav-home" aria-label="Home" title="Home"><House size={22}/></Link></nav>
     {failed&&<p role="status">Reconnecting to fixtures…</p>}
-    {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>No active round</h1>:<>
+    {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>Fixtures not available</h1>:<>
       <div className="board-heading">
-        <div><h1>{event.name}</h1><span>{event.scheduleOnly?'Doubles | '+(event.active&&data?'Active | ':'Upcoming | '):data?.complete?'Complete | ':data?<Radio size={18}/>:'Upcoming | '}Round {stage.index+1} | {stage.kind}{data&&!event.scheduleOnly&&' | '+data.r.game}</span></div>
+        <div><h1>{event.name}</h1><span>{event.scheduleOnly?event.participantType+' | '+(event.active&&data?'Active | ':'Upcoming | '):data?.complete?'Complete | ':data?<Radio size={18}/>:'Upcoming | '}Round {stage.index+1} | {stage.kind}{data&&!event.scheduleOnly&&' | '+data.r.game}</span></div>
         {event.active&&!event.scheduleOnly&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
       </div>
       <div className="air-tabs round-history" aria-label="Event rounds">{event.stages.map(v=>{
@@ -87,12 +88,12 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
           <span>Round {v.index+1} | {v.kind}</span><span className="round-state" data-state={status}>{status==='Live'&&<Radio size={14} aria-hidden="true"/>}{status}</span>
         </button>;
       })}</div>
-      {event.scheduleOnly&&<p className="upcoming-round-note" role="status">Doubles fixtures are available. Live scoring and board access are not enabled yet.</p>}
+      {event.scheduleOnly&&<p className="upcoming-round-note" role="status">{event.participantType==='Singles'?'Fixtures are scheduled. Live scoring opens when the round starts.':'Fixtures are available. Live scoring and board access are not enabled yet.'}</p>}
       {!data?stage.layout&&<> <p className="upcoming-round-note">{stage.kind==='Round robin'?'Players and fixtures will be confirmed when this round starts.':'This is the upcoming knockout bracket. Players and matchups will be confirmed when the round starts.'}</p><Tables key={stage.index} spectator planned structureOnly={event.scheduleOnly} {...previewDraw(stage.layout)}/></>:<Tables key={data.roundId} spectator structureOnly={event.scheduleOnly} planned={event.scheduleOnly&&!event.active} complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
         const board=data.claims[m.key]?.board;
         if(!event.scheduleOnly&&(board||data.results[m.key]))select({game:data.roundId+m.key,key:m.key,board,roundIndex:data.index});
       }}/> }
     </>}
-    {selected&&<Options event={eventId} {...selected} completed={!!event?.rounds.find(r=>r.index===selected.roundIndex)?.results[selected.key]} revision={event?.revision??0} close={()=>select(undefined)}/>}
+    {event&&selected&&<Options event={eventId} {...selected} completed={!!event?.rounds.find(r=>r.index===selected.roundIndex)?.results[selected.key]} revision={event?.revision??0} close={()=>select(undefined)}/>}
   </main>
 }

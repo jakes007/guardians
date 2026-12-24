@@ -6,8 +6,8 @@
   & *{scrollbar-color:#466ab1 #0b0f1d;scrollbar-width:thin;-webkit-tap-highlight-color:transparent}
   & :is(.fx-head,.round-tabs,.checks,.pass,h2,.setting,.tick,summary){display:flex;align-items:center;gap:12px}
   & .fx-head h1{margin:0;min-width:0;flex-shrink:1;overflow-wrap:anywhere}
-  & .fx-head button:first-of-type{margin-right:auto;background:none;border:0}
-  & .fx-head button:not(:first-of-type){font:var(--weight-control) clamp(15px,1.3vw,20px)/1.25 var(--font-body);text-transform:none;padding:8px 1.3vw;white-space:nowrap}
+  & .fx-head > .fixture-edit-title{margin-right:auto;background:none;border:0}
+  & .fixture-head-actions > :is(button,a){font:var(--weight-control) clamp(15px,1.3vw,20px)/1.25 var(--font-body);text-transform:none;padding:8px 1.3vw;white-space:nowrap}
   & .round-tabs{border-bottom:1px solid var(--edge);overflow-x:auto;gap:0}
   & .round-tabs button{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;flex:none;padding-inline:18px}
   & .round-tabs button[aria-current]{border-color:#2F6BFF;color:#79a6ff}
@@ -156,7 +156,7 @@
     & .rules{grid-template-columns:minmax(0,1fr)}
     & .fx-head,& .draws>.line{flex-wrap:wrap;gap:6px}
     & .fx-head h1{width:calc(100% - 55px);font-size:32px}
-    & .fx-head button:not(:first-of-type){flex:1}
+    & .fixture-head-actions > :is(button,a){flex:1}
     & .draws>.line h2{font-size:21px}
     & .draws>.line button{padding:6px;font-size:13px;gap:4px;min-width:40px}
     &:not(.expanded) .draws>.line button:first-of-type{flex:1;max-width:140px}
@@ -255,3 +255,10 @@
 
 
 .guardian-admin .fx :is(.round-tabs button,.fixture button,.bracket button):not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius)}
+
+.guardian-admin .fx .fixture-head-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:stretch;justify-content:flex-end}
+.guardian-admin .fx .fixture-action-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid #a4bce991;border-radius:9px;background:#ffffff08;color:inherit;min-height:44px;text-decoration:none;cursor:pointer}
+.guardian-admin .fx .fixture-action-link:hover{border-color:#8cbeff78}
+.guardian-admin .fx .fixture-head-actions>.fixture-action{white-space:normal;text-align:center}
+@media(max-width:1190px){.guardian-admin .fx .fixture-head-actions{width:100%;justify-content:flex-start}}
+@media(max-width:720px){.guardian-admin .fx .fixture-head-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.guardian-admin .fx .fixture-head-actions>:is(button,a){font-size:clamp(12px,3.2vw,15px);padding:8px 5px;white-space:normal;min-width:0;text-align:center;justify-content:center}.guardian-admin .fx.team-draft .fx-head h1{width:100%}}

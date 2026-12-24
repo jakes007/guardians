@@ -1,32 +1,7 @@
-.guardian-admin .team-draft{gap:16px}
-.team-draft-heading{flex-wrap:wrap}
-.team-draft-heading h1{overflow-wrap:anywhere;text-transform:uppercase}
-.team-draft-heading>div{display:flex;gap:8px;flex-wrap:wrap}
 .guardian-admin .team-draft button:disabled{opacity:.45;cursor:default}
-.team-draft-status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#131b30;border:1px solid #48618d;border-radius:12px;padding:12px 16px}
-.team-draft-status strong{color:#9ab8ff}
-.team-draft-status span{font-size:14px;color:#cad4eb}
 .team-draft-notice{color:#ffcc9e}
 .guardian-admin .team-draft-discard{justify-self:start}
-.team-draft-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
-.guardian-admin .team-draft-tabs button{min-height:44px;border-radius:12px;justify-content:center;text-align:center}
-.guardian-admin .team-draft :is(.team-draft-tabs,.team-draft-format) button[aria-pressed=true],.guardian-admin .team-draft-boards button[aria-checked=true]{background:#203c83;border-color:#5985ff}
-.team-draft-workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:16px;align-items:start;min-width:0}
-.team-draft-rules,.team-draft-settings,.team-draft-lineups,.team-preview{display:grid;gap:12px;min-width:0}
-.team-draft-rules h2,.team-preview h2{font-size:clamp(22px,2vw,32px)}
-.team-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.team-preview-head span{font-size:13px;color:#9ebaff}
-.team-draft-format,.team-draft-lineup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.guardian-admin .team-draft-format button,.guardian-admin .team-draft-lineup-actions button{font-size:14px;line-height:1.25;text-align:center;padding:8px 4px;min-width:0;overflow-wrap:anywhere}
-.team-draft-count{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bccae2}
-.team-draft-count>div{display:flex;align-items:center;gap:10px}
-.guardian-admin .team-draft-count button{width:40px;min-height:40px;padding:0}
-.team-draft-count strong{min-width:24px;text-align:center;color:var(--white)}
-.team-third{display:flex;align-items:center;gap:8px}
-.guardian-admin .team-third input{width:20px;min-height:20px;accent-color:var(--blue)}
-.team-draft-boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.guardian-admin .team-draft-boards button{font-size:13px;min-width:0;padding:8px 3px;gap:3px;white-space:nowrap}
-.team-draft-boards button svg{width:14px}
+.team-draft-lineups{display:grid;gap:8px;min-width:0}
 .team-draft-note{font-size:13px;color:#b5c4de;line-height:1.5}
 .team-draft-roster{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;align-items:start;gap:6px;padding:8px;border:1px solid var(--edge);border-radius:10px}
 .team-draft-roster details{min-width:0;overflow-wrap:anywhere}
@@ -36,11 +11,9 @@
 .team-draft-roster details[open] summary svg{transform:rotate(180deg)}
 .team-draft-roster ol{margin:8px 0 0;padding-left:22px;font-size:14px;color:#c5d2e9}
 .guardian-admin .team-draft-roster button{min-height:40px;width:40px;padding:0;justify-content:center}
-.guardian-admin .team-draft-delete{color:#ffb2b2;border-color:#b9626280;justify-self:start}
-@media(max-width:1100px){.team-draft-workspace{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:420px){.team-draft-heading>div{width:100%}.team-draft-heading>div button{flex:1;padding:8px 4px}.team-draft-roster{grid-template-columns:minmax(0,1fr) 36px 36px}.guardian-admin .team-draft-roster button{width:36px}}
+@media(max-width:420px){.team-draft-roster{grid-template-columns:minmax(0,1fr) 36px 36px}.guardian-admin .team-draft-roster button{width:36px}}
 
-.team-schedule-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
-.guardian-admin .team-schedule-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:9px;font-weight:var(--weight-control);font-size:14px;color:#a8c6ff;text-decoration:none}
-.guardian-admin .team-schedule-actions a:hover{border-color:var(--blue)}
-@media(max-width:650px){.team-schedule-actions>*{flex:1 1 100%;text-align:center}.guardian-admin .team-draft-heading>div button{font-size:clamp(12px,3.5vw,14px);white-space:nowrap}}
+.guardian-admin .fx.team-draft .rules fieldset>.tick{justify-content:flex-start;text-align:left}
+.guardian-admin .fx .team-format-value>span{min-width:0}
+.team-format-value .format-label-mobile{display:none}
+@media(max-width:650px){.team-format-value .format-label-wide{display:none}.team-format-value .format-label-mobile{display:block;white-space:nowrap;font-size:clamp(11px,3.25vw,15px)}}
