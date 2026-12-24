@@ -265,3 +265,11 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .watch-team-member[data-throwing] small{color:var(--orange)}
 .watch-line:has(.watch-team){padding-block:6px}
 @media(max-width:500px){.watch-team-members{font-size:12px}}
+
+.club-scorer.following[data-doubles]{grid-template-rows:10% 41% 14% minmax(0,1fr)}
+@media(orientation:portrait){.club-scorer.following[data-doubles]{grid-template-rows:10% 29% 12% minmax(0,1fr)}}
+@media(max-height:500px) and (orientation:landscape){.club-scorer.following[data-doubles]{grid-template-rows:14% 48% 15% minmax(0,1fr)}}
+.score-display[data-doubles] h1 .pair-identity{gap:3px;text-align:center}
+.score-display[data-doubles] .pair-primary{display:block;font:740 min(6.2cqw,8cqh)/1.1 var(--font-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score-display[data-doubles] .pair-partner{font-size:min(3.8cqw,4.5cqh)}
+.score-display[data-doubles] .pair-team-name{font-size:min(3.1cqw,3.5cqh)}

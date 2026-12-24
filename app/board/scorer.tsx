@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Pencil,Trophy,Undo2} from 'lucide-react';
 import type {Round,Names,Match} from '@/lib/fixtures';
 import {applyCommand,routes,tally,scoreboardWinner,validThrowOrder,memberFor,type Game,type Command} from '@/lib/scoring';
-import {PairMembers} from './pair-members';
+import {PairIdentity} from './pair-members';
 import {DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
 import './scorer.css';
@@ -34,6 +34,8 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const paths=routes(remaining,round.doubleIn&&remaining===round.game);
   const hint=Object.values(paths)[0];
   const result=winner>=0;
+  const nextSide=(game.starter+rows.length)%2;
+  const displayedMember=(side:number)=>result?(rows.slice().reverse().find(row=>row.player===side)?.member??game.order?.[side]):memberFor(game,rows.length+(nextSide===side?0:1));
   const title=orderPanel?'Choose throwing order':panel==='swap'?'Swap all scores':result?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
     panel==='checkout'?'Checkout':panel==='stats'?'Match and leg stats':'Match options';
 
@@ -127,7 +129,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     </header>
     <section className="players" data-outcome={outcome?.kind}>
       {players.map((name,p)=><div key={p} className={'player'+(outcome?.player===p?(outcome.kind==='match'?' won':' leg-won'):!result&&!setup&&p===(game.starter+rows.length)%2?' active':'')}>
-        {members?<div className="score-name"><div className="name" title={name}>{name}</div><PairMembers members={members[p]} active={!result&&!setup&&p===(game.starter+rows.length)%2?memberFor(game,rows.length):null}/></div>:<div className="name">{name}</div>}
+        {members?<div className="score-name"><PairIdentity team={name} members={members[p]} primary={displayedMember(p)} active={!result&&!setup&&p===nextSide}/></div>:<div className="name">{name}</div>}
         {members?<div className="pair-score-area"><button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length||!!members}
           aria-label={rows.length||members?players[p]+' remaining '+left[p]:'Start with '+players[p]}
           onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button></div>:<button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length||!!members}

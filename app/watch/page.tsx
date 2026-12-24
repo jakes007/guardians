@@ -7,12 +7,16 @@ import {ArrowLeft,ArrowRight,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,C
 import type {Feed} from '@/lib/live-boards';
 import {scoreboardWinner} from '@/lib/scoring';
 import '../board/board.css';
-import {PairMembers} from '../board/pair-members';
+import {PairIdentity} from '../board/pair-members';
 import {DartCount} from '../board/dart-count';
 import '../board/scorer.css';
 import './watch.css';
 
 type Board=Feed[number]['boards'][number];
+function displayedMember(board:Board,side:number){
+ const d=board.detail;
+ return d&&d.turn>=0?(d.turn===side?d.thrower:d.nextThrower):d?.rows.slice().reverse().find(row=>row.player===side)?.member;
+}
 
 function WatchTeam({name,members,member,started,role}:{name:string;members:string[];member?:number|null;started:boolean;role?:'To throw'|'Next to throw'}){
   const names=started?(member!=null&&members[member]?[members[member]]:[]):members;
@@ -223,8 +227,8 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
     </header>
     <section className="players" data-outcome={outcome?.kind}>
       {b.players.map((name,i)=><div key={i} className={'player'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):d.turn===i&&status==='Live'?' active':'')}>
-        {b.members?<div className="score-name"><div className="name" title={name}>{name}</div><PairMembers members={b.members[i]} active={d.turn===i&&status==='Live'?d.thrower:null}/></div>:<div className="name">{name}</div>}
-        <div key={b.left[i]} className={'score'+(b.left[i]>=1000?' long':'')}>{b.left[i]}</div>
+        {b.members?<div className="score-name"><PairIdentity team={name} members={b.members[i]} primary={displayedMember(b,i)} active={d.turn===i&&status==='Live'}/></div>:<div className="name">{name}</div>}
+        {b.members?<div className="pair-score-area"><div key={b.left[i]} className={'score'+(b.left[i]>=1000?' long':'')}>{b.left[i]}</div></div>:<div key={b.left[i]} className={'score'+(b.left[i]>=1000?' long':'')}>{b.left[i]}</div>}
         <div className="avg">{d.averages[i].toFixed(2)} <small>avg</small></div>
         <div className="turn">{outcome?.player===i?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
@@ -301,10 +305,10 @@ function ScoreDisplay({board,status,close}:{board:Board;status:string;close:()=>
   }
   const wide=board.left.some(n=>n>=1000);
   const outcome=scoreboardWinner(board.legs,board.left,board.detail?.checkout??0,status.startsWith('Final')||!!board.detail?.finished);
-  return <main className="score-display" data-outcome={outcome?.kind} onClick={()=>setControls(true)}>
+  return <main className="score-display" data-doubles={!!board.members||undefined} data-outcome={outcome?.kind} onClick={()=>setControls(true)}>
     {board.players.map((name,i)=><section key={i}
       className={outcome?.player===i?(outcome.kind==='match'?'won':'leg-won'):status==='Live'&&board.detail?.turn===i?'throwing':''}>
-      <h1>{outcome?.player===i&&<small>{outcome.kind==='match'?'Winner':'Leg winner'} | </small>}{name}{board.members&&<PairMembers members={board.members[i]} active={status==='Live'&&board.detail?.turn===i?board.detail.thrower:null}/>}</h1>
+      <h1>{outcome?.player===i&&<small>{outcome.kind==='match'?'Winner':'Leg winner'} | </small>}{board.members?<PairIdentity team={name} members={board.members[i]} primary={displayedMember(board,i)} active={status==='Live'&&board.detail?.turn===i}/>:name}</h1>
       <div aria-live="polite" aria-label={name+' remaining'} className={wide?'four-digits':''}>{board.left[i]}</div>
     </section>)}
     {status!=='Live'&&<strong role="status">{status}</strong>}

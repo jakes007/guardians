@@ -1,4 +1,5 @@
 'use client';
-export function PairMembers({members,active}:{members:string[];active?:number|null}){
- return <div className="pair-members" aria-label="Pair members">{members.map((name,i)=><span key={i} title={name} data-throwing={active===i||undefined} aria-current={active===i?'true':undefined}>{active===i&&<i aria-label="To throw"/>}<span>{name}</span></span>)}</div>;
+export function PairIdentity({team,members,primary,active=false}:{team:string;members:string[];primary?:number|null;active?:boolean}){
+ const index=primary!=null&&members[primary]?primary:0;
+ return <span className="pair-identity" aria-label={team}><span className="name pair-primary" title={members[index]} data-throwing={active||undefined} aria-current={active?'true':undefined}>{members[index]}</span>{members.map((name,i)=>i!==index&&<span key={i} className="pair-partner" title={name}>{name}</span>)}<span className="pair-team-name" title={team}>{team}</span></span>;
 }
