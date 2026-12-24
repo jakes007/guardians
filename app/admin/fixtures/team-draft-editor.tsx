@@ -71,7 +71,7 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
       </article>
       <div className="team-draft-rules">
         <article className="glass team-draft-settings"><h2>Competition format</h2>
-          <div className="team-draft-format" role="group" aria-label="Competition format">{fixtureFormats.map(f=><button key={f} disabled={busy} aria-pressed={format===f} onClick={()=>chooseFormat(f)}>{f==='Both'?'Round robin + knockout':f}</button>)}</div>
+          <div className="team-draft-format" role="group" aria-label="Competition format">{fixtureFormats.map(f=><button key={f} disabled={busy} aria-label={f==='Both'?'Round robin + knockout':f} aria-pressed={format===f} onClick={()=>chooseFormat(f)}>{f==='Both'?<><span className="format-label-wide">Round robin + knockout</span><span className="format-label-mobile">Round robin + K/O</span></>:<span>{f}</span>}</button>)}</div>
           {(format==='Round robin'||format==='Both')&&<CountControl label="Groups" min={1} max={Math.max(1,Math.floor(rosters.length/2))} value={groups} change={setGroups}/>}
           {format==='Both'&&<CountControl label="Qualifiers" min={2} max={Math.max(2,rosters.length)} value={qualifiers} change={setQualifiers}/>}
           {(format==='Knockout'||format==='Both')&&settings.qualifiers>=4&&<label className="team-third"><input type="checkbox" checked={third} onChange={e=>setThird(e.target.checked)}/>Third place match</label>}

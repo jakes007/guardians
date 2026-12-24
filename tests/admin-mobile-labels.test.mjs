@@ -41,3 +41,14 @@ test('More uses an orange icon and white label while the open navigation state r
   assert.ok(css.includes('.dock>.dock-more{color:var(--white)}'));
   assert.ok(css.includes('.dock>.dock-more>svg{color:var(--orange)}'));
 });
+
+test('doubles and team fixture format shares the dashboard mobile abbreviation',()=>{
+  const editor=readFileSync('app/admin/fixtures/team-draft-editor.tsx','utf8'),css=readFileSync('app/admin/control.css','utf8');
+  assert.ok(editor.includes('className="format-label-wide">Round robin + knockout'));
+  assert.ok(editor.includes('className="format-label-mobile">Round robin + K/O'));
+  assert.ok(editor.includes("aria-label={f==='Both'?'Round robin + knockout':f}"));
+  assert.ok(css.includes(':is(.setup .formats,.team-draft-format) .format-label-mobile{display:none}'));
+  assert.ok(css.includes('@media(max-width:650px){'));
+  assert.ok(css.includes(':is(.setup .formats,.team-draft-format) .format-label-wide{display:none}'));
+  assert.ok(css.includes(':is(.setup .formats,.team-draft-format) .format-label-mobile{display:block;white-space:nowrap;overflow-wrap:normal'));
+});
