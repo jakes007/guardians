@@ -1,7 +1,7 @@
 import {matches,standings,type Plan,type Names,type Results,type Round,type Match} from './fixtures';
-import {fromVisits,replayVisits,type Command,type Leg} from './scoring';
+import {fromVisits,replayVisits,memberFor,type Command,type Leg} from './scoring';
 export type Log={legs?:Leg[];actions?:Record<string,Command&{at:number;version:number}>};
-export type Throws={tons:number;big:number;max:number;darts:number;high:number;best:number;total:number;firstPoints:number;firstDarts:number;fastest:number;finishes:number;visits:number;sixties:number};
+export type Throws={members?:Throws[];tons:number;big:number;max:number;darts:number;high:number;best:number;total:number;firstPoints:number;firstDarts:number;fastest:number;finishes:number;visits:number;sixties:number};
 const empty=():Throws=>({tons:0,big:0,max:0,darts:0,high:0,best:0,total:0,firstPoints:0,firstDarts:0,fastest:0,finishes:0,visits:0,sixties:0});
 export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[string]){
   if(!log)return null;
@@ -10,8 +10,9 @@ export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[strin
     const {score}=fromVisits(legs,r,m);
     if(!score.finished||result.a!==score.legs[0]||result.b!==score.legs[1])return null;
     const entries=[empty(),empty()];
-    for(const leg of legs)leg.visits.forEach((v,i)=>{
-      const p=entries[(leg.starter+i)%2];
+    if(r.doubles)entries.forEach(p=>p.members=[empty(),empty()]);
+    for(const leg of legs){const visits=[[0,0],[0,0]];leg.visits.forEach((v,i)=>{
+      const side=(leg.starter+i)%2,p=entries[side];
       const finish=leg.checkout&&i===leg.visits.length-1;
       p.visits++;
       if(i<6){p.firstPoints+=v;p.firstDarts+=finish?leg.checkout:3}
@@ -26,7 +27,9 @@ export function gameStats(log:Log|undefined,r:Round,m:Match,result:Results[strin
       else if(v>=60)p.sixties++;
       p.best=Math.max(v,p.best);
       if(leg.checkout&&i===leg.visits.length-1)p.high=Math.max(v,p.high);
-    });
+      const member=memberFor(leg,i),individual=member==null?undefined:p.members?.[member];
+      if(individual&&member!=null){const darts=finish?leg.checkout:3;individual.visits++;individual.total+=v;individual.darts+=darts;if(visits[side][member]++<3){individual.firstPoints+=v;individual.firstDarts+=darts}if(v===180)individual.max++;else if(v>=140)individual.big++;else if(v>=100)individual.tons++;else if(v>=60)individual.sixties++;individual.best=Math.max(individual.best,v);if(finish){individual.high=Math.max(individual.high,v);individual.finishes++}}
+    })}
     entries.forEach((p,i)=>{p.darts=score.totalDarts[i];p.total=score.points[i]});
     return entries;
   }catch{return null}
@@ -79,7 +82,7 @@ export function clubResults(events:EventData[],names:Names){
   const results=events.flatMap(({name,start,plan,history})=>{
     const year=start.slice(0,4),players=years.get(year)||new Map<string,Player>();
     const display=(id:string)=>names[id]||plan.guests[id]||'Former player';
-    const included=(id:string)=>!!names[id]&&!plan.excluded.includes(id);
+    const included=(id:string)=>!plan.lineups&&!!names[id]&&!plan.excluded.includes(id);
     const rounds=plan.rounds.flatMap((r,index)=>{
       const sheet=history[index];
       if(!sheet)return [];
@@ -87,7 +90,7 @@ export function clubResults(events:EventData[],names:Names){
       const played=list.filter(m=>sheet.results[m.key]&&m.a&&m.b);
       if(!played.length)return [];
       const details=new Map(played.map(m=>[m.key,sheet.totals?.[m.key]??gameStats(sheet.logs?.[m.key],r,m,sheet.results[m.key])]));
-      if(r.stats){
+      if(r.stats&&!plan.lineups){
         years.set(year,players);
         for(const m of played){
           const score=sheet.results[m.key];
@@ -110,7 +113,7 @@ export function clubResults(events:EventData[],names:Names){
       }
       return [{title:'Round '+(index+1),kind:r.kind,done:sheet.finished,games:played.map(m=>{
         const score=sheet.results[m.key];
-        return {report:sheet.reports?.[m.key],stats:details.get(m.key),label:r.kind==='Round robin'?m.label:r.stages[m.stage].name,left:display(m.a),right:display(m.b),a:score.a,b:score.b,
+        return {report:sheet.reports?.[m.key],stats:details.get(m.key),...(plan.lineups?{members:[plan.lineups[m.a],plan.lineups[m.b]]}:{}),label:r.kind==='Round robin'?m.label:r.stages[m.stage].name,left:display(m.a),right:display(m.b),a:score.a,b:score.b,
           avgA:r.averages?score.avgA:null,avgB:r.averages?score.avgB:null};
       })}];
     });

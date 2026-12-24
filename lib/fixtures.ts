@@ -2,6 +2,7 @@ export type Kind='Round robin'|'Knockout'|'Double elimination';
 export type Stage={name:string;legs:number;best:boolean};
 export type Result={a:number;b:number;avgA?:number;avgB?:number};
 export type Round={
+  doubles?:boolean;
   vacant?:number[];
   kind:Kind;order:string[];sizes?:number[];disabled?:string[];
   pairings?:Record<string,{key:string;a:string}>;groups:number;count:number;placement:string;
@@ -9,7 +10,7 @@ export type Round={
   win:number;tie:number;loss:number;showOrder:boolean;averages:boolean;stats:boolean;
   auto:boolean;third:boolean;stages:Stage[];
 };
-export type Plan={name:string;details:string;boards:number[];guests:Record<string,string>;excluded:string[];season:number[];rounds:Round[]};
+export type Plan={lineups?:Record<string,string[]>;name:string;details:string;boards:number[];guests:Record<string,string>;excluded:string[];season:number[];rounds:Round[]};
 export type Names=Record<string,string>;
 export type Results=Record<string,Result>;
 export type Match={key:string;number:number;a:string;b:string;stage:number;label:string};
@@ -18,6 +19,7 @@ export const fixtureFormats=['Round robin','Knockout','Double elimination','Both
 export type FixtureFormat=typeof fixtureFormats[number];
 export const isFixtureFormat=(value:unknown):value is FixtureFormat=>fixtureFormats.some(format=>format===value);
 export const isSinglesEvent=(value:unknown)=>value===undefined||value===null||value==='Singles';
+export const isScoringEvent=(value:unknown)=>isSinglesEvent(value)||value==='Doubles';
 export const sizeFor=(count:number)=>2**Math.ceil(Math.log2(count));
 export function stageNames(kind:Kind,count:number,third:boolean){
   const n=Math.log2(sizeFor(count));
@@ -180,14 +182,14 @@ export function validPlan(p:Plan,ids:string[]){
   const title=(s:string,n=80)=>typeof s==='string'&&!!s.trim()&&s.length<=n;
   const distinct=(a:unknown[])=>Array.isArray(a)&&new Set(a).size===a.length;
   const roster=[...ids,...Object.keys(p.guests)];
-  return title(p.name)&&typeof p.details==='string'&&p.details.length<=1000&&roster.length<=64&&distinct(roster)&&
+  return !p.lineups&&title(p.name)&&typeof p.details==='string'&&p.details.length<=1000&&roster.length<=64&&distinct(roster)&&
     Object.entries(p.guests).every(([id,v])=>/^guest-[a-f0-9-]{36}$/.test(id)&&title(v))&&
     distinct(p.boards)&&p.boards.length>0&&p.boards.every(b=>int(b,1,3))&&
     distinct(p.excluded)&&p.excluded.every(id=>roster.includes(id))&&
     Array.isArray(p.season)&&p.season.length<=64&&p.season.every(v=>int(v))&&
     Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.length<=16&&p.rounds.every(r=>
       (r.vacant===undefined||distinct(r.vacant)&&r.vacant.every(n=>int(n,0,r.order.length-1)))&&
-      kinds.includes(r.kind)&&distinct(r.order)&&r.order.length>=2&&r.order.every(id=>roster.includes(id))&&
+      !r.doubles&&kinds.includes(r.kind)&&distinct(r.order)&&r.order.length>=2&&r.order.every(id=>roster.includes(id))&&
       int(r.count,2,r.order.length)&&int(r.groups,1,r.sizes?r.order.length:Math.floor(r.order.length/2))&&
       (!r.sizes||Array.isArray(r.sizes)&&r.sizes.length===r.groups&&r.sizes.every(n=>int(n,1,64))&&r.sizes.reduce((a,b)=>a+b,0)===r.order.length)&&
       (!r.disabled||distinct(r.disabled)&&r.disabled.every(id=>r.order.includes(id)))&&
@@ -227,7 +229,7 @@ export function publicSheet(r:Round,names:Names,results:Results,manual:Names,cla
   const slots=new Map(order.map((id,i)=>[id,'s'+i]));
   const slot=(id:string)=>slots.get(id)||'';
   const {kind,sizes,groups,count,game,doubleIn,legs,best,draw,points,win,tie,loss,showOrder,averages,auto,third}=r;
-  const view:Round={kind,sizes,groups,count,game,doubleIn,legs,best,draw,points,win,tie,loss,showOrder,averages,auto,third,
+  const view:Round={...(r.doubles?{doubles:true}:{}),kind,sizes,groups,count,game,doubleIn,legs,best,draw,points,win,tie,loss,showOrder,averages,auto,third,
     order:order.map(slot),disabled:r.disabled?.map(slot),placement:'',stats:false,
     stages:r.stages.map(({name,legs,best})=>({name,legs,best})),pairings:{}};
   const scores:Results={},liveScores:Results={},advances:Names={},boards:Record<string,{board:number}>={};

@@ -4,6 +4,7 @@ import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,digest,sameOrigin,encrypt,decrypt} from '@/lib/admin-security';
 import {validTeamEventFields,validTeamSettings,type TeamDraftSettings} from '@/lib/team-fixtures';
 import {storeTeamFixture,updateTeamFixture,updateDoublesSchedule,type DoublesScheduleAction} from '@/lib/team-fixture-store';
+import {activateDoublesScoring,startDoublesRound} from '@/lib/doubles-scoring-store';
 import type {RosterKind} from '@/lib/team-rosters';
 
 export async function createTeamFixture(name:string,start:string,kind:RosterKind,settings:TeamDraftSettings){
@@ -35,4 +36,16 @@ export async function showTeamPassword(id:string){
   const sealed=doc.get('teamBoardSecret')?.sealed;
   if(!sealed)return '';
   try{const plain=decrypt(sealed);return plain.startsWith(id+':')?plain.slice(id.length+1):''}catch{return ''}
+}
+
+export async function enableDoublesScoring(id:string,revision:number,password=''){
+  const admin=await requireAdmin();
+  if(!await sameOrigin()||!await allowAttempt('doubles-schedule:'+admin.uid,60)||typeof password!=='string'||password.length>128||password.length>0&&password.length<6)return 'Check the board password.';
+  const salt=password?randomBytes(16).toString('hex'):'';
+  return activateDoublesScoring(services().db,id,admin.uid,revision,password?{salt,hash:scryptSync(password,salt,32,{N:16384}).toString('hex'),sealed:encrypt(id+':'+password)}:undefined);
+}
+export async function nextDoublesRound(id:string,revision:number,index:number){
+  const admin=await requireAdmin();
+  if(!await sameOrigin()||!await allowAttempt('doubles-schedule:'+admin.uid,60))return 'Cannot start the round.';
+  return startDoublesRound(services().db,id,admin.uid,revision,index);
 }

@@ -6,7 +6,7 @@ import {ArrowDown,ArrowUp,ArrowRight,Check,ChevronDown,Eye,EyeOff,LockKeyhole,Ma
 import {fixtureFormats,type FixtureFormat,type Kind} from '@/lib/fixtures';
 import {defaultTeamSettings,defaultTeamRoundRule,lineupIssue,makeTeamDraftRounds,normalizeTeamRoundRules,teamStageKeys,teamLineupNames,validTeamSettings,type TeamFixtureDraft,type TeamLineup,type TeamRoundRule,type TeamRoundRules} from '@/lib/team-fixtures';
 import TeamRosterPicker,{type TeamPickerCache} from '../team-roster-picker';
-import {saveTeamFixture,changeDoublesSchedule,showTeamPassword} from '../team-fixture-actions';
+import {saveTeamFixture,changeDoublesSchedule,showTeamPassword,enableDoublesScoring} from '../team-fixture-actions';
 import type {DoublesScheduleAction} from '@/lib/team-fixture-store';
 import {PublicActions} from './public-actions';
 import {removeFixture,setPublicSchedule} from './actions';
@@ -34,7 +34,8 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
   const season=seasonText.trim()?seasonText.split(',').map(v=>v.trim()===''?NaN:Number(v.trim())):[];
   const settings={...shape,rules:normalizeTeamRoundRules(rules,shape),event:{name:eventName,details:eventDetails,season}};
   const oldSettings={...oldShape,rules:normalizeTeamRoundRules(saved.rules,oldShape),event:{name:saved.name,details:saved.details??'',season:saved.season??[]}};
-  const dirty=JSON.stringify(settings)!==JSON.stringify(oldSettings)||password!=='';
+  const settingsDirty=JSON.stringify(settings)!==JSON.stringify(oldSettings);
+  const dirty=settingsDirty||password!=='';
   const doubles=saved.participantType==='Doubles',live=saved.active===0,editDisabled=busy||live;
   const valid=validTeamSettings(settings)&&!lineupIssue(rosters,saved.participantType)&&(!password||password.length>=6&&password.length<=128);
   const rounds=rosters.length>=2?makeTeamDraftRounds(format,rosters,groups,settings.qualifiers,third,settings.rules):[];
@@ -85,11 +86,11 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
   async function schedule(action:DoublesScheduleAction){
     setBusy(true);setFailed(false);setNotice('');
     try{
+      if(action==='start'){const error=await enableDoublesScoring(saved.id,saved.revision,password);if(error){setFailed(true);setNotice(error);return}navigateDocument('/admin/fixtures/'+saved.id,true);return}
       const result=await changeDoublesSchedule(saved.id,saved.revision,action);
       if(!result.ok){setFailed(true);setNotice(result.error);return}
       setSaved(result.draft);
-      if(action==='start')setRound(0);
-      setNotice(action==='start'?'Round activated. Scoring is not enabled yet.':action==='stop'?'Returned to the saved schedule.':action==='publish'?'Published to Club Events.':'Removed from public schedule.');
+      setNotice(action==='stop'?'Returned to the saved schedule.':action==='publish'?'Published to Club Events.':'Removed from public schedule.');
     }catch{setFailed(true);setNotice('Could not update the fixture. Reload to check its status before retrying.')}
     finally{setBusy(false)}
   }
@@ -113,7 +114,7 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
   return <section ref={area} className={full?'fx team-draft expanded':'fx team-draft'}>
     <div className="fx-head"><h1>{eventName}</h1><button className="fixture-edit-title" aria-label="Edit event" disabled={editDisabled} onClick={()=>eventDialog.current?.showModal()}><Pencil/></button><div className="fixture-head-actions">
       {live?<button disabled={busy} onClick={()=>schedule('stop')}>Return to schedule</button>:<button disabled={busy||!dirty||!valid} onClick={save}>Save draft</button>}
-      {doubles?<button className="orange" disabled={busy||dirty||!valid||live||round!==0} onClick={()=>schedule('start')}>{live?'Round active':'Start round'}<ArrowRight/></button>:<button className="orange" disabled title="Team scoring is not available yet"><LockKeyhole/>Start round</button>}
+      {doubles?<button className="orange" disabled={busy||settingsDirty||!valid||!saved.boardPasswordSet&&!password||round!==0} onClick={()=>schedule('start')}>{live?'Enable scoring':'Start round'}<ArrowRight/></button>:<button className="orange" disabled title="Team scoring is not available yet"><LockKeyhole/>Start round</button>}
       <PublicActions id={saved.id} visible={!!saved.published} busy={busy} canPublish={!dirty&&valid} change={changeVisibility}/>
     </div></div>
     {notice&&<p className="team-draft-notice" role={failed?'alert':'status'}>{notice}</p>}
@@ -152,9 +153,10 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
           {rosters.map((r,i)=><div className="team-draft-roster" key={r.rosterId}><details><summary><span>{i+1} | {r.name}<small>{r.members.length} players</small></span><ChevronDown/></summary><ol>{r.members.map(m=><li key={m.id}>{m.name}</li>)}</ol></details><button aria-label={'Move '+r.name+' up'} disabled={editDisabled||i===0} onClick={()=>move(i,-1)}><ArrowUp/></button><button aria-label={'Move '+r.name+' down'} disabled={editDisabled||i===rosters.length-1} onClick={()=>move(i,1)}><ArrowDown/></button></div>)}
           </div></details></article>
         <article className="glass"><h2><LockKeyhole/>Board access</h2><fieldset disabled={editDisabled}><div className="checks">{[1,2,3].map(b=><button className="tick" key={b} role="checkbox" disabled={editDisabled} aria-checked={boards.includes(b)} onClick={()=>setBoards(old=>old.includes(b)?old.filter(n=>n!==b):[...old,b].sort())}><i>{boards.includes(b)&&<Check/>}</i><span>Board {b}</span></button>)}</div></fieldset>
-        <div className="pass"><LockKeyhole/><span>Event password</span><input aria-label="Event password" type={visible?'text':'password'} autoComplete="new-password" value={password||revealed} readOnly={live} maxLength={128} onFocus={e=>{if(revealed)e.target.select()}} placeholder={saved.boardPasswordSet?'Saved':'6+ chars'} onChange={e=>{reveal('');setPassword(e.target.value)}}/><button disabled={busy} aria-label="Toggle password visibility" onClick={revealPassword}>{visible?<EyeOff/>:<Eye/>}</button></div>
+        <div className="pass"><LockKeyhole/><span>Event password</span><input aria-label="Event password" type={visible?'text':'password'} autoComplete="new-password" value={password||revealed} readOnly={live&&saved.boardPasswordSet} maxLength={128} onFocus={e=>{if(revealed)e.target.select()}} placeholder={saved.boardPasswordSet?'Saved':'6+ chars'} onChange={e=>{reveal('');setPassword(e.target.value)}}/><button disabled={busy} aria-label="Toggle password visibility" onClick={revealPassword}>{visible?<EyeOff/>:<Eye/>}</button></div>
         {password&&password.length<6&&<small role="alert">Use at least 6 characters.</small>}
-        {password&&<button aria-label="Save event changes" disabled={busy||!valid||live} onClick={save}>Save changes</button>}
+        {doubles&&!saved.boardPasswordSet&&!password&&<small>Set an event password to start scoring.</small>}
+        {password&&!live&&<button aria-label="Save event changes" disabled={busy||!valid||live} onClick={save}>Save changes</button>}
         <button className="erase-fixture" disabled={editDisabled||dirty} onClick={()=>{setDeleteError('');deleteDialog.current?.showModal();deleteDialog.current?.querySelector<HTMLButtonElement>('.delete-confirm-cancel')?.focus({preventScroll:true})}}><Trash2/>Delete draft</button></article>
       </div>
     </div>

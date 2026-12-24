@@ -178,7 +178,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         'Score changed or board unavailable. Check the latest visit.',preview);
     }
     return <Scorer key={current.token} version={current.version} game={current.game} match={match} round={data.r} names={data.names}
-      board={data.board} statsEvent={{id,roundIndex:data.index,gameId:data.roundId+match.key,revision:data.revision}} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
+      board={data.board} lineups={data.lineups??undefined} statsEvent={{id,roundIndex:data.index,gameId:data.roundId+match.key,revision:data.revision}} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
   }
   return <div className="guardian-admin fx board-page">
     <div className="board-heading">
@@ -189,6 +189,6 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     {message&&<p role="status">{message}</p>}
     {current&&match?<button className="orange resume-game" disabled={busy} onClick={resume}>Resume {data.names[match.a]} vs {data.names[match.b]}</button>:
       <p>Select a match or wait for an admin assignment.</p>}
-    <Tables r={data.r} s={data} names={data.names} pick={busy||interrupted?undefined:select}/>
+    <Tables r={data.r} s={data} names={data.names} lineups={data.lineups??undefined} participantLabel={data.r.doubles?'Pair':undefined} pick={busy||interrupted?undefined:select}/>
   </div>
 }

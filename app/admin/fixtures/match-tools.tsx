@@ -4,12 +4,12 @@ import {DialogSkeleton} from '../../modal-skeleton';
 import {manageMatch,matchVisits,type loadEditor} from './actions';
 import {Score} from './table';
 import type {Match,Names,Round} from '@/lib/fixtures';
-import type {Leg} from '@/lib/scoring';
+import {memberFor,type Leg} from '@/lib/scoring';
 
 type Sheet=NonNullable<Awaited<ReturnType<typeof loadEditor>>>['history'][string];
-export function MatchTools({id,index,m,r,s,names,revision,done,back,onDetails}:{
+export function MatchTools({id,index,m,r,s,names,revision,done,back,onDetails,lineups}:{
   id:string;index:number;m:Match;r:Round;s:Sheet;names:Names;revision:number;
-  done:()=>Promise<void>;back:()=>void;onDetails:(expanded:boolean)=>void;
+  lineups?:Record<string,string[]>;done:()=>Promise<void>;back:()=>void;onDetails:(expanded:boolean)=>void;
 }){
   const [mode,setMode]=useState(''),[error,say]=useState(''),[busy,wait]=useState('');
   const [legs,setLegs]=useState<Leg[]>([]);
@@ -45,7 +45,7 @@ export function MatchTools({id,index,m,r,s,names,revision,done,back,onDetails}:{
       {legs.map((leg,i)=><section key={i}>
         <h3>Leg {i+1}</h3>
         <div className="visit-edit">{leg.visits.map((v,j)=><label key={j}>
-          {names[(j+leg.starter)%2?m.b:m.a]}
+          {lineups?.[(j+leg.starter)%2?m.b:m.a]?.[memberFor(leg,j)??0]??names[(j+leg.starter)%2?m.b:m.a]}
           <input required aria-label={'Leg '+(i+1)+' visit '+(j+1)} inputMode="numeric" maxLength={3} value={Number.isNaN(v)?'':v}
             onChange={e=>patch(i,{visits:leg.visits.map((x,k)=>k===j?e.target.value===''?NaN:Number(e.target.value):x)})}/>
         </label>)}</div>
@@ -59,7 +59,7 @@ export function MatchTools({id,index,m,r,s,names,revision,done,back,onDetails}:{
       {old&&<><button disabled={!!busy} onClick={()=>setMode('result')}>Change result</button>
       <button disabled={!!busy} onClick={visits}>{busy==='load'?'Loading visits…':'Edit individual scores'}</button></>}
       {claim?.board>0&&<button disabled={!!busy} onClick={()=>apply({type:'unlock'})}>{busy==='unlock'?'Unlocking…':'Unlock board and keep scores'}</button>}
-      <button disabled={!!busy} onClick={()=>setMode('swap')}>Swap all scores</button>
+      {!r.doubles&&<button disabled={!!busy} onClick={()=>setMode('swap')}>Swap all scores</button>}
       <button disabled={!!busy} onClick={()=>setMode('reset')}>Reset game</button>
     </>}
     {mode!=='result'&&error&&<p role="alert">{error}</p>}

@@ -1,8 +1,8 @@
 import {isPublicFixture} from './public-visibility';
 import {createHash} from 'node:crypto';
 import {services} from '@/lib/guardians';
-import {isSinglesEvent,plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
-import {newGame,routes,tally,liveFixtureScore,fromVisits,replayVisits,type Game,type Leg,type Command} from './scoring';
+import {isSinglesEvent,isScoringEvent,plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
+import {newGame,routes,tally,liveFixtureScore,fromVisits,replayVisits,memberFor,validThrowOrder,type Game,type Leg,type Command} from './scoring';
 import {legFrame,combineFrames,type StatsFrame} from './match-stats';
 import {makeTeamDraftRounds,publicTeamSchedule,teamFixtureFromDoc,publicTeamLineupNames,type TeamFixtureDraft} from './team-fixtures';
 
@@ -15,7 +15,7 @@ export async function hasConnectedBoard(){
   const docs=await services().db.collection('events').where('status','==','Live')
     .select('boards','secret.salt','participantType','publicHidden','deleting','status').get();
   for(const doc of docs.docs){
-    if(doc.get('publicHidden')===true||doc.get('deleting')||!isSinglesEvent(doc.get('participantType')))continue;
+    if(doc.get('publicHidden')===true||doc.get('deleting')||!isScoringEvent(doc.get('participantType'))||!doc.get('secret')?.salt)continue;
     const stations=await doc.ref.collection('stations').select('seen','expires','salt').get();
     if(stations.docs.some(s=>doc.get('boards')?.includes(Number(s.id))&&connected(s,doc.get('secret.salt'),Date.now())))return true;
   }
@@ -68,7 +68,7 @@ async function projectRound(id:string,plan:Plan,row:FirebaseFirestore.DocumentSn
     if(claim&&!results[m.key])live[m.key]=liveFixtureScore(claim.game||newGame(),r,m);
   }
   return {index,complete:!!row.get('finished'),roundId:roundPrefix(id,index,row.get('started')),
-    ...publicSheet(r,names,results,manual,claims,live),lineups:undefined as Record<string,string[]>|undefined};
+    ...publicSheet(r,names,results,manual,claims,live),lineups:plan.lineups?Object.fromEntries(ids.map((id,i)=>['s'+i,plan.lineups![id]]).filter(([,v])=>v)):undefined as Record<string,string[]>|undefined};
 }
 type PublicRound=Awaited<ReturnType<typeof projectRound>>;
 const archives=new Map<string,{revision:number;until:number;rows:PublicRound[]}>();
@@ -81,7 +81,7 @@ export async function publicRound(id:string){
   const ref=services().db.doc('events/'+id);
   const doc=await ref.get();
   if(!doc.exists||!isPublicFixture(doc))return null;
-  if(!isSinglesEvent(doc.get('participantType'))){
+  if(!isSinglesEvent(doc.get('participantType'))&&!doc.get('plan')?.lineups){
     const fixture=publicTeamSchedule(doc);
     if(!fixture)return null;
     const {stages,first,roundId}=doublesRound(fixture);
@@ -125,7 +125,7 @@ export async function publicRound(id:string){
   }
   const sheets=active?[...history,active]:history.slice();
   const stages=plan.rounds.map((r,index)=>({index,kind:r.kind,layout:sheets.some(v=>v.index===index)?undefined:plannedLayout(r)}));
-  return {name:plan.name,revision,active:active?.roundId,scheduleOnly:false,participantType:'Singles',stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
+  return {name:plan.name,revision,active:active?.roundId,scheduleOnly:false,participantType:plan.lineups?'Doubles':'Singles',stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
 }
 export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
 
@@ -134,7 +134,7 @@ async function readFeed(includeHidden:boolean){
   const events=await db.collection('events').where('status','==','Live').select('plan','active','start','secret.salt','revision','participantType','name','status','published','publicHidden','teamDraft','scheduleStartedAt','deleting').get();
   const feed=await Promise.all(events.docs.map(async doc=>{
     if(doc.get('deleting')||!includeHidden&&doc.get('publicHidden')===true)return null;
-    if(!isSinglesEvent(doc.get('participantType'))){
+    if(!isSinglesEvent(doc.get('participantType'))&&!doc.get('plan')?.lineups){
       const fixture=includeHidden?teamFixtureFromDoc(doc):publicTeamSchedule(doc);
       if(!fixture||fixture.active!==0)return null;
       const {first,roundId}=doublesRound(fixture);
@@ -175,15 +175,16 @@ async function readFeed(includeHidden:boolean){
       const score=match&&game?tally(game,r,match):null;
       const final=results[last[board]];
       const previous=list.find(m=>m.key===last[board]);
-      const lastGame=final&&previous?{players:[names[previous.a],names[previous.b]],playerNames:[partsFor(previous.a),partsFor(previous.b)],id:prefix+last[board],roundIndex:index,historyKey:String(doc.get('revision')??0),legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
+      const lastGame=final&&previous?{...(plan.lineups?{members:[plan.lineups[previous.a],plan.lineups[previous.b]]}:{}),players:[names[previous.a],names[previous.b]],playerNames:[partsFor(previous.a),partsFor(previous.b)],id:prefix+last[board],roundIndex:index,historyKey:String(doc.get('revision')??0),legs:[final.a,final.b],left:round.get('lastRemaining')?.[board] as number[]|undefined}:null;
       const detail=match&&game&&score?{
         paused:!!claims[match.key].paused,roundId:prefix,roundIndex:index,id:prefix+match.key,currentLeg:game.legs[0]+game.legs[1]+1,historyKey:[doc.get('revision'),...game.legs,...game.points,...game.darts,game.starter].join('-'),game:r.game,best:score.rule.best,limit:score.rule.legs,
-        turn:score.winner<0?(game.starter+score.rows.length)%2:-1,
+        turn:score.winner<0&&(!r.doubles||validThrowOrder(game.order))?(game.starter+score.rows.length)%2:-1,
+        ...(r.doubles?{thrower:memberFor(game,score.rows.length)??null}:{}),
         averages:score.averages,rows:score.rows,checkout:game.checkout,
         finish:score.left.map(left=>Object.values(routes(left,r.doubleIn&&left===r.game))[0]?.join('  ·  ')||''),
         finished:score.finished
       }:null;
-      return {board,online,detail,lastGame,players:match?[names[match.a],names[match.b]]:[],playerNames:match?[partsFor(match.a),partsFor(match.b)]:[],
+      return {board,online,detail,lastGame,...(match&&plan.lineups?{members:[plan.lineups[match.a],plan.lineups[match.b]]}:{}),players:match?[names[match.a],names[match.b]]:[],playerNames:match?[partsFor(match.a),partsFor(match.b)]:[],
         left:score?.left||[r.game,r.game],legs:score?.legs||[0,0]};
     });
     return {id:doc.id,name:plan.name,roundId:prefix,start:String(doc.get('start')),scheduleOnly:false,remaining:waiting.length,upcoming,boards};
@@ -194,8 +195,8 @@ async function readFeed(includeHidden:boolean){
 export async function spectatorFeed(){
   return (await boardFeed()).map(event=>({
     id:event.id,name:event.name,roundId:event.roundId,start:event.start,scheduleOnly:event.scheduleOnly,upcoming:event.upcoming,remaining:event.remaining,
-    boards:event.boards.map(({board,online,players,playerNames,left,legs,detail,lastGame})=>({
-      board,online,players,playerNames,left,legs,detail,lastGame
+    boards:event.boards.map(({board,online,players,playerNames,left,legs,detail,lastGame,members})=>({
+      board,online,players,playerNames,left,legs,detail,lastGame,members
     }))
   }));
 }
@@ -208,7 +209,7 @@ export async function publicMatchHistory(id:string,index:number,gameId:string){
   if(!/^[a-f0-9]{64}$/.test(id)||!Number.isInteger(index)||index<0||index>99||!/^([a-f0-9]{20})-(\d+-\d+|[pk]\d+)$/.test(gameId))return null;
   const ref=services().db.doc('events/'+id);
   const doc=await ref.get();
-  if(!doc.exists||!isSinglesEvent(doc.get('participantType'))||!isPublicFixture(doc)||!['Live','Round complete'].includes(doc.get('status')))return null;
+  if(!doc.exists||!isScoringEvent(doc.get('participantType'))||!doc.get('plan')||!isPublicFixture(doc)||!['Live','Round complete'].includes(doc.get('status')))return null;
   const row=await ref.collection('rounds').doc(String(index)).get();
   if(!row.exists)return null;
   const plan:Plan=doc.get('plan'),r=plan.rounds[index],started=row.get('started');
@@ -222,7 +223,7 @@ export async function publicMatchHistory(id:string,index:number,gameId:string){
   const names:Names={...plan.guests},parts:Record<string,PlayerNameParts>={};
   await fillNames([m.a,m.b].filter(v=>!names[v]),names,parts);
   const game=claim?.game||newGame(),prior=game.legs[0]+game.legs[1],completed=!!result;
-  const header={players:[names[m.a],names[m.b]],playerNames:[parts[m.a]??null,parts[m.b]??null],completed,prior,
+  const header={...(plan.lineups?{members:[plan.lineups[m.a],plan.lineups[m.b]]}:{}),players:[names[m.a],names[m.b]],playerNames:[parts[m.a]??null,parts[m.b]??null],completed,prior,
     legs:result?[result.a,result.b]:tally(game,r,m).legs,averages:result?[result.avgA??null,result.avgB??null]:null};
   if(!completed&&!prior)return {...header,frames:[] as StatsFrame[]};
   const log=await ref.collection('games').doc(started+'_'+key).get();

@@ -1,10 +1,10 @@
 import {groups,groupMatches,standings,matches,type Match,type Names,type Round,type Results} from './fixtures';
 import {gameStats,rankPlayer,recordRankMatch,type EventData,type Player,type Throws,type Sheet} from './club-results';
 
-export type CompetitionRow=Omit<Player,'rank'>&{rank:number|null;guest:boolean;status?:string};
+export type CompetitionRow=Omit<Player,'rank'>&{rank:number|null;guest:boolean;members?:string[];status?:string};
 export type CompetitionTable={key:string;title:string;points:boolean;rows:CompetitionRow[];note?:string};
 export type CompetitionRound={key:string;title:string;tables:CompetitionTable[];filters:CompetitionTable[];done:boolean};
-export type CompetitionRanking={id:string;name:string;start:string;complete:boolean;overall:CompetitionTable[];rounds:CompetitionRound[]};
+export type CompetitionRanking={id:string;name:string;start:string;complete:boolean;participantType?:'Doubles';overall:CompetitionTable[];rounds:CompetitionRound[]};
 export type CompetitionView={events:{id:string;name:string;start:string}[];selected:CompetitionRanking|null};
 
 type Game={match:Match;score:Results[string];visits:Throws[]|null};
@@ -61,7 +61,7 @@ export function competitionRanking(e:EventData,names:Names):CompetitionRanking{
   const display=(id:string)=>e.plan.guests[id]||names[id]||'Former player';
   const row=(id:string,stats:Map<string,Player>,rank:number|null,points=0,status?:string):CompetitionRow=>{
     const p=stats.get(id)||rankPlayer(display(id));
-    return {...p,rank,points,guest:Object.hasOwn(e.plan.guests,id),status};
+    return {...p,rank,points,guest:!e.plan.lineups&&Object.hasOwn(e.plan.guests,id),...(e.plan.lineups?{members:e.plan.lineups[id]}:{}),status};
   };
   const rounds=e.plan.rounds.map((_,i)=>collectRound(e,i)).filter((r):r is PlayedRound=>!!r);
   const allStats=totals(rounds.flatMap(r=>r.games),display);
@@ -112,5 +112,5 @@ export function competitionRanking(e:EventData,names:Names):CompetitionRanking{
     const earlier=[...new Set(rounds.flatMap(r=>r.participants))].filter(id=>!visible.has(id));
     if(earlier.length)overall.push({key:'earlier',title:'Earlier-round participants',points:false,rows:earlier.map(id=>row(id,allStats,null,0,'Did not reach this round')),note:'No overall finishing place is assigned to players who did not reach the latest round.'});
   }
-  return {id:e.id??'',name:e.name,start:e.start,complete,overall,rounds:roundViews};
+  return {id:e.id??'',name:e.name,start:e.start,complete,...(e.plan.lineups?{participantType:'Doubles' as const}:{}),overall,rounds:roundViews};
 }

@@ -18,7 +18,7 @@ const outcome=(g:Game)=>g.won>g.lost?'Win':g.won===g.lost?'Draw':'Loss';
 const accounts=['Member subs','Wine bill'];
 function stats(games:Game[]){
   const visits=games.flatMap(g=>g.stats?[g.stats]:[]);
-  const sum=(k:keyof typeof visits[number])=>visits.reduce((n,v)=>n+v[k],0);
+  const sum=(k:Exclude<keyof typeof visits[number],'members'>)=>visits.reduce((n,v)=>n+v[k],0);
   const darts=sum('darts'),wins=games.filter(g=>g.won>g.lost).length,losses=games.filter(g=>g.won<g.lost).length;
   return {wins,losses,draws:games.length-wins-losses,recorded:visits.length,
     average:darts?3*sum('total')/darts:null,darts,tons:sum('tons'),big:sum('big'),max:sum('max'),
@@ -32,7 +32,7 @@ function Metrics({games}:{games:Game[]}){
 }
 function Analysis({games}:{games:Game[]}){
   const s=stats(games),visits=games.flatMap(g=>g.stats?[g.stats]:[]);
-  const total=(key:keyof typeof visits[number])=>visits.reduce((n,v)=>n+v[key],0);
+  const total=(key:Exclude<keyof typeof visits[number],'members'>)=>visits.reduce((n,v)=>n+v[key],0);
   const count=total('visits'),first=total('firstDarts');
   const legs=games.reduce((n,g)=>n+g.won,0),lost=games.reduce((n,g)=>n+g.lost,0);
   const best=visits.reduce((n,v)=>Math.max(n,v.darts?3*v.total/v.darts:0),0);

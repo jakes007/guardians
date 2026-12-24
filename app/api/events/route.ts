@@ -14,10 +14,10 @@ export async function GET(request:Request){
   const today=clubDay(Date.now());
   const docs=await events.where(archive?Filter.where('status','==','Round complete'):
     Filter.or(Filter.where('status','==','Live'),Filter.where('published','==',true)))
-    .select('name','start','status','format','published','publicHidden','participantType','active','scheduleStartedAt','deleting').get();
+    .select('name','start','status','format','published','publicHidden','participantType','active','scheduleStartedAt','secret.salt','deleting').get();
   const rows=docs.docs.flatMap(d=>{
     if(!isPublicFixture(d))return [];
-    const doubles=['Doubles','Teams'].includes(d.get('participantType'))&&(d.get('status')==='Draft'&&d.get('active')===-1||d.get('status')==='Live'&&d.get('active')===0&&Number(d.get('scheduleStartedAt'))>0);
+    const doubles=['Doubles','Teams'].includes(d.get('participantType'))&&(d.get('participantType')==='Doubles'&&!!d.get('secret')?.salt||d.get('status')==='Draft'&&d.get('active')===-1||d.get('status')==='Live'&&d.get('active')===0&&Number(d.get('scheduleStartedAt'))>0);
     if(!isSinglesEvent(d.get('participantType'))&&!doubles||!['Live','Draft','Round complete'].includes(d.get('status')))return [];
     const start=String(d.get('start')),active=d.get('status')==='Live';
     const complete=d.get('status')==='Round complete';

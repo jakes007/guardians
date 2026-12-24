@@ -2,6 +2,7 @@ import type {Round, Match} from './fixtures';
 
 export type Game = {
   starter:number;
+  order?:number[];
   visits:number[];
   checkout:number;
   legs:number[];
@@ -9,6 +10,7 @@ export type Game = {
   darts:number[];
 };
 export type Command =
+  | {type:'lineup';first:number[];starter:number}
   | {type:'visit'; index:number; value:number; darts:number}
   | {type:'undo'|'swap'|'switch'|'next'|'finish'|'exit'|'resume'};
 
@@ -53,9 +55,15 @@ export function routes(left:number,opening=false){
   return paths;
 }
 
+export function validThrowOrder(order:unknown):order is number[]{return Array.isArray(order)&&order.length===2&&order.every(v=>v===0||v===1)}
+export function memberFor(game:Pick<Game,'starter'|'order'>,index:number){
+  const side=(game.starter+index)%2;
+  return validThrowOrder(game.order)?(game.order[side]+Math.floor(index/2))%2:undefined;
+}
 export function tally(game:Game,r:Round,m:Match){
+  if(r.doubles&&game.visits.length&&!validThrowOrder(game.order))throw Error('Confirm throwing order first.');
   const left=[r.game,r.game],darts=[0,0],legs=game.legs.slice();
-  const rows:{player:number;value:number;remaining:number;count:number}[]=[];
+  const rows:{player:number;member?:number;value:number;remaining:number;count:number}[]=[];
   let winner=-1;
   for(const [index,value] of game.visits.entries()){
     const player=(game.starter+index)%2;
@@ -70,7 +78,7 @@ export function tally(game:Game,r:Round,m:Match){
       legs[player]++;
     }
     darts[player]+=winner===player?game.checkout:3;
-    rows.push({player,value,remaining:left[player],count:darts[player]});
+    rows.push({player,...(r.doubles?{member:memberFor(game,index)}:{}),value,remaining:left[player],count:darts[player]});
   }
   if(game.checkout&&winner<0)throw Error('Invalid checkout.');
   const rule=r.kind==='Round robin'?r:r.stages[m.stage];
@@ -108,14 +116,18 @@ export function liveFixtureScore(game:Game,r:Round,m:Match){
 export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
   const next={...game,visits:game.visits.slice()};
   switch(command.type){
+    case 'lineup':
+      if(!r.doubles||game.visits.length||game.legs.some(Boolean)||!validThrowOrder(command.first)||![0,1].includes(command.starter))throw Error('Confirm order before the first visit.');
+      next.order=command.first.slice();next.starter=command.starter;break;
     case 'swap':
+      if(r.doubles)throw Error('Use undo or edit visit to correct doubles scores.');
       next.starter=1-game.starter;
       next.legs=game.legs.slice().reverse();
       next.points=game.points.slice().reverse();
       next.darts=game.darts.slice().reverse();
       break;
     case 'switch':
-      if(game.visits.length)throw Error('Undo visits before changing the starter.');
+      if(game.visits.length||r.doubles)throw Error('The starting order is locked.');
       next.starter=1-game.starter;
       break;
     case 'undo':
@@ -125,6 +137,7 @@ export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
       break;
     case 'visit': {
       const {index,value,darts}=command;
+      if(r.doubles&&!validThrowOrder(game.order))throw Error('Confirm throwing order first.');
       if(game.checkout||!Number.isInteger(index)||index<0||index>game.visits.length||
         !Number.isInteger(darts)||darts<0||darts>3)throw Error('Invalid visit.');
       next.visits[index]=value;
@@ -134,7 +147,7 @@ export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
     case 'next': {
       const score=tally(game,r,m);
       if(!game.checkout||score.finished)throw Error('Finish the leg first.');
-      return {starter:1-game.starter,visits:[],checkout:0,legs:score.legs,points:score.points,darts:score.totalDarts};
+      return {starter:1-game.starter,...(game.order?{order:game.order.slice()}:{}),visits:[],checkout:0,legs:score.legs,points:score.points,darts:score.totalDarts};
     }
     default: throw Error('Unknown scoring action.');
   }
@@ -142,13 +155,14 @@ export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
   return next;
 }
 
-export type Leg=Pick<Game,'starter'|'visits'|'checkout'>;
+export type Leg=Pick<Game,'starter'|'visits'|'checkout'|'order'>;
 export function fromVisits(legs:Leg[],round:Round,match:Match){
   let game=newGame();
   for(const [index,leg] of legs.entries()){
     if(index)game=applyCommand(game,{type:'next'},round,match);
     if(![0,1].includes(leg.starter)||!Array.isArray(leg.visits)||![0,1,2,3].includes(leg.checkout))throw Error('Invalid leg');
-    game={...game,starter:leg.starter,visits:leg.visits,checkout:leg.checkout};
+    if(round.doubles&&(!validThrowOrder(leg.order)||index>0&&(leg.starter!==game.starter||leg.order.some((v,i)=>v!==game.order?.[i]))))throw Error('Invalid doubles throwing order');
+    game={...game,starter:leg.starter,...(leg.order?{order:leg.order}:{}),visits:leg.visits,checkout:leg.checkout};
     const score=tally(game,round,match);
     if(score.finished&&index<legs.length-1)throw Error('Too many legs');
   }
@@ -157,7 +171,7 @@ export function fromVisits(legs:Leg[],round:Round,match:Match){
 export function replayVisits(entries:(Command&{version:number;at:number})[],round:Round,match:Match){
   let game=newGame();
   const legs:Leg[]=[];
-  const leg=()=>({starter:game.starter,visits:game.visits,checkout:game.checkout});
+  const leg=()=>({starter:game.starter,...(game.order?{order:game.order.slice()}:{}),visits:game.visits,checkout:game.checkout});
   for(const cmd of entries.sort((a,b)=>a.at-b.at||a.version-b.version)){
     if(cmd.type==='finish')continue;
     if(cmd.type==='swap')for(const prior of legs)prior.starter=1-prior.starter;

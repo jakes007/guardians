@@ -1132,3 +1132,5 @@ html[data-route-handoff=revealing] .route-handoff-status{animation:none;opacity:
 .auth-screen:has(.fill-action[data-fill-state]) .auth-scene:not(.auth-scene--arriving,.auth-scene--departing),
 .auth-screen:has(.fill-action[data-fill-state]) .smoke-layer,
 .auth-screen:has(.fill-action[data-fill-state]) .auth-panel::before{animation-play-state:paused!important}
+
+.individual-stats{display:grid;gap:10px;margin-top:18px;text-align:left}.individual-stats h3{font-size:19px;margin:0}.individual-stats section{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.individual-stats h4{margin:0 0 4px;color:var(--orange);font-size:14px}.individual-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}.individual-row:last-child{border-bottom:0}.individual-row strong{font-size:13px;overflow-wrap:anywhere}.individual-row span,.individual-row small{font-size:12px;color:var(--muted,#b9bed4)}.individual-row small{grid-column:1/-1}.individual-row span{text-align:right}

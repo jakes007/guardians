@@ -67,7 +67,8 @@ function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
       <div className="report-body"><div className="report-names"><strong>{game.left}</strong><ChartNoAxesColumn/><strong>{game.right}</strong></div>
       {loading?<DialogSkeleton label="Loading stats" variant="stats" rows={8} names={false}/>:['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
         <div key={label} className={label==='Average'?'stat-row average-row':'stat-row'}><b>{values[0][i]??'—'}</b><span>{label}</span><b>{values[1][i]??'—'}</b></div>)}
-      {!loading&&!stats&&<p className="match-report-note">{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}</div>
+      {game.members&&stats&&<div className="individual-stats"><h3>Individual statistics</h3>{game.members.map((pair,p)=><section key={p}><h4>{p?game.right:game.left}</h4>{pair.map((name,i)=>{const v=stats[p]?.members?.[i];return <div className="individual-row" key={i}><strong>{name}</strong><span>{v?.darts?(3*v.total/v.darts).toFixed(2):'0.00'} avg | {v?.darts??0} darts</span><small>High {v?.best??0} | 100+ {v?.tons??0} | 140+ {v?.big??0} | 180s {v?.max??0} | Finishes {v?.finishes??0}</small></div>})}</section>)}</div>}
+       {!loading&&!stats&&<p className="match-report-note">{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}</div>
     </div>
   </dialog>;
 }
@@ -81,19 +82,20 @@ function sortedPlayers(rows:Player[],sort:Sort,term:string){
     return (sort.ascending?diff:-diff)||(a.rank??Number.MAX_SAFE_INTEGER)-(b.rank??Number.MAX_SAFE_INTEGER);
   });
 }
-function RankingTable({players,points,sort,orderBy}:{players:Player[];points:boolean;sort:Sort;orderBy:(next:Sort)=>void}){
+function RankingTable({players,points,sort,orderBy,pairs=false}:{players:Player[];points:boolean;sort:Sort;pairs?:boolean;orderBy:(next:Sort)=>void}){
   return <div className="ranking-wrap"><div className="ranking-scroll" role="region" aria-label="Scrollable rankings table" tabIndex={0}><table><thead><tr>
     {columns.slice(0,points?14:13).map((title,i)=>{
       const active=sort.column===i;
+        const heading=pairs&&i===1?'Pair':title;
       const Icon=active?(sort.ascending?ArrowUp:ArrowDown):ArrowUpDown;
       return <th key={title} aria-sort={active?(sort.ascending?'ascending':'descending'):undefined}>
-        <button aria-label={'Sort by '+labels[i]} onClick={()=>orderBy({column:i,ascending:active?!sort.ascending:i<2})}>
-          {i===2?<><span className="played-label">Played</span><span className="played-short">P</span></>:title}<Icon/>
+        <button aria-label={'Sort by '+(pairs&&i===1?'Pair':labels[i])} onClick={()=>orderBy({column:i,ascending:active?!sort.ascending:i<2})}>
+          {i===2?<><span className="played-label">Played</span><span className="played-short">P</span></>:heading}<Icon/>
         </button>
       </th>;
     })}
   </tr></thead><tbody>{players.map((p,i)=><tr key={i} data-first={p.rank===1}>
-    <td>{p.rank??'–'}</td><th>{p.name}{'guest' in p&&(p.guest||p.status)&&<small className="ranking-player-meta">{[p.guest?'Guest':'',p.status].filter(Boolean).join(' | ')}</small>}</th>
+    <td>{p.rank??'–'}</td><th>{p.name}{'members' in p&&p.members&&<small className="ranking-player-meta">{p.members.join(' | ')}</small>}{'guest' in p&&(p.guest||p.status)&&<small className="ranking-player-meta">{[p.guest?'Guest':'',p.status].filter(Boolean).join(' | ')}</small>}</th>
     <td>{p.played}</td><td>{p.wins}</td><td>{p.draws}</td><td>{p.lost}</td><td>{p.diff>0?'+':''}{p.diff}</td>
     {[p.stats.tons,p.stats.big,p.stats.max,p.stats.darts,p.stats.high,p.stats.darts?(3*p.stats.total/p.stats.darts).toFixed(2):'-'].map((v,j)=><td key={j}>{p.recorded?v:'-'}</td>)}{points&&<td>{p.points}</td>}
   </tr>)}</tbody></table></div></div>;
@@ -183,7 +185,7 @@ export function Records({results,rankings,competition,year,years}:{year:string;y
     {!!players?.length&&<RankingTable players={players} points={!!league?.points} sort={sort} orderBy={orderBy}/>}
     {visibleCompetition.map(table=><section key={table.key} className="competition-table">
       <h3>{table.title}</h3>{table.note&&<p className="competition-note">{table.note}</p>}
-      <RankingTable players={table.players} points={table.points} sort={sort} orderBy={orderBy}/>
+      <RankingTable players={table.players} points={table.points} sort={sort} orderBy={orderBy} pairs={competitionEvent?.participantType==='Doubles'}/>
     </section>)}
     {(players?.some(p=>p.recorded<p.played)||visibleCompetition.some(t=>t.players.some(p=>p.recorded<p.played)))&&<p className="coverage">Throw statistics include only games with recorded visits.</p>}
     {events?.map(e=><details className="record-event" key={e.start+e.name} open>

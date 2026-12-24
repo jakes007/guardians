@@ -5,7 +5,7 @@ import {cookies,headers} from 'next/headers';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin,digest,secureCookie} from '@/lib/admin-security';
 import {roundPrefix} from '@/lib/live-boards';
-import {isSinglesEvent,matches,validScore,type Plan,type Names,type Results} from '@/lib/fixtures';
+import {isScoringEvent,matches,validScore,type Plan,type Names,type Results} from '@/lib/fixtures';
 import {applyCommand,newGame,tally,type Game,type Command} from '@/lib/scoring';
 
 const cookie=(id:string)=>'__Host-board-'+id;
@@ -18,8 +18,8 @@ function event(id:string){
 export async function availableEvents(id?:string){
   const db=services().db;
   const docs=id&&/^[a-f0-9]{64}$/.test(id)?[await event(id).get()]:(await db.collection('events').where('status','==','Live')
-    .select('name','start','active','boards','format','participantType','publicHidden','status','deleting').get()).docs;
-  return docs.filter(d=>d.exists&&!d.get('deleting')&&d.get('status')==='Live'&&isSinglesEvent(d.get('participantType'))&&d.get('active')>=0&&(id||d.get('publicHidden')!==true)).map(d=>({
+    .select('name','start','active','boards','format','participantType','publicHidden','status','deleting','secret.salt').get()).docs;
+  return docs.filter(d=>d.exists&&!d.get('deleting')&&d.get('status')==='Live'&&isScoringEvent(d.get('participantType'))&&(d.get('participantType')!=='Doubles'||!!d.get('secret')?.salt)&&d.get('active')>=0&&(id||d.get('publicHidden')!==true)).map(d=>({
     id:d.id,name:d.get('publicHidden')===true?'Private competition':String(d.get('name')),start:d.get('publicHidden')===true?'':String(d.get('start')),
     boards:d.get('boards') as number[],round:Number(d.get('active'))+1
   })).sort((a,b)=>b.start.localeCompare(a.start));
@@ -35,7 +35,7 @@ function slot(id:string,board:number){
   return event(id).collection('stations').doc(String(board));
 }
 function authorized(session:Session,station:FirebaseFirestore.DocumentSnapshot,doc:FirebaseFirestore.DocumentSnapshot){
-  return isSinglesEvent(doc.get('participantType'))&&doc.get('status')==='Live'&&!doc.get('deleting')&&!!doc.get('secret')?.salt&&station.get('owner')===session.owner&&station.get('expires')>Date.now()&&
+  return isScoringEvent(doc.get('participantType'))&&doc.get('status')==='Live'&&!doc.get('deleting')&&!!doc.get('secret')?.salt&&station.get('owner')===session.owner&&station.get('expires')>Date.now()&&
     station.get('salt')===doc.get('secret')?.salt&&doc.get('boards')?.includes(session.board);
 }
 
@@ -50,7 +50,7 @@ export async function join(id:string,board:number,password:string){
   const old=await identity(id);
   const joined=await services().db.runTransaction(async tx=>{
     const [doc,station]=await tx.getAll(ref,slot(id,board));
-    if(!isSinglesEvent(doc.get('participantType'))||doc.get('status')!=='Live'||doc.get('deleting')||doc.get('secret')?.salt!==secret.salt||!(doc.get('active')>=0)||!doc.get('boards').includes(board))return false;
+    if(!isScoringEvent(doc.get('participantType'))||doc.get('status')!=='Live'||doc.get('deleting')||doc.get('secret')?.salt!==secret.salt||!(doc.get('active')>=0)||!doc.get('boards').includes(board))return false;
     if(station.get('salt')===secret.salt&&station.get('seen')>Date.now()-lease&&
        station.get('expires')>Date.now()&&station.get('owner')!==old?.owner)return false;
     tx.set(station.ref,{owner:digest(token),salt:secret.salt,expires:Date.now()+43200000,seen:Date.now()});
@@ -106,7 +106,7 @@ export async function liveRound(id:string,knownRevision?:number){
     }
     for(const v of r.order)if(plan.guests[v])names[v]=plan.guests[v];
   }
-  return {...state,r,names};
+  return {...state,r,names,lineups:plan.lineups??null};
 }
 
 export async function openMatch(id:string,index:number,key:string,revision:number,target?:number){
@@ -118,7 +118,7 @@ export async function openMatch(id:string,index:number,key:string,revision:numbe
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const [doc,station,row]=await tx.getAll(ref,slot(id,board),ref.collection('rounds').doc(String(index)));
-    if(doc.get('revision')!==revision||doc.get('active')!==index||!row.exists||row.get('finished')||
+    if(!isScoringEvent(doc.get('participantType'))||!doc.get('secret')?.salt||doc.get('revision')!==revision||doc.get('active')!==index||!row.exists||row.get('finished')||
        !doc.get('boards').includes(board)||!station.exists||station.get('expires')<=Date.now()||
        station.get('salt')!==doc.get('secret')?.salt)return false;
     if(session?!authorized(session,station,doc):station.get('seen')<Date.now()-lease)return false;

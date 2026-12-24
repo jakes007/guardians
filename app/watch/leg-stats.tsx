@@ -20,7 +20,7 @@ export function FixtureLegHeader({players,legs,playerNames}:{players:string[];le
 }
 
 type FeedBoard=Feed[number]['boards'][number];
-type Board=Pick<FeedBoard,'players'|'playerNames'|'left'|'legs'>&{detail:Pick<NonNullable<FeedBoard['detail']>,'rows'|'currentLeg'|'roundIndex'|'historyKey'|'id'|'game'|'checkout'|'averages'>|null;lastGame?:Pick<NonNullable<FeedBoard['lastGame']>,'historyKey'>|null};
+type Board=Pick<FeedBoard,'players'|'playerNames'|'left'|'legs'>&{members?:string[][];detail:Pick<NonNullable<FeedBoard['detail']>,'rows'|'currentLeg'|'roundIndex'|'historyKey'|'id'|'game'|'checkout'|'averages'>|null;lastGame?:Pick<NonNullable<FeedBoard['lastGame']>,'historyKey'>|null};
 type Props={board?:Board;eventId?:string;roundIndex?:number;gameId?:string;completed?:boolean;revision?:string|number};
 export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revision}:Props){
   const d=b?.detail;
@@ -49,6 +49,7 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
   const players=completed?data?.players??b?.players:b?.players??data?.players;
   const legs=completed?data?.legs??b?.legs:b?.legs??data?.legs;
   const playerNames=completed?data?.playerNames??b?.playerNames:b?.playerNames??data?.playerNames;
+  const members=completed?data?.members??b?.members:b?.members??data?.members;
   const past=data?.frames;
   const frames=completed?(past??[]):(prior===0?[]:past?.length===prior?past:[]);
   const all:StatsFrame[]|null=completed?(past??null):prior===0?(current?[current]:null):frames.length===prior&&current?[...frames,current]:null;
@@ -73,9 +74,10 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
       <FixtureLegHeader players={players} legs={legs} playerNames={playerNames}/>
       {labels.map((label,i)=><div key={label}><b>{values[0][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b><span>{label}</span><b>{values[1][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b></div>)}
     </div>
+    {members&&frame&&<div className="individual-stats"><h3>Individual statistics</h3>{members.map((pair,p)=><section key={p}><h4>{players[p]}</h4>{pair.map((name,i)=>{const v=frame.members?.[p]?.[i];return <div className="individual-row" key={i}><strong>{name}</strong><span>{v?.darts?(3*v.points/v.darts).toFixed(2):'0.00'} avg | {v?.darts??0} darts</span><small>High {v?.highest??0} | 100+ {v?.tons??0} | 140+ {v?.big??0} | 180s {v?.max??0} | Finishes {v?.finishes??0}</small></div>})}</section>)}</div>}
     {loading&&!frame&&<p role="status">Loading recorded legs.</p>}
     {!frame&&!loading&&<p role="status">{error?'Could not load visit details.':'Recorded visit details unavailable for this selection.'}</p>}
     {error&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button>}
-    {!match&&frame&&frame.rows.length>0&&<div className="stats-visits"><h3>Visit history</h3><table><thead><tr><th>Player</th><th>Scored</th><th>Left</th></tr></thead><tbody>{frame.rows.map((row,i)=><tr key={i}><td>{players[row.player]}</td><td>{row.value}</td><td>{row.remaining}</td></tr>)}</tbody></table></div>}
+    {!match&&frame&&frame.rows.length>0&&<div className="stats-visits"><h3>Visit history</h3><table><thead><tr><th>Player</th><th>Scored</th><th>Left</th></tr></thead><tbody>{frame.rows.map((row,i)=><tr key={i}><td>{row.member!=null?members?.[row.player]?.[row.member]??players[row.player]:players[row.player]}</td><td>{row.value}</td><td>{row.remaining}</td></tr>)}</tbody></table></div>}
   </div>;
 }

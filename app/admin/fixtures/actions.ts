@@ -10,7 +10,7 @@ import {newGame,tally,applyCommand,fromVisits,replayVisits,type Leg,type Game} f
 import {boardFeed} from '@/lib/live-boards';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin,encrypt,decrypt,digest} from '@/lib/admin-security';
-import {emptyDraw,rankedDraw,sourceRound,preservePairs,makeRound,matches,validPlan,validScore,correctedResults,type Round,type Plan,type Results,type Names,type Result} from '@/lib/fixtures';
+import {isScoringEvent,emptyDraw,rankedDraw,sourceRound,preservePairs,makeRound,matches,validPlan,validScore,correctedResults,type Round,type Plan,type Results,type Names,type Result} from '@/lib/fixtures';
 
 function event(id:string){
   if(!/^[a-f0-9]{64}$/.test(id))throw Error('Invalid event');
@@ -34,19 +34,20 @@ export async function editorNames(){
 export async function loadEditor(id:string){
   await requireAdmin();
   const ref=event(id),doc=await ref.get();
-  if(!doc.exists||!isSinglesEvent(doc.get('participantType')))return null;
+  if(!doc.exists||!isScoringEvent(doc.get('participantType'))||doc.get('participantType')==='Doubles'&&!doc.get('plan'))return null;
   return projectSinglesEditor(ref,doc);
 }
 export async function loadFixturePage(id:string){
   await requireAdmin();
   const ref=event(id),doc=await ref.get();
   if(!doc.exists)return null;
+  if(doc.get('participantType')==='Doubles'&&doc.get('plan')?.lineups)return {kind:'doubles' as const,data:await projectSinglesEditor(ref,doc)};
   if(!isSinglesEvent(doc.get('participantType'))){const draft=teamFixtureFromDoc(doc);return draft?{kind:'team' as const,draft}:null}
   return {kind:'singles' as const,data:await projectSinglesEditor(ref,doc)};
 }
 async function projectSinglesEditor(ref:FirebaseFirestore.DocumentReference,doc:FirebaseFirestore.DocumentSnapshot){
   const ids:string[]=doc.get('ids')||[];
-  const names=await readPlayerNames();
+  const names:Names=doc.get('participantType')==='Doubles'?doc.get('plan').guests:await readPlayerNames();
   const format=doc.get('format')||'';
   const rounds=[makeRound(ids)];
   if(format==='Knockout'||format==='Single elimination'||format==='Double elimination')rounds.pop();
@@ -64,7 +65,7 @@ export async function editorPulse(id:string,revision:number,index:number){
   await requireAdmin();
   const ref=event(id);
   const doc=await ref.get();
-  if(!doc.exists||!isSinglesEvent(doc.get('participantType')))return null;
+  if(!doc.exists||!isScoringEvent(doc.get('participantType'))||doc.get('participantType')==='Doubles'&&!doc.get('plan'))return null;
   if(doc.get('revision')!==revision||doc.get('active')!==index||index<0)return {reload:true as const};
   const [row,stations]=await Promise.all([
     ref.collection('rounds').doc(String(index)).get(),
@@ -146,7 +147,7 @@ export async function finishRound(id:string,index:number){
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const d=await tx.get(ref);
-    if(!isSinglesEvent(d.get('participantType'))||d.get('active')!==index||index<0)return false;
+    if(!isScoringEvent(d.get('participantType'))||!d.get('plan')||d.get('active')!==index||index<0)return false;
     const row=ref.collection('rounds').doc(String(index)),s=state(await tx.get(row));
     const r=(d.get('plan') as Plan).rounds[index];
     if(matches(r,s.results,s.manual).some(m=>!s.results[m.key]||(r.kind!=='Round robin'&&!r.auto&&!s.manual[m.key])))return false;
@@ -161,7 +162,7 @@ export async function changeMatch(id:string,index:number,key:string,action:'rele
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const d=await tx.get(ref);
-    if(!isSinglesEvent(d.get('participantType'))||d.get('active')!==index||d.get('revision')!==revision)return false;
+    if(!isScoringEvent(d.get('participantType'))||!d.get('plan')||d.get('active')!==index||d.get('revision')!==revision)return false;
     const row=ref.collection('rounds').doc(String(index)),snapshot=await tx.get(row),s=state(snapshot);
     const r=(d.get('plan') as Plan).rounds[index],m=matches(r,s.results,s.manual).find(v=>v.key===key);
     if(!m?.a||!m.b)return false;
@@ -284,7 +285,7 @@ export async function matchVisits(id:string,index:number,key:string){
   await requireAdmin();
   if(!Number.isInteger(index)||!/^([0-9]+-[0-9]+|[pk][0-9]+)$/.test(key))return [];
   const ref=event(id),doc=await ref.get();
-  if(!doc.exists||!isSinglesEvent(doc.get('participantType')))return [];
+  if(!doc.exists||!isScoringEvent(doc.get('participantType'))||!doc.get('plan'))return [];
   const row=await ref.collection('rounds').doc(String(index)).get();
   const r:Round=doc.get('plan').rounds[index],s=state(row);
   const match=matches(r,s.results,s.manual).find(m=>m.key===key);
@@ -301,9 +302,14 @@ export async function manageMatch(id:string,index:number,key:string,revision:num
   const ref=event(id);
   return services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
-    if(!doc.exists||doc.get('deleting')||doc.get('revision')!==revision||!isSinglesEvent(doc.get('participantType')))return 'Reload this fixture before making changes.';
+    if(!doc.exists||doc.get('deleting')||doc.get('revision')!==revision||!isScoringEvent(doc.get('participantType'))||!doc.get('plan'))return 'Reload this fixture before making changes.';
     const round:Round=doc.get('plan').rounds[index],row=await tx.get(ref.collection('rounds').doc(String(index)));
     if(!round||!row.exists)return 'Round unavailable.';
+    if(round.doubles&&change.type==='swap')return 'Doubles throwing order is fixed. Edit visits instead.';
+    if(round.doubles&&['reset','result','visits'].includes(change.type)&&(doc.get('plan') as Plan).rounds.length>index+1){
+      const later=await tx.get(ref.collection('rounds').doc(String(index+1)));
+      if(later.exists)return 'The next round already started. Preserve its qualified pairs.';
+    }
     const s=state(row),list=matches(round,s.results,s.manual),m=list.find(m=>m.key===key);
     if(!m?.a||!m.b)return 'Match unavailable.';
     const claim=s.claims[key],old=s.results[key];
@@ -341,7 +347,8 @@ export async function manageMatch(id:string,index:number,key:string,revision:num
       }
     }else if(old&&change.type==='visits'){
       try{
-        const legs=change.legs.map(({starter,visits,checkout})=>({starter,visits,checkout}));
+        const legs=change.legs.map(({starter,visits,checkout,order})=>({starter,visits,checkout,...(round.doubles&&order?{order}:{})}));
+        if(round.doubles){const saved=await tx.get(log),original:Leg[]=saved.get('legs')||replayVisits(Object.values(saved.get('actions')||{}),round,m);if(legs.length!==original.length||legs.some((l,i)=>l.starter!==original[i].starter||!isDeepStrictEqual(l.order,original[i].order)))return 'The original doubles throwing order must remain unchanged.';}
         const {score}=fromVisits(legs,round,m);
         if(!score.finished)return 'Complete the match before saving.';
         s.results[key]={a:score.legs[0],b:score.legs[1],avgA:score.averages[0],avgB:score.averages[1]};
@@ -386,7 +393,7 @@ export async function setPublicSchedule(id:string,visible:boolean){
   return services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(!doc.exists||doc.get('deleting')||!['Draft','Live','Round complete'].includes(doc.get('status')))return false;
-    if(!isSinglesEvent(doc.get('participantType'))&&!teamFixtureFromDoc(doc))return false;
+    if(!isSinglesEvent(doc.get('participantType'))&&!(doc.get('participantType')==='Doubles'&&doc.get('plan')?.lineups)&&!teamFixtureFromDoc(doc))return false;
     if(isPublicFixture(doc)===visible)return true;
     // No revision change: scorer sessions, match IDs, round status, logs and
     // settings remain untouched, even if the competition is actively scoring.

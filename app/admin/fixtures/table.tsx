@@ -16,7 +16,7 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
   const memberNames=lineup?lineups?.[lineup]:undefined;
   useEffect(()=>{const dialog=lineupDialog.current;if(!dialog)return;if(memberNames&&!dialog.open){dialog.showModal();dialog.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true})}else if(!memberNames&&dialog.open)dialog.close()},[memberNames]);
   function closeLineup(){setLineup(undefined);lineupDialog.current?.close();lineupTrigger.current?.focus({preventScroll:true})}
-  function lineupButton(id:string,name:string){return <button type="button" className="lineup-name" aria-label={'View lineup for '+name} aria-haspopup="dialog" onClick={e=>{lineupTrigger.current=e.currentTarget;setLineup(id)}}><span>{name}</span><ChevronRight aria-hidden="true"/></button>}
+  function lineupButton(id:string,name:string,avg?:number){return <button type="button" className="lineup-name" aria-label={'View lineup for '+name} aria-haspopup="dialog" onClick={e=>{lineupTrigger.current=e.currentTarget;setLineup(id)}}><span>{name}</span>{avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}<ChevronRight aria-hidden="true"/></button>}
   const lineupModal=lineups&&Object.keys(lineups).length>0?<dialog ref={lineupDialog} className="fixture-lineup-dialog" aria-label={lineup?'Lineup for '+names[lineup]:'Lineup'} onCancel={e=>{e.preventDefault();closeLineup()}} onClick={e=>{if(e.target===e.currentTarget)closeLineup()}}><div><div className="line"><h2>{lineup?names[lineup]:''}</h2><button type="button" aria-label="Close lineup" onClick={closeLineup}><X/></button></div><ol>{memberNames?.map((name,i)=><li key={i}><Users aria-hidden="true"/><span>{name}</span></li>)}</ol></div></dialog>:null;
   const incomplete=seats.some(id=>!id);
   const upcoming=new Set<string>();
@@ -49,7 +49,7 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
       const name=player?names[player]||'Removed player':seed?'Choose player':'To be decided';
       return <div className="ko-player" data-won={!!result&&result[side]>result[side==='a'?'b':'a']}>
         {seed&&choosePlayer?<button className="ko-seat" type="button" aria-label={'Seed '+(slot+1)+' | '+name} onClick={()=>choosePlayer(slot)}>
-          <span>{name}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}<span aria-hidden>⌄</span></button>:player&&lineups?.[player]?.length?lineupButton(player,name):<span><span>{name}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</span>}
+          <span>{name}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}<span aria-hidden>⌄</span></button>:player&&lineups?.[player]?.length?lineupButton(player,name,r.averages?avg:undefined):<span><span>{name}</span>{r.averages&&avg!=null&&<small className="numeric-data">{avg.toFixed(2)}</small>}</span>}
         <b className="numeric-data">{display?.[side]??'–'}</b>
       </div>
     }
@@ -68,7 +68,7 @@ export function Tables({r,names,s=blank,pick,planned=false,complete=false,specta
     for(const m of list){const score=liveScore(m);if(score)live[m.key]=score}
     const legs=fixtureLegTotals(list,s.results,live);
     return <div className="matrix" key={g}><h3>Group {String.fromCharCode(65+g)}{showLegRules&&<span className="fixture-leg-rule">{r.best?'Best of ':'First to '}{r.legs}</span>}</h3><div><table style={{'--stats-count':ids.length+4+Number(r.draw)+Number(r.points)} as React.CSSProperties}><thead><tr>
-      <th>#</th><th>{structureOnly?participantLabel||'Player':'Player'}</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
+      <th>#</th><th>{participantLabel||'Player'}</th>{ids.map((id,j)=><th className="numeric-data" key={id}>{j+1}</th>)}<th className="standing-record">W</th>{r.draw&&<th className="standing-record">D</th>}<th className="standing-record">L</th><th>Legs</th>{r.points&&<th>Pts</th>}<th>Rank</th>
     </tr></thead><tbody>{ids.map((id,i)=>{
       const slot=r.order.indexOf(id),player=seats[slot];
       const row=rows.find(v=>v.id===id)!;
