@@ -208,11 +208,11 @@ export default function Practice(){
         <span>{players>1?'Player '+turn:'Solo'}</span>
       </div>
       <div className="visits">{[0,1,2].map(i=><button key={i} disabled={!visits[i]} data-current={visits.length===i} onClick={()=>undo(i)} aria-label={'Visit '+(i+1)}>
-        <small>{players>1?'Player '+((offset+i)%players+1):'Visit '+(i+1)}</small>
-        <b>{visits[i]?.points??(i===visits.length?input||'…':'—')}</b>
-        <small>{visits[i]?remaining(target,visits.slice(0,i+1))+' left':(i*3+1)+' to '+(i*3+3)}</small>
+        <span className="visit-label">{players>1?'Player '+((offset+i)%players+1):'Visit '+(i+1)}</span>
+        <b className="visit-score numeric-data">{visits[i]?.points??(i===visits.length?input||'…':'—')}</b>
+        {visits[i]&&<small className="visit-left">{remaining(target,visits.slice(0,i+1))} left</small>}
       </button>)}</div>
-      <div className="strip">{room&&race?<><button onClick={()=>open('group')}>{room.code}</button>{race.wins.map((v,i)=><span key={i} data-mine={room.board===i+1}>B{i+1} <b>{v}</b></span>)}</>:<><span>Closed <b>{wins.length}</b></span><button type="button" className="link-boards" onClick={()=>open('group')}>Link boards <ArrowRight aria-hidden="true"/></button></>}</div>
+      <div className="strip">{room&&race?<><button onClick={()=>open('group')}>{room.code}</button>{race.wins.map((v,i)=><span key={i} data-mine={room.board===i+1}>B{i+1} <b>{v}</b></span>)}</>:<><span className="closed-count">Closed <b className="numeric-data">{wins.length}</b></span><button type="button" className="link-boards" onClick={()=>open('group')}>Link boards <ArrowRight aria-hidden="true"/></button></>}</div>
     </section>
     <section className="pad">
       <div className="input"><button aria-label="Undo visit" disabled={!visits.length} onClick={()=>undo()}><Undo2/></button>

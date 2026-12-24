@@ -89,7 +89,7 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
         </button>;
       })}</div>
       {event.scheduleOnly&&<p className="upcoming-round-note" role="status">{event.participantType==='Singles'?'Fixtures are scheduled. Live scoring opens when the round starts.':'Fixtures are available. Live scoring and board access are not enabled yet.'}</p>}
-      {!data?stage.layout&&<> <p className="upcoming-round-note">{stage.kind==='Round robin'?'Players and fixtures will be confirmed when this round starts.':'This is the upcoming knockout bracket. Players and matchups will be confirmed when the round starts.'}</p><Tables key={stage.index} spectator planned structureOnly={event.scheduleOnly} {...previewDraw(stage.layout)}/></>:<Tables key={data.roundId} spectator structureOnly={event.scheduleOnly} planned={event.scheduleOnly&&!event.active} complete={data.complete} r={data.r} s={data} names={data.names} pick={m=>{
+      {!data?stage.layout&&<> <p className="upcoming-round-note">{stage.kind==='Round robin'?'Players and fixtures will be confirmed when this round starts.':'This is the upcoming knockout bracket. Players and matchups will be confirmed when the round starts.'}</p><Tables key={stage.index} spectator planned structureOnly={event.scheduleOnly} {...previewDraw(stage.layout)}/></>:<Tables key={data.roundId} spectator structureOnly={event.scheduleOnly} planned={event.scheduleOnly&&!event.active} complete={data.complete} r={data.r} s={data} names={data.names} lineups={data.lineups} pick={m=>{
         const board=data.claims[m.key]?.board;
         if(!event.scheduleOnly&&(board||data.results[m.key]))select({game:data.roundId+m.key,key:m.key,board,roundIndex:data.index});
       }}/> }

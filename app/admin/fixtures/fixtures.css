@@ -262,3 +262,25 @@
 .guardian-admin .fx .fixture-head-actions>.fixture-action{white-space:normal;text-align:center}
 @media(max-width:1190px){.guardian-admin .fx .fixture-head-actions{width:100%;justify-content:flex-start}}
 @media(max-width:720px){.guardian-admin .fx .fixture-head-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.guardian-admin .fx .fixture-head-actions>:is(button,a){font-size:clamp(12px,3.2vw,15px);padding:8px 5px;white-space:normal;min-width:0;text-align:center;justify-content:center}.guardian-admin .fx.team-draft .fx-head h1{width:100%}}
+
+/* A lineup name is an independent, native action, not the match button. */
+.guardian-admin.fx,.guardian-admin .fx{
+ & .matrix .lineup-name,& .ko-player button.lineup-name{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-width:0;min-height:44px;gap:6px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--white);font-family:var(--font-body);font-weight:var(--weight-control);font-size:inherit;line-height:1.25;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+ & .ko-player button.lineup-name{font:600 clamp(15px,1.1vw,19px)/1.35 var(--font-body);min-height:52px;padding:10px 14px}
+ & .matrix th:has(>.lineup-name){padding:0}
+ & .matrix .lineup-name{padding:7px 9px}
+ & .lineup-name>span{min-width:0;overflow-wrap:anywhere}
+ & .lineup-name svg{width:16px;height:16px;flex:none;color:#8db5ff}
+ & .lineup-name:hover{background:#1c3057;box-shadow:inset 0 0 0 1px #5985ff80}
+ & .lineup-name:focus-visible{outline:2px solid #90b5ff;outline-offset:-3px}
+ & :is(.matrix .fixture,.ko-match header) button[data-schedule-slot=true]:disabled{opacity:1}
+ & .ko-match header:has(button[data-schedule-slot=true]) small .numeric-data{color:#73caff;font-weight:750}
+ & .ko-match header:has(button[data-schedule-slot=true][data-next=true]) small .numeric-data{color:var(--orange)}
+ & dialog.fixture-lineup-dialog{position:fixed;inset:0;margin:auto;width:min(94vw,460px);max-height:90dvh;padding:0;border:1px solid #7387ae80;border-radius:20px;background:#101224f5;color:var(--white);overflow:auto;box-shadow:0 22px 80px #0008}
+ & dialog.fixture-lineup-dialog::backdrop{background:#030311b5;backdrop-filter:blur(7px)}
+ & dialog.fixture-lineup-dialog>div{padding:clamp(16px,4vw,26px);display:grid;gap:16px}
+ & dialog.fixture-lineup-dialog h2{overflow-wrap:anywhere;min-width:0;font-size:clamp(24px,5vw,32px)}
+ & dialog.fixture-lineup-dialog ol{list-style:none;display:grid;gap:8px;padding:0;margin:0}
+ & dialog.fixture-lineup-dialog li{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:#141d37;font-weight:var(--weight-control);overflow-wrap:anywhere}
+ & dialog.fixture-lineup-dialog li svg{width:20px;height:20px;color:#8db5ff;flex:none}
+}

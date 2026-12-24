@@ -4,7 +4,7 @@ import {services} from '@/lib/guardians';
 import {isSinglesEvent,plannedLayout,publicSheet,matches,type Names,type Plan,type Results} from './fixtures';
 import {newGame,routes,tally,liveFixtureScore,fromVisits,replayVisits,type Game,type Leg,type Command} from './scoring';
 import {legFrame,combineFrames,type StatsFrame} from './match-stats';
-import {makeTeamDraftRounds,publicTeamSchedule,teamFixtureFromDoc,type TeamFixtureDraft} from './team-fixtures';
+import {makeTeamDraftRounds,publicTeamSchedule,teamFixtureFromDoc,publicTeamLineupNames,type TeamFixtureDraft} from './team-fixtures';
 
 function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:string,now:number){
   return !!station&&!!salt&&station.get('seen')>now-45000&&station.get('expires')>now&&station.get('salt')===salt;
@@ -68,7 +68,7 @@ async function projectRound(id:string,plan:Plan,row:FirebaseFirestore.DocumentSn
     if(claim&&!results[m.key])live[m.key]=liveFixtureScore(claim.game||newGame(),r,m);
   }
   return {index,complete:!!row.get('finished'),roundId:roundPrefix(id,index,row.get('started')),
-    ...publicSheet(r,names,results,manual,claims,live)};
+    ...publicSheet(r,names,results,manual,claims,live),lineups:undefined as Record<string,string[]>|undefined};
 }
 type PublicRound=Awaited<ReturnType<typeof projectRound>>;
 const archives=new Map<string,{revision:number;until:number;rows:PublicRound[]}>();
@@ -90,7 +90,7 @@ export async function publicRound(id:string){
     const sheet=publicSheet(first.r,first.names,{},{},{});
     return {name:fixture.name,revision:fixture.revision,active:fixture.active===0?roundId:undefined,scheduleOnly:true,participantType:fixture.participantType,
       stages:stages.map((stage,index)=>({index,kind:stage.r.kind,layout:index===0?undefined:plannedLayout(stage.r)})),
-      rounds:[{index:0,complete:false,roundId,...sheet}]};
+      rounds:[{index:0,complete:false,roundId,...sheet,lineups:publicTeamLineupNames(fixture.rosters,first.r)}]};
   }
   if(doc.get('status')==='Draft'){
     const plan=doc.get('plan') as Plan|undefined;
@@ -99,7 +99,7 @@ export async function publicRound(id:string){
     const ids=r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
     await fillNames(ids.filter(id=>!names[id]&&!r.vacant?.includes(r.order.indexOf(id))),names);
     for(const i of r.vacant||[])names[r.order[i]]='To be decided';
-    return {name:plan.name,revision:Number(doc.get('revision')||0),active:undefined,scheduleOnly:true,participantType:'Singles',stages:plan.rounds.map((round,index)=>({index,kind:round.kind,layout:index?plannedLayout(round):undefined})),rounds:[{index:0,complete:false,roundId:roundPrefix(id,0,'draft'),...publicSheet(r,names,{},{},{})}]};
+    return {name:plan.name,revision:Number(doc.get('revision')||0),active:undefined,scheduleOnly:true,participantType:'Singles',stages:plan.rounds.map((round,index)=>({index,kind:round.kind,layout:index?plannedLayout(round):undefined})),rounds:[{index:0,complete:false,roundId:roundPrefix(id,0,'draft'),...publicSheet(r,names,{},{},{}),lineups:undefined as Record<string,string[]>|undefined}]};
   }
   if(!['Live','Round complete'].includes(doc.get('status')))return null;
   const index=Number(doc.get('active')),revision=Number(doc.get('revision')),plan:Plan=doc.get('plan');

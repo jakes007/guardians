@@ -141,3 +141,26 @@
 .nine .hero[data-score-side=right]{align-items:flex-end;text-align:right}
 .nine .hero[data-score-side=right] img{left:var(--hero-art-edge);right:auto}
 .nine .hero[data-score-side=right] .hero-swap{left:10px;right:auto}
+
+/* Large two-line visit cards: only a recorded visit has a remaining balance. */
+.nine .visits button{display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;justify-content:center;gap:2px;padding:3px 4px;min-width:0;overflow:hidden}
+.nine .visits .visit-label{align-self:end;font-size:clamp(14px,2.55vmin,23px);font-weight:var(--weight-control);line-height:1.05;color:#dce6fa;white-space:nowrap}
+.nine .visits .visit-score{font-size:clamp(25px,5.2vmin,48px);line-height:1.03;font-weight:750}
+.nine .visits .visit-left{align-self:start;font-size:clamp(11px,1.85vmin,16px);line-height:1.05}
+@media(orientation:portrait),(max-width:680px){
+ .nine .visits .visit-label{font-size:clamp(13px,2.1dvh,19px)}
+ .nine .visits .visit-score{font-size:clamp(23px,3.65dvh,39px)}
+}
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .nine .score{grid-template-rows:minmax(0,1fr) auto clamp(90px,15dvh,150px) auto}
+ .nine .visits .visit-label{font-size:clamp(18px,2.9vmin,28px)}
+ .nine .visits .visit-score{font-size:clamp(32px,6vmin,64px)}
+ .nine .visits .visit-left{font-size:clamp(12px,1.8vmin,18px)}
+ .nine .strip .closed-count,.nine .strip .link-boards{font-size:clamp(19px,2.8vmin,28px);font-weight:var(--weight-control)}
+ .nine .strip .closed-count b{font-size:clamp(25px,3.6vmin,38px)}
+ .nine .strip .link-boards svg{width:1.15em;height:1.15em;flex:none}
+}
+
+@media (max-height:680px) and (min-width:960px) and (any-pointer:fine), (max-height:680px) and (min-width:960px) and (pointer:none){
+ .nine .hero strong{font-size:min(28cqw,60cqh,300px)}
+}

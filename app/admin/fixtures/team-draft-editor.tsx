@@ -4,7 +4,7 @@ import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowDown,ArrowUp,ArrowRight,Check,ChevronDown,LockKeyhole,Maximize,Minimize,Shuffle,SlidersHorizontal,Trash2,Users,X} from 'lucide-react';
 import {fixtureFormats,type FixtureFormat} from '@/lib/fixtures';
-import {defaultTeamSettings,lineupIssue,makeTeamDraftRounds,validTeamSettings,type TeamFixtureDraft,type TeamLineup} from '@/lib/team-fixtures';
+import {defaultTeamSettings,lineupIssue,makeTeamDraftRounds,teamLineupNames,validTeamSettings,type TeamFixtureDraft,type TeamLineup} from '@/lib/team-fixtures';
 import TeamRosterPicker,{type TeamPickerCache} from '../team-roster-picker';
 import {saveTeamFixture,changeDoublesSchedule} from '../team-fixture-actions';
 import type {DoublesScheduleAction} from '@/lib/team-fixture-store';
@@ -97,7 +97,7 @@ export default function TeamDraftEditor({initial}:{initial:TeamFixtureDraft}){
     <div className="workspace">
       <article className="glass draws">
         <div className="line"><h2>{stage?.r.kind||'Bracket preview'}</h2><button disabled={editDisabled} onClick={()=>setPicker(true)}><Users/>{saved.participantType==='Doubles'?'Pairs':'Teams'}</button><button aria-label="Shuffle lineups" disabled={editDisabled||rosters.length<2} onClick={shuffle}><Shuffle/></button><button className="expand" aria-label={full?'Exit full screen':'Full screen bracket'} onClick={async()=>{if(full){expand(false);if(document.fullscreenElement)await document.exitFullscreen()}else{expand(true);try{await area.current?.requestFullscreen()}catch{}}}}>{full?<Minimize/>:<Maximize/>}</button></div>
-        {!stage?<p>Select at least two rosters to preview the bracket.</p>:<>{stage.upcoming&&<p className="team-draft-note">Qualified teams or pairs will be confirmed after the round robin is completed.</p>}<Tables r={stage.r} names={stage.names} planned={!live||stage.upcoming} structureOnly/></>}
+        {!stage?<p>Select at least two rosters to preview the bracket.</p>:<>{stage.upcoming&&<p className="team-draft-note">Qualified teams or pairs will be confirmed after the round robin is completed.</p>}<Tables r={stage.r} names={stage.names} planned={!live||stage.upcoming} structureOnly lineups={teamLineupNames(rosters,stage.r.order)}/></>}
       </article>
       <div className="rules">
         <article className="glass"><h2><SlidersHorizontal/>Round settings</h2><fieldset disabled={editDisabled}>

@@ -117,3 +117,15 @@ export function makeTeamDraftRounds(format:FixtureFormat,rosters:TeamLineup[],gr
   }
   return result;
 }
+
+// Event-local name-only lineups. No registry lookup; preserved snapshots keep
+// historical pair membership stable after editing the reusable roster register.
+export function teamLineupNames(rosters:TeamLineup[],order:string[]){
+  const names=new Map(rosters.map(r=>[r.rosterId,r.members.map(member=>member.name)]));
+  return Object.fromEntries(order.flatMap(id=>names.has(id)?[[id,names.get(id)!]]:[])) as Record<string,string[]>;
+}
+export function publicTeamLineupNames(rosters:TeamLineup[],r:Round){
+  const order=r.kind==='Round robin'?r.order:r.order.slice(0,r.count);
+  const names=teamLineupNames(rosters,order);
+  return Object.fromEntries(order.flatMap((id,index)=>names[id]?[['s'+index,names[id]]]:[])) as Record<string,string[]>;
+}

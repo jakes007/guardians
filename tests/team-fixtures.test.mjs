@@ -176,7 +176,10 @@ test('doubles publish and activate saved snapshots; public schedules and Up Next
     assert.equal(projected.active,undefined);assert.equal(projected.scheduleOnly,true);
     assert.equal(projected.rounds[0].r.kind,format==='Both'?'Round robin':format);
     assert.deepEqual(Object.values(projected.rounds[0].names),rosters.map(r=>r.name));
-    assert.doesNotMatch(JSON.stringify(projected),/team-|Fictional|private|secret/);
+    assert.doesNotMatch(JSON.stringify(projected),/team-|private|secret|rosterId|rosterRevision/);
+    assert.deepEqual(Object.values(projected.rounds[0].lineups),rosters.map(r=>r.members.map(m=>m.name)));
+    assert.ok(Object.keys(projected.rounds[0].lineups).every(key=>/^s\d+$/.test(key)));
+    for(const roster of rosters)for(const member of roster.members)assert.ok(!JSON.stringify(projected).includes(member.id));
     assert.deepEqual(m.reads,[document]);
     const pre=await (await eventsGet(new Request('http://local/api/events'))).json();
     assert.equal(pre[0].id,id);assert.equal(pre[0].active,false);assert.match(pre[0].format,/^Doubles/);
