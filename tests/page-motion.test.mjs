@@ -65,3 +65,10 @@ test('finishing waits for the actual animation, preserving the current fill frac
   assert.equal(button.dataset.fillState,'filled');assert.equal(completed,false);assert.deepEqual(values.at(-1),['--action-fill','100%']);
   await promise;assert.equal(completed,true);assert.ok(Date.now()-fulfilled>=completedFillHoldMs-20);
 });
+
+test('Enter entrance animation is idle-only; all fill phases stay opaque and centered',()=>{
+  const css=readFileSync('app/globals.css','utf8');
+  assert.match(css,/\.intro-enter:not\(\[data-fill-state\]\),\s*\.intro-replay\s*\{\s*animation: intro-control-appear/);
+  assert.match(css,/\.intro-enter\.fill-action\[data-fill-state\]\{[^}]*opacity:1;translate:none/);
+  assert.ok(!css.includes('.intro-enter,\n.intro-replay {\n  animation: intro-control-appear'));
+});

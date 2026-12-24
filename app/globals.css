@@ -706,7 +706,9 @@ h1 {
 .install-prompt-primary:disabled,
 .install-prompt-dismiss:disabled { cursor: wait; opacity: .65; }
 
-.intro-enter,
+/* Only reveal the idle Enter control. Completing its fill must never replay
+   the entrance keyframes, whose first frame makes the button invisible. */
+.intro-enter:not([data-fill-state]),
 .intro-replay {
   animation: intro-control-appear 1.55s cubic-bezier(.36, 0, .24, 1) .28s both;
 }
@@ -1117,7 +1119,7 @@ html[data-route-handoff=revealing] .route-handoff-status{animation:none;opacity:
 }
 .action-fill-label,.action-fill-contrast{position:absolute;inset:0;display:grid;place-items:center;line-height:1;color:var(--white);white-space:nowrap;z-index:1;text-shadow:none}
 .action-fill-contrast{color:var(--midnight);clip-path:inset(0 calc(100% - var(--action-fill)) 0 0)}
-.intro-enter.fill-action[data-fill-state]{position:absolute;background:transparent;filter:none}
+.intro-enter.fill-action[data-fill-state]{position:absolute;background:transparent;filter:none;opacity:1;translate:none}
 .intro-enter.fill-action[data-fill-state]>.intro-enter-face{position:relative;overflow:hidden;background:#151017d9;box-shadow:inset 0 0 0 1px #ff7a1a90;transform:none}
 .intro-enter.fill-action[data-fill-state] .intro-enter-edge{animation:none;background:var(--orange)}
 @media(prefers-reduced-motion:no-preference){.fill-action[data-fill-state=pending]{animation:action-fill-pending 2300ms cubic-bezier(.22,.61,.36,1) both}}
