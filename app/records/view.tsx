@@ -1,6 +1,7 @@
 'use client';
 import {matchStats} from './actions';
 import {DialogSkeleton} from '../modal-skeleton';
+import {IndividualStats} from '../watch/individual-stats';
 import Link from '@/app/page-link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState,useTransition} from 'react';
@@ -67,7 +68,7 @@ function MatchStats({game,year,close}:{game:Game;year:string;close:()=>void}){
       <div className="report-body"><div className="report-names"><strong>{game.left}</strong><ChartNoAxesColumn/><strong>{game.right}</strong></div>
       {loading?<DialogSkeleton label="Loading stats" variant="stats" rows={8} names={false}/>:['Legs won','Darts used','Average','Highest visit','100+','140+','180s','Highest close'].map((label,i)=>
         <div key={label} className={label==='Average'?'stat-row average-row':'stat-row'}><b>{values[0][i]??'—'}</b><span>{label}</span><b>{values[1][i]??'—'}</b></div>)}
-      {game.members&&stats&&<div className="individual-stats"><h3>Individual statistics</h3>{game.members.map((pair,p)=><section key={p}><h4>{p?game.right:game.left}</h4>{pair.map((name,i)=>{const v=stats[p]?.members?.[i];return <div className="individual-row" key={i}><strong>{name}</strong><span>{v?.darts?(3*v.total/v.darts).toFixed(2):'0.00'} avg | {v?.darts??0} darts</span><small>High {v?.best??0} | 100+ {v?.tons??0} | 140+ {v?.big??0} | 180s {v?.max??0} | Finishes {v?.finishes??0}</small></div>})}</section>)}</div>}
+      {game.members&&stats&&<IndividualStats members={game.members} teams={[game.left,game.right]} stats={stats.map(side=>(side.members??[]).map(v=>({points:v.total,darts:v.darts,highest:v.best,tons:v.tons,big:v.big,max:v.max,finishes:v.finishes??0})))}/>}
        {!loading&&!stats&&<p className="match-report-note">{failed?'Could not load stats. Reopen to retry.':'Visit details unavailable for this result.'}</p>}</div>
     </div>
   </dialog>;

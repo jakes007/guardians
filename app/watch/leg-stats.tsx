@@ -4,6 +4,7 @@ import type {Feed,PlayerNameParts,PublicMatchHistory} from '@/lib/live-boards';
 import {frameFromRows,combineFrames,frameAverage,type StatsFrame} from '@/lib/match-stats';
 import './leg-stats.css';
 import {DialogSkeleton} from '../modal-skeleton';
+import {IndividualStats} from './individual-stats';
 
 function StackedName({name,parts}:{name:string;parts?:PlayerNameParts|null}){
   const [first,...rest]=name.trim().split(/\s+/);
@@ -76,7 +77,7 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
       <FixtureLegHeader players={players} legs={legs} playerNames={playerNames}/>
       {labels.map((label,i)=><div key={label}><b>{values[0][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b><span>{label}</span><b>{values[1][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b></div>)}
     </div>
-    {members&&frame&&<div className="individual-stats"><h3>Individual statistics</h3>{members.map((pair,p)=><section key={p}><h4>{players[p]}</h4>{pair.map((name,i)=>{const v=frame.members?.[p]?.[i];return <div className="individual-row" key={i}><strong>{name}</strong><span>{v?.darts?(3*v.points/v.darts).toFixed(2):'0.00'} avg | {v?.darts??0} darts</span><small>High {v?.highest??0} | 100+ {v?.tons??0} | 140+ {v?.big??0} | 180s {v?.max??0} | Finishes {v?.finishes??0}</small></div>})}</section>)}</div>}
+    {members&&frame&&<IndividualStats members={members} teams={players} stats={frame.members}/>}
     {loading&&!frame&&<p role="status">Loading recorded legs.</p>}
     {!frame&&!loading&&<p role="status">{error?'Could not load visit details.':'Recorded visit details unavailable for this selection.'}</p>}
     {error&&<button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button>}

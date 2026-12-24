@@ -1133,4 +1133,31 @@ html[data-route-handoff=revealing] .route-handoff-status{animation:none;opacity:
 .auth-screen:has(.fill-action[data-fill-state]) .smoke-layer,
 .auth-screen:has(.fill-action[data-fill-state]) .auth-panel::before{animation-play-state:paused!important}
 
-.individual-stats{display:grid;gap:10px;margin-top:18px;text-align:left}.individual-stats h3{font-size:19px;margin:0}.individual-stats section{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.individual-stats h4{margin:0 0 4px;color:var(--orange);font-size:14px}.individual-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}.individual-row:last-child{border-bottom:0}.individual-row strong{font-size:13px;overflow-wrap:anywhere}.individual-row span,.individual-row small{font-size:12px;color:var(--muted,#b9bed4)}.individual-row small{grid-column:1/-1}.individual-row span{text-align:right}
+/* Shared individual match statistics across fixture, scorer, watch and results modals. */
+.individual-stats{display:grid;gap:12px;margin-top:18px;text-align:left;min-width:0}
+.individual-stats>h3{font:700 19px/1.2 var(--font-body);margin:0;padding:0;background:none}
+dialog .individual-stats>section{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.individual-stats h4{margin:0 0 4px;color:var(--orange);font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.individual-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center;min-width:0}
+.individual-row:last-child{border-bottom:0}
+.individual-row .individual-name{font:700 clamp(15px,3.9vw,18px)/1.2 var(--font-body);color:var(--white);overflow-wrap:anywhere;min-width:0}
+.individual-summary{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px 8px;font-size:clamp(11px,2.9vw,14px);font-weight:600;color:var(--muted,#b9bed4);text-align:right}
+.individual-summary>span{white-space:nowrap}
+.individual-summary b,.individual-metrics dd{color:var(--orange);font-family:var(--font-number);font-weight:750;font-variant-numeric:lining-nums proportional-nums}
+.individual-summary b{font-size:1.12em}
+.individual-metrics{grid-column:1/-1;width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;margin:0;padding:9px 0;background:#10192b;border-radius:8px;min-width:0;text-align:center}
+.individual-metrics>div{display:grid;align-content:start;justify-items:center;gap:3px;padding:1px 2px;min-width:0}
+.individual-metrics>div+div{border-left:1px solid var(--line)}
+.individual-metrics dt{font-size:clamp(11px,2.85vw,14px);line-height:1.15;font-weight:650;color:var(--muted,#b9bed4);overflow-wrap:anywhere}
+.individual-metrics dd{font-size:clamp(16px,4.2vw,20px);line-height:1.12;margin:0}
+@media(max-width:380px){dialog .individual-stats>section{padding-inline:8px}.individual-summary{gap:3px 4px}.individual-metrics dt{font-size:10px}}
+@media(min-width:1000px) and (pointer:fine){
+ :is(.spectator,.club-scorer,.club-records) dialog:is(.fixture-options.stats-data-modal,.stats-data-modal,.match-report.report-data-modal){width:min(92vw,660px)}
+ .individual-stats>h3{font-size:23px}
+ .individual-stats h4{font-size:17px}
+ .individual-row .individual-name{font-size:20px}
+ .individual-summary{font-size:16px}
+ .individual-metrics{padding-block:11px}
+ .individual-metrics dt{font-size:15px}
+ .individual-metrics dd{font-size:23px}
+}
