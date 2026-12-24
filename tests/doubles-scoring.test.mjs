@@ -85,7 +85,7 @@ test('Existing active schedule becomes a real scoring round; board, live bracket
  const key=matches(live.r)[0].key;assert.equal(await openMatch(id,0,key,live.revision),true);
  async function cmd(command){live=await liveRound(id);const c=live.current;assert.equal(await record(id,0,key,c.token,c.version,command),true)}
  await cmd({type:'lineup',first:[1,0],starter:0});await cmd({type:'visit',index:0,value:60,darts:0});
- let feed=await spectatorFeed(),board=feed[0].boards[0];assert.equal(board.detail.rows[0].member,1);assert.equal(board.detail.thrower,0);assert.deepEqual(board.left,[41,101]);assert.ok(board.members[0][1].endsWith('B'));
+ let feed=await spectatorFeed(),board=feed[0].boards[0];assert.equal(board.detail.rows[0].member,1);assert.equal(board.detail.thrower,0);assert.equal(board.detail.nextThrower,0);assert.deepEqual(board.left,[41,101]);assert.ok(board.members[0][1].endsWith('B'));
  const json=JSON.stringify(feed);assert.doesNotMatch(json,/test-password|test-only|owner|team-000|token/);
  await cmd({type:'exit'});live=await liveRound(id);assert.equal(live.current.paused,true);await cmd({type:'resume'});
  await cmd({type:'visit',index:1,value:20,darts:0});await cmd({type:'visit',index:2,value:41,darts:2});

@@ -179,7 +179,7 @@ async function readFeed(includeHidden:boolean){
       const detail=match&&game&&score?{
         paused:!!claims[match.key].paused,roundId:prefix,roundIndex:index,id:prefix+match.key,currentLeg:game.legs[0]+game.legs[1]+1,historyKey:[doc.get('revision'),...game.legs,...game.points,...game.darts,game.starter].join('-'),game:r.game,best:score.rule.best,limit:score.rule.legs,
         turn:score.winner<0&&(!r.doubles||validThrowOrder(game.order))?(game.starter+score.rows.length)%2:-1,
-        ...(r.doubles?{thrower:memberFor(game,score.rows.length)??null}:{}),
+        ...(r.doubles?{thrower:memberFor(game,score.rows.length)??null,nextThrower:memberFor(game,score.rows.length+1)??null}:{}),
         averages:score.averages,rows:score.rows,checkout:game.checkout,
         finish:score.left.map(left=>Object.values(routes(left,r.doubleIn&&left===r.game))[0]?.join('  ·  ')||''),
         finished:score.finished

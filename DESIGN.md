@@ -89,7 +89,7 @@ Design for the three club boards and their companion tablets. Make player names,
 
 ### Watch Live board overview
 
-- At desktop pointer widths, maintain the numbered board order, give boards with a match more width, and compact finished or idle boards to their natural content height. Keep last-match scores and idle/ready status visible; preserve the established phone and tablet layout. A stale board heartbeat is labelled Board idle on Watch Live, while a failure to retrieve the feed is Reconnecting.
+- At desktop pointer widths, maintain the numbered board order, give boards with a match more width, and compact finished or idle boards to their natural content height. Keep last-match scores and idle/ready status visible; preserve the established phone and tablet layout. A stale board heartbeat is labelled Board idle on Watch Live, while a failure to retrieve the feed is Reconnecting. For a pair/team lineup, keep the team name fixed above its players. Show the full lineup in its original order until the first visit; after scoring starts, show only the current thrower under the active side and the next thrower under the opposing side, using the fixed rotation and an orange arrow on the active name. Hide active-turn indicators while paused, idle, reconnecting or between legs; never add roster reads. Keep score columns aligned.
 
 ### Fixtures, groups, and rankings
 
