@@ -10,6 +10,10 @@ export async function GET(request:Request){
   const events=services().db.collection('events');
   const headers={'Cache-Control':'no-store','Vercel-CDN-Cache-Control':'public, s-maxage=15'};
   if(live)return Response.json(await hasConnectedBoard(),{headers:{...headers,'Vercel-CDN-Cache-Control':'public, s-maxage=5'}});
+  if(new URL(request.url).searchParams.has('fixtures-live')){
+    const docs=await events.where('status','==','Live').select('status','publicHidden','deleting').get();
+    return Response.json(docs.docs.some(isPublicFixture),{headers});
+  }
   const archive=new URL(request.url).searchParams.has('archive');
   const today=clubDay(Date.now());
   const docs=await events.where(archive?Filter.where('status','==','Round complete'):

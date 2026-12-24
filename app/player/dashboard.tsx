@@ -8,6 +8,7 @@ import {House,Radio,CalendarDays,ChevronRight,ChevronLeft,RefreshCw,Wine,Wallet,
 import {clubStatement} from './club';
 import {MemberSignOut} from './sign-out';
 import {NotificationBell} from './notification-bell';
+import {useLiveFixtures,WatchBoardPicker} from './watch-board-picker';
 import type {Personal} from './data';
 
 type Night=Personal['events'][number];
@@ -118,6 +119,8 @@ export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;pr
   const visible=current?[current]:nights,games=visible.flatMap(n=>n.games),s=stats(games);
   const balances=accounts.map(a=>entries.reduce((n,r)=>n+(r.category===a?r.cents:0),0));
   const next=events.find(e=>e.live);
+  const [watchOpen,setWatchOpen]=useState(false);
+  const {live,setLive}=useLiveFixtures(tab===0&&!watchOpen);
   function go(to:number,index=-1,category=''){
     showClub(false);setNight(index);select(category);choose(to);scroll.current?.scrollTo(0,0);
   }
@@ -172,9 +175,10 @@ export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;pr
       <section className="portrait"><img src="/guardians/guardian-folded.webp" alt=""/>
         <h1>{name}</h1>
         <div className="record">{['Matches','Wins','Draws','Losses'].map((label,i)=><div key={label}><b>{[games.length,s.wins,s.draws,s.losses][i]}</b><span>{label}</span></div>)}</div>
-        <div className="actions"><Link href="/board"><CalendarDays/>Events</Link><Link href="/watch"><Radio/>Watch Live</Link></div>
+        <div className="actions"><Link href="/board"><CalendarDays/>Events</Link><button type="button" className="member-watch" aria-label={live?"Watch live, fixtures active":"Watch live"} data-live={live} onClick={()=>setWatchOpen(true)}><Radio/>Watch Live</button></div>
       </section>
-      {next&&<Link className="upcoming" href="/watch"><CalendarDays/><strong>{next.name}</strong><span>Live</span><ChevronRight/></Link>}
+      {next&&<button type="button" className="upcoming" onClick={()=>setWatchOpen(true)}><CalendarDays/><strong>{next.name}</strong><span>Live</span><ChevronRight/></button>}
+      {watchOpen&&<WatchBoardPicker close={()=>setWatchOpen(false)} onLiveChange={setLive}/>}
       <div className="columns"><Form nights={nights} open={i=>go(1,i)}/>
         <article><div className="pair"><h2>My balance</h2><button onClick={()=>go(2)}>Statement <ChevronRight/></button></div>
           {accounts.map((a,i)=><button className="row" key={a} onClick={()=>go(2,-1,a)}>{i?<Wine/>:<Coins/>}{a}<b>{balances[i]<0?'Credit ':''}{money(Math.abs(balances[i]))}</b><ChevronRight/></button>)}
