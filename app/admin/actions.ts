@@ -27,7 +27,7 @@ export async function login(data: FormData) {
       return 'admin' as const;
     }
     if (!user.email_verified || !user.email) return false;
-    await linkVerifiedPlayer(user.uid, user.email);
+    await linkVerifiedPlayer(user.uid, user.email, user.auth_time*1000);
     const memberSession = await createMemberSession(idToken);
     (await cookies()).set(memberCookieName, memberSession, {...secureCookie, maxAge: 7200});
     return 'player' as const;

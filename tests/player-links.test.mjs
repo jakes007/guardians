@@ -10,6 +10,7 @@ globalThis.links={
   }})}})
 };
 registerHooks({resolve(name,ctx,next){
+  if(name==='@/lib/player-login')return next(new URL('../lib/player-login.ts',import.meta.url).href,ctx);
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const {currentAdmin,services}=globalThis.links'};
   return next(name,ctx);
 }});
@@ -29,4 +30,16 @@ test('Link and unlink emit only player IDs, then stop listening on disconnect',a
   }
   await reader.cancel();
   assert.equal(closed,true);
+});
+
+test('admin stream reports last login without ever sending auth identifiers',async()=>{
+  admin=true;
+  const response=await GET(new Request('https://example.test')),reader=response.body.getReader();
+  const lastLoginAt=Date.parse('2026-12-24T19:13:41Z');
+  listener({docs:[{id:'linked-player',get:k=>({authUid:'private-uid',lastLoginAt}[k])},{id:'unlinked-player',get:k=>({lastLoginAt}[k])}]});
+  const first=new TextDecoder().decode((await reader.read()).value),second=new TextDecoder().decode((await reader.read()).value);
+  assert.equal(first,'retry: 1000\ndata: ["linked-player"]\n\n');
+  assert.equal(second,'event: login\ndata: '+JSON.stringify({'linked-player':lastLoginAt})+'\n\n');
+  assert.doesNotMatch(first+second,/private-uid|unlinked-player/);
+  await reader.cancel();
 });

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 registerHooks({resolve(name,ctx,next){
+  if(ctx.parentURL?.endsWith('/lib/players.ts')&&name==='./player-login')return next(name+'.ts',ctx);
   if(ctx.parentURL?.endsWith('/lib/players.ts') && ['server-only','./guardians'].includes(name)){
     return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.playerResetMock'};
   }
@@ -11,7 +12,7 @@ registerHooks({resolve(name,ctx,next){
 const {unlinkPlayer}=await import('../lib/players.ts');
 const email='member@example.test';
 function setup(linked=true){
-  const rows={players:{emailNormalized:email,authUid:linked?'uid':null,balance:450},playerEmailIndex:{playerId:'p'}};
+  const rows={players:{emailNormalized:email,authUid:linked?'uid':null,balance:450,lastLoginAt:123456789},playerEmailIndex:{playerId:'p'}};
   if(linked)rows.playerAuthIndex={playerId:'p'};
   const get=async key=>({exists:!!rows[key],get:field=>rows[key]?.[field]});
   const deleted=[];
@@ -28,6 +29,7 @@ for(const linked of [true,false])test('Reset Guardians identity, linked='+linked
   assert.deepEqual(deleted,['uid']);
   assert.equal(rows.players.balance,450);
   assert.equal(rows.players.authUid,null);
+  assert.equal(rows.players.lastLoginAt,null);
   assert.equal(rows.players.resetUid,null);
   assert.equal(rows.playerAuthIndex,undefined);
   assert.equal(rows.playerEmailIndex.playerId,'p');

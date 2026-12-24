@@ -122,3 +122,5 @@ Guardians is not ready for production until the team has:
 - [Vercel sensitive environment variables](https://vercel.com/docs/environment-variables/sensitive-environment-variables)
 
 - Doubles and Teams draft board passwords use a separate server-only salted scrypt hash and AES-GCM encrypted reveal value, bound to the event ID. Save only through authenticated, same-origin, rate-limited admin actions; reveal only on explicit admin request. The preparation field is never exposed in public projections and never authorises a live scorer session. Actual board credentials will be connected in the scoring phase.
+
+- Last-login data is admin-only. A verified player sign-in uses the existing player-link transaction to record a newer timestamp, never a page-view or client-supplied time. For legacy linked accounts without a recorded login, read Firebase Auth metadata in batches of at most 100 UIDs; no extra Firestore reads or backfill writes. The existing authenticated link stream sends only registry IDs and numeric login timestamps, never Auth UIDs or credentials. Unlink or email changes clear the former account timestamp.

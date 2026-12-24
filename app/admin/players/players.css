@@ -131,9 +131,9 @@
 .guardian-admin .directory .preview-player:hover{background:#213b6a}
 .guardian-admin .directory .preview-player:active{transform:scale(.97)}
 
-/* Keep the full access-reset label on tablets/desktops and prevent stacked phone text. */
-.guardian-admin .directory .member-controls .access-reset-mobile{display:none}
-@media(max-width:650px){
-  .guardian-admin .directory .member-controls .access-reset-wide{display:none}
-  .guardian-admin .directory .member-controls .access-reset-mobile{display:inline;white-space:nowrap}
-}
+/* Linked account activity is admin-only and follows the contact row layout. */
+.guardian-admin .directory .member-login{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.guardian-admin .directory .member-login svg{margin-top:2px}
+.guardian-admin .directory .member-login>div{display:flex;gap:5px 9px;flex-wrap:wrap;align-items:baseline;min-width:0}
+.guardian-admin .directory .member-login-label{font-weight:var(--weight-control);color:#dce6fa;white-space:nowrap}
+.guardian-admin .directory .member-login time{font-size:.92em;line-height:1.3;white-space:nowrap;color:#bccced}

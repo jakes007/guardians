@@ -2,6 +2,7 @@ import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { services } from './guardians';
+import {authLoginTime,validLoginTime} from './player-login';
 
 export type PlayerRecord = {
   id: string;
@@ -10,15 +11,17 @@ export type PlayerRecord = {
   cellphone: string;
   email: string;
   linked: boolean;
+  lastLoginAt?: number;
   resetPending?: boolean;
   createdAt: number;
   updatedAt: number;
 };
 
-type PlayerData = Omit<PlayerRecord, 'id' | 'linked' | 'createdAt' | 'updatedAt'> & {
+type PlayerData = Omit<PlayerRecord, 'id' | 'linked' | 'lastLoginAt' | 'createdAt' | 'updatedAt'> & {
   emailNormalized: string;
   authUid?: string | null;
   linkedAt?: number | null;
+  lastLoginAt?: number | null;
   createdAt?: number;
   updatedAt?: number;
   createdBy?: string;
@@ -50,14 +53,28 @@ function toPlayer(id: string, data: FirebaseFirestore.DocumentData): PlayerRecor
     email: String(data.email || ''),
     resetPending: Boolean(data.resetUid),
     linked: typeof data.authUid === 'string' && data.authUid.length > 0,
+    ...(typeof data.authUid==='string'&&data.authUid&&validLoginTime(data.lastLoginAt)?{lastLoginAt:data.lastLoginAt}:{}),
     createdAt: Number(data.createdAt || 0),
     updatedAt: Number(data.updatedAt || 0),
   };
 }
 
 export async function listPlayers() {
-  const snapshot = await services().db.collection('players').orderBy('surname').limit(500).get();
-  return snapshot.docs.map((doc) => toPlayer(doc.id, doc.data()));
+  const {db,auth}=services();
+  const snapshot=await db.collection('players').orderBy('surname').limit(500).get();
+  const players=snapshot.docs.map(doc=>toPlayer(doc.id,doc.data()));
+  // Older linked accounts have no recorded timestamp yet. Firebase Auth already
+  // has it; batch only missing linked UIDs (100 per request), no backfill writes.
+  const missing=snapshot.docs.flatMap((doc,i)=>players[i].linked&&!players[i].lastLoginAt?[{uid:String(doc.get('authUid')),row:players[i]}]:[]);
+  for(let offset=0;offset<missing.length;offset+=100){
+    const chunk=missing.slice(offset,offset+100);
+    try{
+      const result=await auth.getUsers([...new Set(chunk.map(v=>v.uid))].map(uid=>({uid})));
+      const users=new Map(result.users.map(user=>[user.uid,user]));
+      for(const {uid,row} of chunk){const user=users.get(uid),time=authLoginTime(user?.metadata.lastSignInTime);if(time&&normalizedEmail(user?.email||'')===normalizedEmail(row.email))row.lastLoginAt=time}
+    }catch{/* Registry stays available when Auth metadata cannot be read. */}
+  }
+  return players;
 }
 
 export async function savePlayer(
@@ -102,6 +119,7 @@ export async function savePlayer(
       emailNormalized: input.emailNormalized,
       authUid: authUid && oldEmail === input.emailNormalized ? authUid : null,
       linkedAt: authUid && oldEmail === input.emailNormalized ? Number(oldData?.linkedAt || now) : null,
+      ...(!authUid||oldEmail!==input.emailNormalized?{lastLoginAt:null}:{}),
       updatedAt: now,
       ...(oldData ? {} : { createdAt: now, createdBy: actorUid }),
       updatedBy: actorUid,
@@ -141,7 +159,7 @@ export async function unlinkPlayer(id: string, expectedEmail: string) {
         (player.get('resetUid') && player.get('resetUid') !== uid) ||
         (owner.exists && owner.get('playerId') !== id)) throw new Error('identity_changed');
     if (owner.exists) tx.delete(reverse);
-    tx.update(ref, {authUid:null, linkedAt:null, resetUid:uid, updatedAt:Date.now()});
+    tx.update(ref, {authUid:null, linkedAt:null, lastLoginAt:null, resetUid:uid, updatedAt:Date.now()});
   });
   // Keep the account blocked on failure. Retrying finishes the same reset.
   if (account) await auth.deleteUser(uid).catch(error => { if (!missing(error)) throw error; });
@@ -176,11 +194,13 @@ export async function deletePlayer(id: string) {
   if (revokeUid) await auth.revokeRefreshTokens(revokeUid).catch(() => undefined);
 }
 
-export async function linkVerifiedPlayer(uid: string, email: string) {
+export async function linkVerifiedPlayer(uid: string, email: string, verifiedAuthTime?:number) {
   const { db, auth } = services();
   const emailValue = normalizedEmail(email);
   const identity = await auth.getUser(uid);
   if (!identity.emailVerified || normalizedEmail(identity.email || '') !== emailValue) throw new Error('verified_email_required');
+  const knownAuthTime=authLoginTime(identity.metadata?.lastSignInTime);
+  const lastLoginAt=validLoginTime(verifiedAuthTime)?Math.max(verifiedAuthTime,knownAuthTime??0):knownAuthTime??Date.now();
   const playerRefPath = db.collection('playerEmailIndex').doc(emailIndexId(emailValue));
   const authRef = db.collection('playerAuthIndex').doc(authIndexId(uid));
   const now = Date.now();
@@ -199,8 +219,12 @@ export async function linkVerifiedPlayer(uid: string, email: string) {
     const existingUid = player.get('authUid');
     if (typeof existingUid === 'string' && existingUid !== uid) throw new Error('player_already_linked');
     if (authIndex.exists && authIndex.get('playerId') !== playerId) throw new Error('account_already_linked');
-    if (existingUid === uid && authIndex.exists) return;
+    if (existingUid === uid && authIndex.exists){
+      const prior=player.get('lastLoginAt');
+      if(!validLoginTime(prior)||lastLoginAt>prior)transaction.update(playerRef,{lastLoginAt});
+      return;
+    }
     transaction.set(authRef, { playerId, linkedAt: now });
-    transaction.update(playerRef, { authUid: uid, linkedAt: now, updatedAt: now });
+    transaction.update(playerRef, { authUid: uid, linkedAt: now, lastLoginAt, updatedAt: now });
   });
 }

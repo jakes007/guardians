@@ -1,4 +1,5 @@
 import {currentAdmin, services} from '@/lib/guardians';
+import {validLoginTime} from '@/lib/player-login';
 
 export const maxDuration=60;
 
@@ -29,8 +30,13 @@ export async function GET(request:Request){
       // Only listen to linked players. The first snapshot also reconciles missed changes.
       unsubscribe=services().db.collection('players').where('linkedAt','>',0).onSnapshot(snapshot=>{
         if(closed)return;
-        const ids=snapshot.docs.filter(doc=>doc.get('authUid')).map(doc=>doc.id);
+        const linked=snapshot.docs.filter(doc=>doc.get('authUid'));
+        const ids=linked.map(doc=>doc.id);
         controller.enqueue(encoder.encode('retry: 1000\ndata: '+JSON.stringify(ids)+'\n\n'));
+        // Keep the existing IDs message compatible with older clients. Only
+        // admin-only event-local IDs and valid timestamps enter the second event.
+        const logins=Object.fromEntries(linked.flatMap(doc=>{const time=doc.get('lastLoginAt');return validLoginTime(time)?[[doc.id,time]]:[]}));
+        if(Object.keys(logins).length)controller.enqueue(encoder.encode('event: login\ndata: '+JSON.stringify(logins)+'\n\n'));
       },()=>finish(true));
     },
     cancel(){stop()}

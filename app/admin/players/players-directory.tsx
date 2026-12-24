@@ -2,10 +2,11 @@
 
 
 import { useEffect, useMemo, useState } from 'react';
-import { LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
+import { Clock3, LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
 import { createPlayer, deletePlayer, readPlayers, unlinkPlayer, updatePlayer } from '../actions';
 
 import type { PlayerRecord } from '@/lib/players';
+import {formatPlayerLogin,validLoginTime} from '@/lib/player-login';
 
 type PlayerForm = Pick<PlayerRecord, 'firstName' | 'surname' | 'cellphone' | 'email'>;
 type ConfirmAction = { type: 'unlink' | 'delete'; player: PlayerRecord } | null;
@@ -55,9 +56,13 @@ export default function PlayersDirectory({
         const linked=new Set<string>(JSON.parse(event.data));
         setPlayers(rows=>rows.map(row=>{
           const active=linked.has(row.id);
-          return active===row.linked ? row : {...row,linked:active,resetPending:active?false:row.resetPending};
+          return active===row.linked ? row : {...row,linked:active,lastLoginAt:undefined,resetPending:active?false:row.resetPending};
         }));
       };
+      source.addEventListener('login',event=>{
+        if(source!==feed)return;
+        try{const dates=JSON.parse(event.data) as Record<string,unknown>;setPlayers(rows=>rows.map(row=>{const date=dates[row.id];return row.linked&&validLoginTime(date)&&date>(row.lastLoginAt??0)?{...row,lastLoginAt:date}:row}))}catch{/* Ignore malformed events. */}
+      });
     }
     connect();
     document.addEventListener('visibilitychange',connect);
@@ -133,7 +138,7 @@ export default function PlayersDirectory({
       }
       const id=confirm.player.id;
       setPlayers(rows=>confirm.type==='unlink'
-        ? rows.map(row=>row.id===id?{...row,linked:false,resetPending:false}:row)
+        ? rows.map(row=>row.id===id?{...row,linked:false,lastLoginAt:undefined,resetPending:false}:row)
         : rows.filter(row=>row.id!==id));
       setConfirm(null);
     } catch {
@@ -188,11 +193,12 @@ export default function PlayersDirectory({
                   <div className="member-contact">
                     <a href={'tel:'+player.cellphone}><Phone/><span className="numeric-data">{player.cellphone}</span></a>
                     <a href={'mailto:'+player.email}><Mail/><span>{player.email}</span></a>
+                    {player.linked&&<div className="member-login"><Clock3 aria-hidden="true"/><div><span className="member-login-label">Last login</span>{validLoginTime(player.lastLoginAt)?<time className="numeric-data" dateTime={new Date(player.lastLoginAt).toISOString()}>{formatPlayerLogin(player.lastLoginAt)}</time>:<span>Not recorded</span>}</div></div>}
                   </div>
                   <a className="preview-player" href={'/admin/players/'+player.id}><LayoutDashboard/>View dashboard</a>
                   <div className="member-controls">
                     <button onClick={()=>openEdit(player)}><Pencil/>Edit</button>
-                    <button aria-label={player.resetPending?'Retry reset':player.linked?'Unlink':'Reset access'} onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>{player.resetPending?'Retry reset':player.linked?'Unlink':<><span className="access-reset-wide">Reset access</span><span className="access-reset-mobile">Reset</span></>}</button>
+                    <button aria-label={player.resetPending?'Retry reset':player.linked?'Unlink':'Reset access'} onClick={()=>setConfirm({type:'unlink',player})}><UserRoundX/>{player.resetPending?'Retry reset':player.linked?'Unlink':'Reset'}</button>
                     <button className="remove-member" onClick={()=>setConfirm({type:'delete',player})}><Trash2/>Delete</button>
                   </div>
                 </article>

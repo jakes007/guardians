@@ -7,11 +7,10 @@ test('mobile admin abbreviations preserve full accessible names and the original
   assert.ok(setup.includes('className="format-label-wide">Round robin + knockout'));
   assert.ok(setup.includes('className="format-label-mobile">Round robin + K/O'));
   assert.ok(setup.includes("aria-label={f==='Both'?'Round robin + knockout':f}"));
-  assert.ok(players.includes('className="access-reset-wide">Reset access'));
-  assert.ok(players.includes('className="access-reset-mobile">Reset'));
+  assert.ok(players.includes("player.linked?'Unlink':'Reset'")&&players.includes("player.linked?'Unlink':'Reset access'"));
   assert.ok(players.includes("await unlinkPlayer(confirm.player.id,confirm.player.email)"));
   assert.match(controlCss,/format-label-mobile\{display:none\}/);
-  assert.match(playerCss,/access-reset-mobile\{display:none\}/);
+  assert.doesNotMatch(playerCss,/access-reset-(wide|mobile)/);
 });
 test('finance actions retain both labels with phone-only equal-sized nowrap styling',()=>{
   const css=readFileSync('app/admin/control.css','utf8'),setup=readFileSync('app/admin/control.tsx','utf8');
