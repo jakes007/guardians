@@ -445,3 +445,37 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
  .club-scorer.following[data-doubles] .visit-member{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;line-height:1.05}
  .club-scorer.following[data-doubles] .row.visit{min-height:44px}
 }
+
+/* Doubles match scorer: reserve separate rows for the two names, score and footer.
+   Size the score to the actual remaining space, rather than the viewport height. */
+.club-scorer.match-scorer[data-doubles] .player{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-rows:auto minmax(0,1fr) auto;align-items:center;
+ row-gap:clamp(2px,.45dvh,6px);column-gap:4px;
+ min-width:0;min-height:0;padding:clamp(6px,1.2dvh,18px) clamp(9px,2vw,32px);
+}
+.club-scorer.match-scorer[data-doubles] .score-name{grid-area:1/1/2/3}
+.club-scorer.match-scorer[data-doubles] .pair-score-area{
+ grid-area:2/1/3/3;align-self:stretch;min-height:0;min-width:0;
+ container-type:size;display:flex;align-items:center;
+}
+.club-scorer.match-scorer[data-doubles] .pair-score-area .score{
+ font-size:min(96cqh,48cqw,236px);line-height:1;margin:0;white-space:nowrap;
+}
+.club-scorer.match-scorer[data-doubles] .pair-score-area .score.long{font-size:min(92cqh,36cqw,204px)}
+.club-scorer.match-scorer[data-doubles] .player .avg,
+.club-scorer.match-scorer[data-doubles] .player .turn{
+ position:static;inset:auto;min-width:0;height:auto;line-height:1.2;white-space:nowrap;
+ align-self:center;margin:0;
+}
+.club-scorer.match-scorer[data-doubles] .player .avg{grid-area:3/1/4/2;justify-self:start;font-size:clamp(12px,min(2.9vw,3dvh),30px)}
+.club-scorer.match-scorer[data-doubles] .player .avg small{font-size:.65em}
+.club-scorer.match-scorer[data-doubles] .player .turn{grid-area:3/2/4/3;justify-self:end;font-size:clamp(10px,min(2.25vw,2.6dvh),22px);gap:3px}
+.club-scorer.match-scorer[data-doubles] .player .turn svg{flex:none;width:.9em;height:1em}
+.club-scorer.match-scorer[data-doubles] .player:nth-child(2) .avg{grid-area:3/2/4/3;justify-self:end}
+.club-scorer.match-scorer[data-doubles] .player:nth-child(2) .turn{grid-area:3/1/4/2;justify-self:start}
+@media(max-width:420px){
+ .club-scorer.match-scorer[data-doubles] .player{padding-inline:8px;column-gap:2px}
+ .club-scorer.match-scorer[data-doubles] .player .avg{font-size:clamp(11px,3.4vw,14px)}
+ .club-scorer.match-scorer[data-doubles] .player .turn{font-size:clamp(9px,2.55vw,11px)}
+}
