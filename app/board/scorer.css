@@ -425,7 +425,7 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 .club-scorer .player:nth-child(2) .pair-members>span,.score-display section:nth-child(2) .pair-members>span{justify-content:flex-end}
 .club-scorer[data-doubles] .player .score{font-size:clamp(42px,11.8dvh,160px);line-height:1.03;margin:0}
 .club-scorer[data-doubles] .player .score.long{font-size:clamp(38px,10dvh,145px)}
-.club-scorer[data-doubles] .visit-member{display:block;width:100%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted,#b9bed4);font:600 clamp(10px,1.55dvh,15px)/1.1 var(--font-body)}
+.club-scorer.following[data-doubles] .visit-member{display:block;width:100%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted,#b9bed4);font:600 clamp(10px,1.55dvh,15px)/1.1 var(--font-body)}
 .club-scorer[data-doubles] .row.visit button{min-width:0;line-height:1}
 .club-scorer[data-doubles] .entry .left>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .throw-order fieldset{min-width:0;margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:8px}
@@ -438,10 +438,10 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
  .club-scorer.match-scorer[data-doubles] .player .score{font-size:min(18vw,19dvh,236px)}
  .club-scorer.match-scorer[data-doubles] .player .score.long{font-size:min(15vw,17dvh,204px)}
 }
-@media(max-width:600px){.club-scorer[data-doubles] .player{padding-top:8px}.club-scorer[data-doubles] .player .score{font-size:min(17vw,8dvh)}.club-scorer[data-doubles] .player .score.long{font-size:min(14vw,7.5dvh)}.club-scorer[data-doubles] .pair-members{margin-top:3px;font-size:clamp(9px,2.5vw,12px)}.club-scorer[data-doubles] .avg{bottom:8px}.club-scorer[data-doubles] .turn{bottom:9px}.club-scorer[data-doubles] .row.visit{min-height:36px}}
+@media(max-width:600px){.club-scorer[data-doubles] .player{padding-top:8px}.club-scorer[data-doubles] .player .score{font-size:min(17vw,8dvh)}.club-scorer[data-doubles] .player .score.long{font-size:min(14vw,7.5dvh)}.club-scorer[data-doubles] .pair-members{margin-top:3px;font-size:clamp(9px,2.5vw,12px)}.club-scorer[data-doubles] .avg{bottom:8px}.club-scorer[data-doubles] .turn{bottom:9px}.club-scorer.following[data-doubles] .row.visit{min-height:36px}}
 
 @media(max-width:600px){
  .club-scorer[data-doubles] .score-name .name{font-size:clamp(13px,4vw,18px);line-height:1.12;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
- .club-scorer[data-doubles] .visit-member{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;line-height:1.05}
- .club-scorer[data-doubles] .row.visit{min-height:44px}
+ .club-scorer.following[data-doubles] .visit-member{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;line-height:1.05}
+ .club-scorer.following[data-doubles] .row.visit{min-height:44px}
 }
