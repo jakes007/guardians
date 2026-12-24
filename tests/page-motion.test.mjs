@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {warmLandingTypography,settleLandingTypography} from '../app/home/landing-typography.ts';
-import {completeActionFill} from '../app/action-fill-state.ts';
+import {completeActionFill,completedFillHoldMs} from '../app/action-fill-state.ts';
 
 test('the intro warms the two actual landing faces, and a missing face is not counted as loaded',async()=>{
   const calls=[];
@@ -25,8 +25,14 @@ test('the shared route handoff covers old page and modals, waits for destination
   assert.ok(root.includes('current.current===pending.from'));
   assert.ok(root.includes('root.querySelector(routePending)'));
   assert.ok(root.includes('setTimeout(finish,15000)'));
-  assert.ok(css.includes('html[data-route-handoff=pending] .guardians-route-surface{visibility:hidden}'));
-  assert.ok(css.includes('dialog:not(.guardians-route-handoff){visibility:hidden!important}'));
+  assert.ok(root.includes('setTimeout(showCover,routeCoverDelayMs)'));
+  assert.ok(root.includes("if(html.dataset.routeHandoff!=='pending'){clear();return}"));
+  assert.ok(!root.includes('showModal()'));
+  assert.ok(read('app/route-handoff.ts').includes('routeCoverDelayMs=180'));
+  assert.ok(read('app/route-handoff.ts').includes('a.shown===true'));
+  assert.ok(!css.includes('html[data-route-handoff=pending] .guardians-route-surface{visibility:hidden}'));
+  assert.ok(css.includes('dialog{visibility:hidden!important}'));
+  assert.ok(css.includes('.fill-action[data-fill-state=filled]{--action-fill:100%!important'));
   assert.ok(read('app/admin/loading.tsx').includes('data-route-loading'));
   assert.ok(read('app/player/loading.tsx').includes('data-route-loading'));
   assert.ok(read('app/page-link.tsx').includes('if(!cancelled&&changesPage)beginRouteHandoff(destination)'));
@@ -55,5 +61,7 @@ test('finishing waits for the actual animation, preserving the current fill frac
   let completed=false;const promise=completeActionFill(button).then(()=>{completed=true});
   await Promise.resolve();
   assert.equal(completed,false);assert.equal(button.dataset.fillState,'complete');assert.deepEqual(values,[['--action-fill','47%']]);
-  resolveAnimation();await promise;assert.equal(completed,true);assert.deepEqual(values.at(-1),['--action-fill','100%']);
+  const fulfilled=Date.now();resolveAnimation();await new Promise(r=>setTimeout(r,30));
+  assert.equal(button.dataset.fillState,'filled');assert.equal(completed,false);assert.deepEqual(values.at(-1),['--action-fill','100%']);
+  await promise;assert.equal(completed,true);assert.ok(Date.now()-fulfilled>=completedFillHoldMs-20);
 });
