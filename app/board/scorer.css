@@ -564,3 +564,33 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
  .club-scorer.match-scorer .players>.player .avg{font-size:clamp(23px,4.25dvh,40px)}
  .club-scorer.match-scorer .players>.player .turn{font-size:clamp(16px,3.2dvh,30px)}
 }
+
+/* A dedicated, mirrored caption over each scorecard: team name and its leg count. */
+.club-scorer.match-scorer .players>.match-leg-strip{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:inherit;justify-self:stretch;width:100%;background:transparent;border:0;border-radius:0;padding:2px 0 3px;min-width:0}
+.club-scorer.match-scorer .match-leg-strip .leg-side{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,13px);min-width:0;max-width:calc(100% - 36px);justify-self:center;line-height:1.1}
+.club-scorer.match-scorer .match-leg-strip .leg-side:last-child{flex-direction:row-reverse}
+.club-scorer.match-scorer .match-leg-strip .leg-team{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,min(2.7vw,2.1dvh),23px);font-weight:720;color:var(--white)}
+.club-scorer.match-scorer .match-leg-strip b{flex:none;font-size:clamp(18px,2.7dvh,30px);line-height:1;font-weight:800}
+.club-scorer.match-scorer .match-leg-strip .legs-label{position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:clamp(11px,1.65dvh,16px);color:#b9bed4}
+.club-scorer.match-scorer .players>.player .avg{font-size:clamp(17px,min(4vw,4dvh),40px)}
+.club-scorer.match-scorer .players>.player .turn{font-size:clamp(12px,min(3.2vw,3.35dvh),30px)}
+@media(max-width:600px){
+ .club-scorer.match-scorer .players>.player .avg{font-size:clamp(13px,4.1vw,20px)}
+ .club-scorer.match-scorer .players>.player .turn{font-size:clamp(10px,3.15vw,15px)}
+ .club-scorer.match-scorer .match-leg-strip .leg-side{max-width:calc(100% - 30px)}
+}
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .club-scorer.match-scorer .players>.player .avg{font-size:clamp(24px,4.6dvh,44px)}
+ .club-scorer.match-scorer .players>.player .turn{font-size:clamp(17px,3.5dvh,34px)}
+}
+
+/* Larger throw history, still with clearance at the bottom divider. */
+.club-scorer.match-scorer #history .row.visit{height:clamp(46px,6.3dvh,78px);font-size:clamp(24px,min(4.8vw,4.15dvh),44px)}
+.club-scorer.match-scorer #history .row.visit>span:nth-child(3){font-size:clamp(16px,min(3.1vw,2.9dvh),28px)}
+.club-scorer.match-scorer #history .visit-checkout{font-size:.66em;font-weight:650}
+@media(max-width:600px){
+ .club-scorer.match-scorer #history .row.visit{font-size:clamp(21px,6.1vw,30px)}
+ .club-scorer.match-scorer #history .row.visit>span:nth-child(3){font-size:clamp(13px,3.85vw,19px)}
+}
+@media((max-width:959px) or (pointer:coarse)) and (orientation:landscape){.club-scorer.match-scorer #history .row.visit{font-size:clamp(22px,4.6dvh,36px)}}
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){.club-scorer.match-scorer #history .row.visit{font-size:clamp(28px,4.55dvh,46px)}}

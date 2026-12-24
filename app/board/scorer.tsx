@@ -114,7 +114,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     const button=<button disabled={busy} onClick={()=>correct(i)}
       aria-label={'Edit '+throwName(p,i)+' visit '+(start/2+1)}
       className={editing===i?'selected':row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>
-      {row.value}{row.remaining===0&&' ×'+game.checkout}
+      {row.value}{row.remaining===0&&<small className="visit-checkout"> {'×'}{game.checkout}</small>}
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
@@ -129,14 +129,18 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     </header>
     <section className="players" data-outcome={outcome?.kind}>
       {players.map((name,p)=><div key={p} className={'player'+(outcome?.player===p?(outcome.kind==='match'?' won':' leg-won'):!result&&!setup&&p===(game.starter+rows.length)%2?' active':'')}>
-        {members?<div className="score-name"><PairIdentity team={name} members={members[p]} primary={displayedMember(p)} active={!result&&!setup&&p===nextSide}/></div>:<div className="name">{name}</div>}
+        {members?<div className="score-name"><PairIdentity team={name} members={members[p]} primary={displayedMember(p)} showTeam={false} active={!result&&!setup&&p===nextSide}/></div>:<div className="name">{name}</div>}
         <div className="remaining-score-area"><button className={'score'+(left[p]>=1000?' long':'')} disabled={busy||!!rows.length||!!members}
           aria-label={rows.length||members?players[p]+' remaining '+left[p]:'Start with '+players[p]}
           onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button></div>
         <div className="avg">{score.averages[p].toFixed(2)} <small>avg</small></div>
         <div className="turn">{outcome?.player===p?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
-      <div className="legs"><small>Legs</small><b>{legs[0]}<i/>{legs[1]}</b></div>
+      <div className="legs match-leg-strip" aria-label={`Legs: ${players[0]} ${legs[0]}, ${players[1]} ${legs[1]}`}>
+        <span className="leg-side">{members&&<span className="leg-team" title={players[0]}>{players[0]}</span>}<b>{legs[0]}</b></span>
+        <small className="legs-label">Legs</small>
+        <span className="leg-side">{members&&<span className="leg-team" title={players[1]}>{players[1]}</span>}<b>{legs[1]}</b></span>
+      </div>
     </section>
     <section id="history" ref={history}>
       <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>
