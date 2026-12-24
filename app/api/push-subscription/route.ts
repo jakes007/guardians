@@ -28,6 +28,7 @@ export async function POST(request:Request){
   const admin=body.role==='admin'?await currentAdmin():null,player=body.role==='player'?await currentPlayer():null;
   if(!admin&&!player)return new Response(null,{status:401,headers});
   const uid=admin?.uid||player!.uid,role=admin?'admin':'player';
+  if(body.owner!==digest('push:'+role+':'+uid))return new Response(null,{status:401,headers});
   try{
     if(body.action==='key')return Response.json({publicKey:await publicKey()},{headers});
     const subscription=parsePushSubscription(body.subscription);

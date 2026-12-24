@@ -4,7 +4,9 @@ import {useEffect,useRef,useState} from 'react';
 import {Bell} from 'lucide-react';
 
 type PromptMode='enable'|'blocked'|'apple';
+type Role='admin'|'player';
 const marker='guardians-push-enrollment';
+const retryKey=(owner:string)=>'guardians-push-retry:'+owner;
 const appleTouch=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isInstalled=()=>window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||
   (navigator as Navigator&{standalone?:boolean}).standalone===true;
@@ -15,9 +17,9 @@ async function subscriptionMarker(owner:string,subscription:PushSubscription){
   return owner+':'+Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 
-async function request(role:'admin'|'player',action:string,body:object={}){
+async function request(role:Role,owner:string,action:string,body:object={}){
   const result=await fetch('/api/push-subscription',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({role,action,...body}),signal:AbortSignal.timeout(15000)});
+    body:JSON.stringify({role,owner,action,...body}),signal:AbortSignal.timeout(15000)});
   if(!result.ok)throw Error('Enrollment unavailable');
   return result;
 }
@@ -27,29 +29,61 @@ function serverKey(value:string){
   return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length/4)*4,'=')),c=>c.charCodeAt(0));
 }
 
-export function NotificationPrompt({owner,role}:{owner:string;role:'admin'|'player'}){
+async function enroll(owner:string,role:Role){
+  if(Notification.permission!=='granted')return;
+  let registration=await navigator.serviceWorker.getRegistration('/');
+  let subscription=await registration?.pushManager.getSubscription();
+  if(subscription){
+    try{if(localStorage.getItem(marker)===await subscriptionMarker(owner,subscription))return}catch{}
+  }
+  if(!registration){
+    await navigator.serviceWorker.register('/notifications-sw.js',{scope:'/'});
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try{registration=await Promise.race([navigator.serviceWorker.ready,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('Worker not ready')),15000)})])}
+    finally{clearTimeout(timer)}
+  }
+  subscription=await registration.pushManager.getSubscription();
+  if(!subscription){
+    const {publicKey}=await (await request(role,owner,'key')).json();
+    subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:serverKey(publicKey)});
+  }
+  await request(role,owner,'subscribe',{subscription:subscription.toJSON()});
+  try{localStorage.setItem(marker,await subscriptionMarker(owner,subscription));localStorage.removeItem(retryKey(owner))}catch{}
+}
+
+function canRetry(owner:string){
+  try{return Date.now()>=Number(localStorage.getItem(retryKey(owner))||0)}catch{return true}
+}
+function retryLater(owner:string){
+  try{localStorage.setItem(retryKey(owner),String(Date.now()+300000))}catch{}
+}
+
+export function NotificationPrompt({owner,role}:{owner:string;role:Role}){
   const dialog=useRef<HTMLDialogElement>(null),sending=useRef(false);
   const [mode,setMode]=useState<PromptMode|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const open=mode!==null;
   useEffect(()=>{
-    let live=true;
-    async function check(){
-      if(!window.isSecureContext)return;
-      if(appleTouch()&&!isInstalled()){if(live)setMode('apple');return}
-      if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator))return;
-      if(Notification.permission==='denied'){if(live)setMode('blocked');return}
-      if(Notification.permission==='granted'){
-        try{
-          const registration=await navigator.serviceWorker.getRegistration('/');
-          const subscription=await registration?.pushManager.getSubscription();
-          if(subscription&&localStorage.getItem(marker)===await subscriptionMarker(owner,subscription))return;
-        }catch{/* A blocked local store must not prevent opt-in. */}
+    if(!window.isSecureContext)return;
+    const supported='Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+    function repairGranted(){
+      if(!('Notification' in window)||Notification.permission!=='granted')return false;
+      setMode(null);
+      if(supported&&canRetry(owner)&&!sending.current){
+        sending.current=true;
+        void enroll(owner,role).catch(()=>retryLater(owner)).finally(()=>{sending.current=false});
       }
-      if(live)setMode('enable');
+      return true;
     }
-    void check();
-    return()=>{live=false};
-  },[owner]);
+    // Browser permission is approval; a pending server subscription is never
+    // a reason to reopen this modal, including after changing system settings.
+    if(!repairGranted()){
+      if(appleTouch()&&!isInstalled())setMode('apple');
+      else if(supported)setMode(Notification.permission==='denied'?'blocked':'enable');
+    }
+    function visible(){if(!document.hidden)repairGranted()}
+    document.addEventListener('visibilitychange',visible);
+    return()=>document.removeEventListener('visibilitychange',visible);
+  },[owner,role]);
   useEffect(()=>{
     const node=dialog.current;
     if(!open||!node)return;
@@ -62,25 +96,16 @@ export function NotificationPrompt({owner,role}:{owner:string;role:'admin'|'play
     if(sending.current)return;
     sending.current=true;setBusy(true);setError('');
     try{
-      // The system permission request must originate directly from the user's tap.
+      // This permission request is always initiated by the explicit user tap.
       const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
       if(permission==='denied'){setMode('blocked');return}
       if(permission!=='granted'){dismiss();return}
-      await navigator.serviceWorker.register('/notifications-sw.js',{scope:'/'});
-      const registration=await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<never>((_,reject)=>setTimeout(()=>reject(Error('Worker not ready')),15000))
-      ]);
-      let subscription=await registration.pushManager.getSubscription();
-      if(!subscription){
-        const {publicKey}=await (await request(role,'key')).json();
-        subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:serverKey(publicKey)});
-      }
-      await request(role,'subscribe',{subscription:subscription.toJSON()});
-      try{localStorage.setItem(marker,await subscriptionMarker(owner,subscription))}catch{}
       dismiss();
-    }catch{setError('Notifications could not be enabled. Check your connection or browser settings and retry.')}
-    finally{sending.current=false;setBusy(false)}
+      try{await enroll(owner,role)}catch{retryLater(owner)}
+    }catch{
+      if(Notification.permission==='granted')dismiss();
+      else setError('Could not open notification permissions. Please retry.');
+    }finally{sending.current=false;setBusy(false)}
   }
 
   if(!open)return null;

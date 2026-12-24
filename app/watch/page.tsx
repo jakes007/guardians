@@ -1,6 +1,7 @@
 'use client';
 
 import {LegStats} from './leg-stats';
+import {useViewerCounts,ViewerCount} from './viewer-count';
 import Link from '@/app/page-link';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,ChartNoAxesColumn,Trophy} from 'lucide-react';
@@ -30,6 +31,8 @@ export default function Watch(){
   const [endedLink,setEndedLink]=useState(false);
   const [direction,setDirection]=useState(0);
   const [offline,setOffline]=useState(false);
+  const viewerTicket=useRef<string|null>(null);
+  const [ticketReady,setTicketReady]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
     let pending=false,nextRead=0;
@@ -41,6 +44,8 @@ export default function Watch(){
         const response=await fetch('/api/watch',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
         const next:Feed=await response.json();
+        viewerTicket.current=response.headers.get('X-Guardians-Viewer-Ticket');
+        setTicketReady(!!viewerTicket.current);
         nextRead=Date.now()+(next.some(e=>e.boards.some(b=>b.detail))?0:next.some(e=>!e.scheduleOnly)?3500:next.length?28000:11000);
         setEvents(next);
         setOffline(false);
@@ -78,6 +83,9 @@ export default function Watch(){
   const priority=(e:Feed[number])=>Math.max(0,...e.boards.map(b=>b.online&&b.detail?3:b.online?2:b.detail?1:0));
   const sorted=events?.slice().sort((a,b)=>priority(b)-priority(a)||b.start.localeCompare(a.start))||[];
   const event=sorted.find(e=>e.roundId===chosen)??sorted[0];
+  const viewingScope=selected?.detail?.id??'overview';
+  const scopeLive=selected?.detail?!!events?.some(event=>event.boards.some(board=>board.detail?.id===viewingScope)):!!events?.length;
+  const viewers=useViewerCounts(viewingScope,ticketReady&&scopeLive,viewerTicket);
   if(selected?.detail){
     const boards=events?.flatMap(e=>e.boards)||[];
     const id=selected.detail.id;
@@ -96,14 +104,14 @@ export default function Watch(){
       setDirection(step);
       select({...next,eventId:current.eventId});
     }
-    return <Follow eventId={selected.eventId} key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left,lastGame:final}:selected} status={status} close={()=>{
+    return <Follow viewerCount={viewers&&scopeLive?viewers.byScope[id]??0:undefined} eventId={selected.eventId} key={id} direction={direction} switchBoard={switchBoard} board={final?{...selected,legs:final.legs,left:final.left??selected.left,lastGame:final}:selected} status={status} close={()=>{
       select(undefined);
       if(new URLSearchParams(window.location.search).has('game'))window.history.replaceState(null,'','/watch');
     }}/>;
   }
   return <main className="board-lobby watch"><section>
     <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
-      <Radio aria-hidden="true"/><Link href="/home" aria-label="Home" title="Home"><House/></Link></header>
+      <ViewerCount count={viewers?.total}/><Radio aria-hidden="true"/><Link href="/home" aria-label="Home" title="Home"><House/></Link></header>
     <h1>Watch <em>Live</em></h1>
     {offline?<p role="status">Reconnecting…</p>:!events?<div className="watch-loading" role="status" aria-label="Loading boards">
       <span className="skeleton"/><div className="watch-grid">{[1,2,3].map(n=><div key={n}><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/></div>)}</div></div>:
@@ -122,7 +130,7 @@ export default function Watch(){
         return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span>Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
-            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Board idle':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}
+            <small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Board idle':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ArrowUpRight/>}{b.detail&&<ViewerCount count={viewers?viewers.byScope[b.detail.id]??0:undefined} className="board-viewer-count"/>}
           </span>
           {b.detail?<><span className="watch-line"><span/> <small>Legs</small><small>Left</small></span>
             {b.players.map((name,i)=><span key={i} className={'watch-line'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
@@ -138,7 +146,8 @@ export default function Watch(){
   </section></main>;
 }
 
-function Follow({eventId,board:b,status,close,direction,switchBoard}:{
+function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}:{
+  viewerCount?:number;
   eventId?:string;board:Board;status:string;close:()=>void;direction:number;switchBoard:(step:number)=>void
 }){
   const stats=useRef<HTMLDialogElement>(null);
@@ -195,7 +204,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
     const scored=<span title={row.member!=null?b.members?.[p]?.[row.member]:undefined} className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.member!=null&&b.members&&<small className="visit-member" title={b.members[p][row.member]}>{b.members[p][row.member]}</small>}{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
-  if(display)return <ScoreDisplay board={b} status={status} close={()=>setDisplay(false)}/>;
+  if(display)return <ScoreDisplay viewerCount={viewerCount} board={b} status={status} close={()=>setDisplay(false)}/>;
   const outcome=scoreboardWinner(b.legs,b.left,d.checkout,status.startsWith('Final')||!!d.finished);
   return <div className="broadcast" ref={screen}
     onTouchStart={event=>{
@@ -238,7 +247,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
       <div key={d.rows.length}><small>Last visit</small>
         {latest?<span>{latest.member!=null?b.members?.[latest.player]?.[latest.member]??b.players[latest.player]:b.players[latest.player]} <b>{latest.value}</b></span>:<span>Waiting for throw</span>}
       </div>
-      <strong className="match-signal" data-live={status==='Live'} role="status"><Radio aria-hidden/>{status}</strong>
+      <div className="watch-signal-wrap"><strong className="match-signal" data-live={status==='Live'} role="status"><Radio aria-hidden/>{status}</strong><ViewerCount count={viewerCount}/></div>
       {checkout?<div><small>Checkout</small><b>{checkout}</b></div>:
         <div><small>Best visit this leg</small><b>{latest?Math.max(...d.rows.map(row=>row.value)):'—'}</b></div>}
     </div>
@@ -260,7 +269,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard}:{
   </main></div>;
 }
 
-function ScoreDisplay({board,status,close}:{board:Board;status:string;close:()=>void}){
+function ScoreDisplay({board,status,close,viewerCount}:{board:Board;status:string;close:()=>void;viewerCount?:number}){
   const [controls,setControls]=useState(true);
   useEffect(()=>{
     if(!controls)return;
@@ -311,6 +320,7 @@ function ScoreDisplay({board,status,close}:{board:Board;status:string;close:()=>
       <h1>{outcome?.player===i&&<small>{outcome.kind==='match'?'Winner':'Leg winner'} | </small>}{board.members?<PairIdentity team={name} members={board.members[i]} primary={displayedMember(board,i)} active={status==='Live'&&board.detail?.turn===i}/>:name}</h1>
       <div aria-live="polite" aria-label={name+' remaining'} className={wide?'four-digits':''}>{board.left[i]}</div>
     </section>)}
+    <ViewerCount count={viewerCount} className="score-display-viewer-count"/>
     {status!=='Live'&&<strong role="status">{status}</strong>}
     {controls&&<button aria-label="Exit scores only" onClick={collapse}><Minimize/></button>}
   </main>;
