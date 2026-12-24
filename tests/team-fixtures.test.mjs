@@ -10,11 +10,11 @@ const hook=registerHooks({resolve(name,ctx,next){
   if(['./fixtures','./event-guests','./team-rosters','./team-fixtures','./guest-registry','./team-fixture-store','./scoring','./match-stats','./public-visibility'].includes(name))return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
-const {defaultTeamSettings,validTeamSettings,makeTeamDraftRounds,isTeamType,lineupIssue}=await import('../lib/team-fixtures.ts');
+const {defaultTeamSettings,validTeamSettings,makeTeamDraftRounds,isTeamType,lineupIssue,defaultTeamRoundRule,normalizeTeamRoundRules}=await import('../lib/team-fixtures.ts');
 const {storeTeamFixture,updateTeamFixture}=await import('../lib/team-fixture-store.ts');
 const {snapshotTeamLineup}=await import('../lib/team-rosters.ts');
 const {deleteTeamRoster}=await import('../lib/team-roster-store.ts');
-const {matches,makeRound}=await import('../lib/fixtures.ts');
+const {matches,makeRound,validScore,standings,groups,groupMatches}=await import('../lib/fixtures.ts');
 const {createTeamFixture,saveTeamFixture,changeDoublesSchedule}=await import('../app/admin/team-fixture-actions.ts');
 const {loadFixturePage,loadEditor,saveEditor,publishFixture,setPublicSchedule,finishRound,changeMatch}=await import('../app/admin/fixtures/actions.ts');
 const {publicRound,spectatorFeed,boardFeed,hasConnectedBoard}=await import('../lib/live-boards.ts');
@@ -251,4 +251,64 @@ test('public visibility is independent of draft, active and completed competitio
   assert.equal((await changeDoublesSchedule(id,1,'start')).ok,false);
   assert.equal(await setPublicSchedule(id,false),true);
   assert.equal(await publicRound(id),null);
+});
+
+test('doubles round rules save and project exact legs, draws and points without extra reads',async()=>{
+  const rosters=[1,2,3,4].map(n=>roster(n,'Doubles')),lineups=rosters.map(r=>snapshotTeamLineup(r)),m=mock(rosters);globalThis.teamFixtureDb=m.db;
+  const document='events/'+id;
+  const settings=defaultTeamSettings('Both',lineups,[1,2]);
+  let result=await storeTeamFixture(m.db,id,'admin','Rule test','2099-12-24T19:00','Doubles',settings);
+  assert.equal(result.ok,true);assert.equal(result.draft.rules,undefined);
+  // Existing drafts default to first to one, no draws or points, without migration.
+  m.reads.length=m.writes.length=0;
+  result=await saveTeamFixture(id,1,{...settings,rules:{}});
+  assert.equal(result.changed,false);assert.deepEqual(m.reads,[document]);assert.deepEqual(m.writes,[]);
+  const rr={...defaultTeamRoundRule(),legs:4,best:true,draw:true,points:true,win:3,tie:1,loss:0};
+  const ko={...defaultTeamRoundRule(),legs:3,best:false,stages:{'Final':{legs:7,best:true},'Third place':{legs:2,best:false}}};
+  const ruleSettings={...settings,third:true,rules:{'Round robin':rr,'Knockout':ko}};
+  m.reads.length=m.writes.length=0;
+  result=await saveTeamFixture(id,1,ruleSettings);
+  assert.equal(result.ok,true);assert.equal(result.changed,true);assert.deepEqual(m.reads,[document]);assert.deepEqual(m.writes,[document]);
+  assert.deepEqual(result.draft.rules,ruleSettings.rules);assert.deepEqual(m.rows.get(document).teamDraft.rules,ruleSettings.rules);
+  const fixture=(await loadFixturePage(id)).draft;
+  const [round,knockout]=makeTeamDraftRounds(fixture.format,fixture.rosters,fixture.groups,fixture.qualifiers,fixture.third,fixture.rules);
+  assert.deepEqual([round.r.legs,round.r.best,round.r.draw,round.r.points,round.r.win,round.r.tie,round.r.loss],[4,true,true,true,3,1,0]);
+  const pair=matches(round.r)[0];assert.equal(validScore(round.r,pair,{a:2,b:2}),true);
+  const group=groups(round.r)[0],matchesInGroup=groupMatches(round.r,group,0,{[pair.key]:{a:2,b:2}});
+  const rows=standings(round.r,group,matchesInGroup,{[pair.key]:{a:2,b:2}});
+  assert.equal(rows.find(v=>v.id===pair.a).points,1);
+  assert.deepEqual(knockout.r.stages.map(s=>[s.name,s.legs,s.best]),[['Semi-final',3,false],['Final',7,true],['Third place',2,false]]);
+  assert.equal(knockout.r.draw,false);assert.equal(knockout.r.points,false);
+  const final=matches(knockout.r).find(m=>knockout.r.stages[m.stage].name==='Final');
+  assert.equal(validScore(knockout.r,final,{a:4,b:3}),true);assert.equal(validScore(knockout.r,final,{a:2,b:2}),false);
+  assert.equal(await setPublicSchedule(id,true),true);
+  m.reads.length=m.writes.length=0;
+  const published=await publicRound(id);assert.deepEqual(m.reads,[document]);assert.deepEqual(m.writes,[]);
+  assert.equal(published.rounds[0].r.legs,4);assert.equal(published.rounds[0].r.draw,true);assert.equal(published.rounds[0].r.points,true);
+  assert.deepEqual(published.stages[1].layout.stages,knockout.r.stages);
+  // Legacy clients without the rules field cannot accidentally reset saved rules.
+  m.reads.length=m.writes.length=0;
+  result=await saveTeamFixture(id,2,{...settings,third:true});
+  assert.equal(result.ok,true);assert.equal(result.changed,false);assert.deepEqual(result.draft.rules,ruleSettings.rules);assert.deepEqual(m.writes,[]);
+  result=await changeDoublesSchedule(id,2,'start');assert.equal(result.ok,true);assert.deepEqual(result.draft.rules,ruleSettings.rules);
+  assert.equal(m.rows.get(document).plan,undefined);
+  assert.equal((await saveTeamFixture(id,result.draft.revision,ruleSettings)).ok,false);
+});
+test('stage rules inherit round legs, survive named final changes, and reject invalid or team-only rules',async()=>{
+  const rosters=[1,2,3,4,5,6,7,8].map(n=>roster(n,'Doubles')),lineups=rosters.map(r=>snapshotTeamLineup(r)),settings=defaultTeamSettings('Double elimination',lineups,[1]);
+  const de={...defaultTeamRoundRule(),legs:3,best:true,stages:{'Winners Quarter-final':{legs:5,best:true},'Grand final':{legs:7,best:true},'Reset final':{legs:2,best:false}}};
+  assert.ok(validTeamSettings({...settings,rules:{'Double elimination':de}}));
+  const rules=normalizeTeamRoundRules({'Double elimination':de},{...settings,rosters:settings.rosters.slice(0,4),qualifiers:4});
+  assert.deepEqual(Object.keys(rules['Double elimination'].stages),['Grand final','Reset final']);
+  const [round]=makeTeamDraftRounds('Double elimination',lineups.slice(0,4),1,4,false,rules);
+  assert.equal(round.r.stages.find(s=>s.name==='Winners Semi-final').legs,3);
+  assert.equal(round.r.stages.find(s=>s.name==='Grand final').legs,7);
+  assert.equal(round.r.stages.find(s=>s.name==='Reset final').legs,2);
+  for(const invalid of [{...de,legs:0},{...de,legs:100},{...de,draw:true},{...de,points:true},{...de,win:-1},{...de,stages:{Final:{legs:2,best:true}}},{...de,stages:{'Grand final':{legs:2,best:'true'}}}]){
+    assert.equal(validTeamSettings({...settings,rules:{'Double elimination':invalid}}),false);
+  }
+  assert.equal(validTeamSettings({...settings,rules:{'Round robin':defaultTeamRoundRule()}}),false);
+  const m=mock(rosters);
+  assert.equal((await storeTeamFixture(m.db,id,'admin','Team',start,'Teams',{...settings,rules:{'Double elimination':de}})).ok,false);
+  assert.deepEqual(m.reads,[]);assert.deepEqual(m.writes,[]);
 });

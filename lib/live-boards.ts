@@ -74,7 +74,7 @@ type PublicRound=Awaited<ReturnType<typeof projectRound>>;
 const archives=new Map<string,{revision:number;until:number;rows:PublicRound[]}>();
 
 function doublesRound(fixture:TeamFixtureDraft){
-  const stages=makeTeamDraftRounds(fixture.format,fixture.rosters,fixture.groups,fixture.qualifiers,fixture.third);
+  const stages=makeTeamDraftRounds(fixture.format,fixture.rosters,fixture.groups,fixture.qualifiers,fixture.third,fixture.rules);
   return {stages,first:stages[0],roundId:roundPrefix(fixture.id,0,fixture.scheduleStartedAt??fixture.revision)};
 }
 export async function publicRound(id:string){

@@ -284,3 +284,6 @@
  & dialog.fixture-lineup-dialog li{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:#141d37;font-weight:var(--weight-control);overflow-wrap:anywhere}
  & dialog.fixture-lineup-dialog li svg{width:20px;height:20px;color:#8db5ff;flex:none}
 }
+
+.guardian-admin .fx .matrix h3:has(.fixture-leg-rule),.guardian-admin.fx .matrix h3:has(.fixture-leg-rule){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guardian-admin .fx .fixture-leg-rule,.guardian-admin.fx .fixture-leg-rule{font:var(--weight-control) clamp(12px,1.1vw,16px)/1.25 var(--font-body);color:#b7c9ec;white-space:nowrap}

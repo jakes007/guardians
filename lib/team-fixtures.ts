@@ -1,5 +1,5 @@
 import {isPublicFixture} from './public-visibility';
-import {makeRound,isFixtureFormat,stageNames,type FixtureFormat,type Round,type Names} from './fixtures';
+import {makeRound,isFixtureFormat,stageNames,type FixtureFormat,type Round,type Names,type Kind} from './fixtures';
 import {teamIdPattern,snapshotTeamLineup,rosterFromDoc,isGuestMember,rosterDraftName,rosterSortKey,validRosterDraft,type RosterKind,type RosterDraft,type TeamRoster} from './team-rosters';
 import {guestNameKey} from './event-guests';
 
@@ -9,8 +9,52 @@ export const isTeamType=(value:unknown):value is RosterKind=>value==='Doubles'||
 export {isSinglesEvent} from './fixtures';
 export type TeamLineup=NonNullable<ReturnType<typeof snapshotTeamLineup>>&{saveForFuture?:boolean};
 export type RosterRef={rosterId:string;rosterRevision:number;temporary?:RosterDraft;saveForFuture?:boolean};
-export type TeamDraftSettings={format:FixtureFormat;rosters:RosterRef[];boards:number[];groups:number;qualifiers:number;third:boolean};
-export type TeamFixtureDraft={id:string;name:string;start:string;participantType:RosterKind;revision:number;rosters:TeamLineup[];format:FixtureFormat;boards:number[];groups:number;qualifiers:number;third:boolean;published?:boolean;active?:number;scheduleStartedAt?:number};
+export type LegRule={legs:number;best:boolean};
+export type TeamRoundRule=LegRule&{draw:boolean;points:boolean;win:number;tie:number;loss:number;stages:Record<string,LegRule>};
+export type TeamRoundRules=Partial<Record<Kind,TeamRoundRule>>;
+export const defaultTeamRoundRule=():TeamRoundRule=>({legs:1,best:false,draw:false,points:false,win:2,tie:1,loss:0,stages:{}});
+type TeamRuleShape={format:FixtureFormat;rosters:readonly unknown[];qualifiers:number;third:boolean};
+function ruleKinds(format:FixtureFormat):Kind[]{return format==='Both'?['Round robin','Knockout']:[format]}
+function ruleStages(shape:TeamRuleShape,kind:Kind){
+  if(kind==='Round robin')return [];
+  const count=shape.format==='Both'?shape.qualifiers:shape.rosters.length;
+  return count>=2?stageNames(kind,count,kind==='Knockout'&&shape.third&&count>=4):[];
+}
+const legRuleValid=(v:unknown):v is LegRule=>{
+  if(!v||typeof v!=='object'||Array.isArray(v))return false;
+  const rule=v as LegRule;return Number.isInteger(rule.legs)&&rule.legs>=1&&rule.legs<=99&&typeof rule.best==='boolean';
+};
+export function validTeamRoundRules(rules:unknown,shape:TeamRuleShape):rules is TeamRoundRules{
+  if(!rules||typeof rules!=='object'||Array.isArray(rules))return false;
+  const kinds=ruleKinds(shape.format);
+  return Object.entries(rules).every(([kind,value])=>{
+    if(!kinds.includes(kind as Kind)||!legRuleValid(value))return false;
+    const r=value as TeamRoundRule;
+    if(Object.keys(r).some(k=>!['legs','best','draw','points','win','tie','loss','stages'].includes(k))||
+      typeof r.draw!=='boolean'||typeof r.points!=='boolean'||[r.win,r.tie,r.loss].some(n=>!Number.isInteger(n)||n<0||n>9999)||
+      !r.stages||typeof r.stages!=='object'||Array.isArray(r.stages))return false;
+    if(kind!=='Round robin'&&(r.draw||r.points||r.win!==2||r.tie!==1||r.loss!==0))return false;
+    const stages=ruleStages(shape,kind as Kind);
+    return Object.entries(r.stages).every(([name,rule])=>stages.includes(name)&&legRuleValid(rule)&&Object.keys(rule).every(k=>k==='legs'||k==='best'));
+  });
+}
+// Preserve overrides by stage name across draw-size changes; new stages inherit
+// the round default. Drop redundant defaults so old drafts need no migration write.
+export function normalizeTeamRoundRules(rules:TeamRoundRules|undefined,shape:TeamRuleShape):TeamRoundRules{
+  const normalized:TeamRoundRules={};
+  for(const kind of ruleKinds(shape.format)){
+    const r=rules?.[kind];if(!r)continue;
+    const stages:Record<string,LegRule>={};
+    for(const name of ruleStages(shape,kind)){
+      const stage=r.stages[name];if(stage&&(stage.legs!==r.legs||stage.best!==r.best))stages[name]={legs:stage.legs,best:stage.best};
+    }
+    const rule={legs:r.legs,best:r.best,draw:kind==='Round robin'&&r.draw,points:kind==='Round robin'&&r.points,win:kind==='Round robin'?r.win:2,tie:kind==='Round robin'?r.tie:1,loss:kind==='Round robin'?r.loss:0,stages};
+    if(rule.legs!==1||rule.best||rule.draw||rule.points||rule.win!==2||rule.tie!==1||rule.loss!==0||Object.keys(stages).length)normalized[kind]=rule;
+  }
+  return normalized;
+}
+export type TeamDraftSettings={format:FixtureFormat;rosters:RosterRef[];boards:number[];groups:number;qualifiers:number;third:boolean;rules?:TeamRoundRules};
+export type TeamFixtureDraft={id:string;name:string;start:string;participantType:RosterKind;revision:number;rosters:TeamLineup[];format:FixtureFormat;boards:number[];groups:number;qualifiers:number;third:boolean;rules?:TeamRoundRules;published?:boolean;active?:number;scheduleStartedAt?:number};
 export const formatLabel=(f:FixtureFormat)=>f==='Both'?'Round robin | Knockout':f;
 
 export function defaultTeamSettings(format:FixtureFormat,rosters:TeamLineup[],boards:number[]):TeamDraftSettings{
@@ -26,7 +70,7 @@ export function validTeamSettings(s:unknown):s is TeamDraftSettings{
     d.boards.some(b=>![1,2,3].includes(b))||new Set(d.boards).size!==d.boards.length||
     !Number.isInteger(d.groups)||d.groups<1||d.groups>Math.max(1,Math.floor(d.rosters.length/2))||
     !Number.isInteger(d.qualifiers)||d.qualifiers<2||d.qualifiers>d.rosters.length||typeof d.third!=='boolean')return false;
-  return d.format==='Both'||d.qualifiers===d.rosters.length;
+  return (d.format==='Both'||d.qualifiers===d.rosters.length)&&(d.rules===undefined||validTeamRoundRules(d.rules,d));
 }
 export function validTeamEventFields(name:unknown,start:unknown,kind:unknown){
   if(typeof name!=='string'||!name.trim()||name.length>80||/[\u0000-\u001f]/.test(name)||typeof start!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(start)||!isTeamType(kind))return false;
@@ -93,7 +137,9 @@ export function teamFixtureFromDoc(doc:FirebaseFirestore.DocumentSnapshot):TeamF
   const editable=status==='Draft'&&active===-1;
   const scheduled=kind==='Doubles'&&status==='Live'&&active===0&&Number.isSafeInteger(started)&&started>0&&!doc.get('plan')&&!doc.get('secret');
   if(!editable&&!scheduled)return null;
-  return {id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),participantType:kind,revision:Number(doc.get('revision')||0),format:draft.format,boards:draft.boards,groups:draft.groups,qualifiers:draft.qualifiers,third:draft.third,rosters:draft.rosters,published,active,...(scheduled?{scheduleStartedAt:started}:{})};
+  const rules=draft.rules as TeamRoundRules|undefined;
+  if(rules!==undefined&&(!validTeamRoundRules(rules,draft)||kind!=='Doubles'&&Object.keys(rules).length))return null;
+  return {id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),participantType:kind,revision:Number(doc.get('revision')||0),format:draft.format,boards:draft.boards,groups:draft.groups,qualifiers:draft.qualifiers,third:draft.third,rosters:draft.rosters,...(rules?{rules}:{}),published,active,...(scheduled?{scheduleStartedAt:started}:{})};
 }
 export function teamDraftFromDoc(doc:FirebaseFirestore.DocumentSnapshot):TeamFixtureDraft|null{
   const fixture=teamFixtureFromDoc(doc);
@@ -103,17 +149,22 @@ export function publicTeamSchedule(doc:FirebaseFirestore.DocumentSnapshot){
   const fixture=teamFixtureFromDoc(doc);
   return fixture?.published?fixture:null;
 }
-export function makeTeamDraftRounds(format:FixtureFormat,rosters:TeamLineup[],groups:number,qualifiers:number,third:boolean):{r:Round;names:Names;upcoming:boolean}[]{
+export function makeTeamDraftRounds(format:FixtureFormat,rosters:TeamLineup[],groups:number,qualifiers:number,third:boolean,rules?:TeamRoundRules):{r:Round;names:Names;upcoming:boolean}[]{
   const order=rosters.map(t=>t.rosterId),names=Object.fromEntries(rosters.map(t=>[t.rosterId,t.name]));
   const result:{r:Round;names:Names;upcoming:boolean}[]=[];
-  if(format==='Round robin'||format==='Both')result.push({r:{...makeRound(order),groups},names,upcoming:false});
+  function applyRules(r:Round){
+    const rule=rules?.[r.kind]??defaultTeamRoundRule();
+    const {legs,best,draw,points,win,tie,loss}=rule;
+    return {...r,legs,best,draw:r.kind==='Round robin'&&draw,points:r.kind==='Round robin'&&points,win,tie,loss,stages:r.stages.map(stage=>({name:stage.name,legs:rule.stages[stage.name]?.legs??legs,best:rule.stages[stage.name]?.best??best}))};
+  }
+  if(format==='Round robin'||format==='Both')result.push({r:applyRules({...makeRound(order),groups}),names,upcoming:false});
   if(format!=='Round robin'){
     const upcoming=format==='Both',kind=format==='Double elimination'?'Double elimination':'Knockout';
     const seats=upcoming?Array.from({length:qualifiers},(_,i)=>'qualifier-'+(i+1)):order;
     const r=makeRound(seats,kind);
     r.third=kind==='Knockout'&&third&&seats.length>=4;
     r.stages=stageNames(kind,seats.length,r.third).map(name=>({name,legs:1,best:false}));
-    result.push({r,names:upcoming?Object.fromEntries(seats.map(id=>[id,'To be decided'])):names,upcoming});
+    result.push({r:applyRules(r),names:upcoming?Object.fromEntries(seats.map(id=>[id,'To be decided'])):names,upcoming});
   }
   return result;
 }

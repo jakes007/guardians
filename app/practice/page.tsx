@@ -187,7 +187,7 @@ export default function Practice(){
   function open(v:Panel){error('');show(v)}
   function close(){if(!busy&&panel!=='over')open('')}
   return <main className="nine"><div className="practice-shell">
-    <header><button aria-label="Home" onClick={()=>{leaving(true);room?open('leave'):(beginRouteHandoff('/home'),router.push('/home'))}}><House/></button><h1>Nine darts</h1>
+    <header><button aria-label="Home" onClick={()=>{leaving(true);room?open('leave'):(beginRouteHandoff('/home'),router.push('/home'))}}><House/></button><h1>Niners</h1>
       <button onClick={()=>open('group')}><Users/>{room?'Board '+room.board:players===1?'Solo':'Group '+players}</button>
       <button aria-label="Session stats" onClick={()=>open('stats')}><ChartNoAxesColumn/></button>
       {fullscreen&&<button aria-label="Full screen" onClick={()=>void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>error('Full screen unavailable.'))}>{full?<Minimize/>:<Maximize/>}</button>}
@@ -210,9 +210,8 @@ export default function Practice(){
       <div className="visits">{[0,1,2].map(i=><button key={i} disabled={!visits[i]} data-current={visits.length===i} onClick={()=>undo(i)} aria-label={'Visit '+(i+1)}>
         <span className="visit-label">{players>1?'Player '+((offset+i)%players+1):'Visit '+(i+1)}</span>
         <b className="visit-score numeric-data">{visits[i]?.points??(i===visits.length?input||'…':'—')}</b>
-        {visits[i]&&<small className="visit-left">{remaining(target,visits.slice(0,i+1))} left</small>}
       </button>)}</div>
-      <div className="strip">{room&&race?<><button onClick={()=>open('group')}>{room.code}</button>{race.wins.map((v,i)=><span key={i} data-mine={room.board===i+1}>B{i+1} <b>{v}</b></span>)}</>:<><span className="closed-count">Closed <b className="numeric-data">{wins.length}</b></span><button type="button" className="link-boards" onClick={()=>open('group')}>Link boards <ArrowRight aria-hidden="true"/></button></>}</div>
+      <div className="strip">{room&&race?<><button onClick={()=>open('group')}>{room.code}</button>{race.wins.map((v,i)=><span key={i} data-mine={room.board===i+1}>B{i+1} <b>{v}</b></span>)}</>:<><span className="closed-count">Closed visits = <b className="numeric-data">{wins.length}</b></span><button type="button" className="link-boards" onClick={()=>open('group')}>Link boards <ArrowRight aria-hidden="true"/></button></>}</div>
     </section>
     <section className="pad">
       <div className="input"><button aria-label="Undo visit" disabled={!visits.length} onClick={()=>undo()}><Undo2/></button>

@@ -19,13 +19,13 @@ test('Link boards has a reserved horizontal padded warm hover without changing f
  assert.ok(css.includes('.nine .strip .link-boards:enabled:hover{background:#ff7a1a16;border-color:#ff7a1a45}'));
 });
 
-test('visit cards omit the dart-range captions and enlarge readability without removing undo or remaining balances',()=>{
+test('visit cards omit the dart-range captions and enlarge readability while retaining undo and omitting the per-visit balance',()=>{
  const page=readFileSync('app/practice/page.tsx','utf8'),css=readFileSync('app/practice/practice.css','utf8');
  const visits=page.slice(page.indexOf('className="visits"'),page.indexOf('className="strip"'));
  assert.doesNotMatch(visits,/i\*3\+1|i\*3\+3/);
  assert.match(visits,/className="visit-score numeric-data"/);
  assert.match(visits,/className="visit-label"/);
  assert.match(visits,/onClick=\{\(\)=>undo\(i\)\}/);
- assert.match(visits,/visits\[i\]&&<small className="visit-left"/);
+ assert.doesNotMatch(visits,/visit-left|remaining\(target/);
  assert.match(css,/\.nine \.strip \.closed-count b\{font-size:clamp\(25px,3.6vmin,38px\)/);
 });
