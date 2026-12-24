@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { services } from './guardians';
 import {authLoginTime,validLoginTime} from './player-login';
+import {registerMemberGrant,type MemberGrant} from './member-session-policy';
 
 export type PlayerRecord = {
   id: string;
@@ -194,13 +195,13 @@ export async function deletePlayer(id: string) {
   if (revokeUid) await auth.revokeRefreshTokens(revokeUid).catch(() => undefined);
 }
 
-export async function linkVerifiedPlayer(uid: string, email: string, verifiedAuthTime?:number) {
+export async function linkVerifiedPlayer(uid: string, email: string, verifiedAuthTime?:number,session?:{grant:MemberGrant;previousHash?:string}) {
   const { db, auth } = services();
   const emailValue = normalizedEmail(email);
   const identity = await auth.getUser(uid);
   if (!identity.emailVerified || normalizedEmail(identity.email || '') !== emailValue) throw new Error('verified_email_required');
   const knownAuthTime=authLoginTime(identity.metadata?.lastSignInTime);
-  const lastLoginAt=validLoginTime(verifiedAuthTime)?Math.max(verifiedAuthTime,knownAuthTime??0):knownAuthTime??Date.now();
+  const lastLoginAt=session?session.grant.createdAt:validLoginTime(verifiedAuthTime)?Math.max(verifiedAuthTime,knownAuthTime??0):knownAuthTime??Date.now();
   const playerRefPath = db.collection('playerEmailIndex').doc(emailIndexId(emailValue));
   const authRef = db.collection('playerAuthIndex').doc(authIndexId(uid));
   const now = Date.now();
@@ -219,12 +220,14 @@ export async function linkVerifiedPlayer(uid: string, email: string, verifiedAut
     const existingUid = player.get('authUid');
     if (typeof existingUid === 'string' && existingUid !== uid) throw new Error('player_already_linked');
     if (authIndex.exists && authIndex.get('playerId') !== playerId) throw new Error('account_already_linked');
+    const sessions=session?registerMemberGrant(authIndex.get('sessions'),session.grant,session.previousHash,now):undefined;
     if (existingUid === uid && authIndex.exists){
+      if(sessions)transaction.update(authRef,{sessions});
       const prior=player.get('lastLoginAt');
       if(!validLoginTime(prior)||lastLoginAt>prior)transaction.update(playerRef,{lastLoginAt});
       return;
     }
-    transaction.set(authRef, { playerId, linkedAt: now });
+    transaction.set(authRef, { playerId, linkedAt: now, ...(sessions?{sessions}:{}) });
     transaction.update(playerRef, { authUid: uid, linkedAt: now, lastLoginAt, updatedAt: now });
   });
 }

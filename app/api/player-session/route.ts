@@ -1,16 +1,14 @@
-import {cookies} from 'next/headers';
-import {currentPlayer,memberCookieName,services} from '@/lib/guardians';
+import {currentPlayer,services} from '@/lib/guardians';
 import {digest} from '@/lib/admin-security';
+import {findMemberGrant,memberIdleDeadline} from '@/lib/member-session-policy';
 
 export const maxDuration = 60;
 
 export async function GET(request:Request){
   const headers={'Content-Type':'text/event-stream','Cache-Control':'private, no-store, no-transform'};
   const player=await currentPlayer();
-  const session=(await cookies()).get(memberCookieName)?.value;
-  if(!player || !session) return new Response('data: ended\n\n',{headers});
-  const {db,auth}=services();
-  const {exp}=await auth.verifySessionCookie(session);
+  if(!player) return new Response('data: ended\n\n',{headers});
+  const {db}=services();
   const encoder=new TextEncoder();
   let stop=()=>{};
   let cancelled=false;
@@ -21,7 +19,7 @@ export async function GET(request:Request){
       const send=(value:string)=>controller.enqueue(encoder.encode('data: '+value+'\n\n'));
       const heartbeat=setInterval(()=>{if(!closed)send('active')},15000);
       const timeout=setTimeout(()=>stop(),52000);
-      const expiry=setTimeout(()=>finish(true),Math.max(0,exp*1000-Date.now()));
+      let expiry=setTimeout(()=>finish(true),Math.max(0,player.sessionIdleExpiresAt-Date.now()));
       function finish(ended=false){
         if(closed)return;
         closed=true;
@@ -38,8 +36,9 @@ export async function GET(request:Request){
       // One listener for this player's link, with no score or ledger reads.
       unsubscribe=db.doc('playerAuthIndex/'+digest(player.uid)).onSnapshot(row=>{
         if(closed)return;
-        if(row.get('playerId')!==player.playerId)finish(true);
-        else send('active');
+        const grant=findMemberGrant(row.get('sessions'),player.sessionHash,Date.now());
+        if(row.get('playerId')!==player.playerId||!grant)finish(true);
+        else{clearTimeout(expiry);expiry=setTimeout(()=>finish(true),Math.max(0,memberIdleDeadline(grant)-Date.now()));send('active')}
       },()=>stop());
     },
     cancel(){cancelled=true;stop()}

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 registerHooks({resolve(name,ctx,next){
-  if(ctx.parentURL?.endsWith('/lib/players.ts')&&name==='./player-login')return next(name+'.ts',ctx);
+  if(ctx.parentURL?.endsWith('/lib/players.ts')&&['./player-login','./member-session-policy'].includes(name))return next(name+'.ts',ctx);
   if(ctx.parentURL?.endsWith('/lib/players.ts') && ['server-only','./guardians'].includes(name)){
     return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.playerResetMock'};
   }

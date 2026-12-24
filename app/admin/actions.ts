@@ -5,7 +5,9 @@ import { redirect } from 'next/navigation';
 import { cookieName, memberCookieName, services, isAdmin, requireAdmin, currentPlayer } from '@/lib/guardians';
 
 import {allowAttempt, createAdminSession, createMemberSession, digest, firebaseRequest, sameOrigin, secureCookie} from '@/lib/admin-security';
-import { deletePlayer as removePlayer, listPlayers as getPlayers, linkVerifiedPlayer, savePlayer as writePlayer, unlinkPlayer as releasePlayer, validatePlayer } from '@/lib/players';
+import {memberActivityMarker,parseMemberCookie} from '@/lib/member-session-policy';
+import {endMemberSession} from '@/lib/member-session-store';
+import { deletePlayer as removePlayer, listPlayers as getPlayers, savePlayer as writePlayer, unlinkPlayer as releasePlayer, validatePlayer } from '@/lib/players';
 
 export async function login(data: FormData) {
   try {
@@ -27,9 +29,10 @@ export async function login(data: FormData) {
       return 'admin' as const;
     }
     if (!user.email_verified || !user.email) return false;
-    await linkVerifiedPlayer(user.uid, user.email, user.auth_time*1000);
     const memberSession = await createMemberSession(idToken);
-    (await cookies()).set(memberCookieName, memberSession, {...secureCookie, maxAge: 7200});
+    const jar=await cookies();
+    jar.set(memberCookieName,memberSession,{...secureCookie,maxAge:7200});
+    jar.set(memberActivityMarker,Date.now().toString(36),{...secureCookie,httpOnly:false,maxAge:7200});
     return 'player' as const;
   } catch {
     return false;
@@ -86,8 +89,8 @@ export async function createMemberAccount(data: FormData) {
     // A fresh Google sign-in may add a password only to its own linked player.
     const member = await currentPlayer();
     if (member?.email === email && member.playerId === playerId) {
-      const session = (await cookies()).get(memberCookieName)?.value;
-      const proof = session && await auth.verifySessionCookie(session, true);
+      const session = parseMemberCookie((await cookies()).get(memberCookieName)?.value);
+      const proof = session && await auth.verifySessionCookie(session.token, true);
       const account = await auth.getUser(member.uid);
       if (proof && proof.uid === member.uid && proof.firebase.sign_in_provider === 'google.com' &&
           proof.auth_time > Date.now()/1000 - 300 && account.emailVerified &&
@@ -141,8 +144,12 @@ export async function endSession() {
     }).catch(() => undefined);
   }
   jar.set(cookieName,'',{...secureCookie,maxAge:0});
-  jar.set(memberCookieName,'',{...secureCookie,maxAge:0});
+  await endMemberSession();
   return true;
+}
+
+export async function logoutMember(){
+  if(await sameOrigin()){await endMemberSession();redirect('/auth?mode=signin')}
 }
 
 export async function logout(){

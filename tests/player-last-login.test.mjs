@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module';
 import {formatPlayerLogin,authLoginTime,validLoginTime} from '../lib/player-login.ts';
 
 registerHooks({resolve(name,ctx,next){
-  if(ctx.parentURL?.endsWith('/lib/players.ts')&&name==='./player-login')return next(name+'.ts',ctx);
+  if(ctx.parentURL?.endsWith('/lib/players.ts')&&['./player-login','./member-session-policy'].includes(name))return next(name+'.ts',ctx);
   if(ctx.parentURL?.endsWith('/lib/players.ts')&&['server-only','./guardians'].includes(name))return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.lastLoginMock'};
   return next(name,ctx);
 }});

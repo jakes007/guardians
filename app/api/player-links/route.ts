@@ -1,5 +1,6 @@
 import {currentAdmin, services} from '@/lib/guardians';
 import {validLoginTime} from '@/lib/player-login';
+import {readLoginNotices,loginNoticeKey,loginNoticeWindowMs} from '@/lib/player-login-notice';
 
 export const maxDuration=60;
 
@@ -12,6 +13,7 @@ export async function GET(request:Request){
   const stream=new ReadableStream({
     start(controller){
       let closed=false;
+      const noticesSent=new Set<string>();
       let unsubscribe=()=>{};
       const heartbeat=setInterval(()=>controller.enqueue(encoder.encode(': active\n\n')),15000);
       const timeout=setTimeout(()=>finish(true),Math.min(52000,Math.max(0,admin.exp*1000-Date.now())));
@@ -37,6 +39,10 @@ export async function GET(request:Request){
         // admin-only event-local IDs and valid timestamps enter the second event.
         const logins=Object.fromEntries(linked.flatMap(doc=>{const time=doc.get('lastLoginAt');return validLoginTime(time)?[[doc.id,time]]:[]}));
         if(Object.keys(logins).length)controller.enqueue(encoder.encode('event: login\ndata: '+JSON.stringify(logins)+'\n\n'));
+        // The Players page already subscribes here. Reuse its existing read
+        // for new-login notifications rather than opening a second listener.
+        const fresh=readLoginNotices(linked,Date.now()-loginNoticeWindowMs).filter(notice=>{const key=loginNoticeKey(notice);if(noticesSent.has(key))return false;noticesSent.add(key);return true});
+        if(fresh.length)controller.enqueue(encoder.encode('event: login-notice\ndata: '+JSON.stringify(fresh)+'\n\n'));
       },()=>finish(true));
     },
     cancel(){stop()}

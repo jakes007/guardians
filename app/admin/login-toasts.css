@@ -1,0 +1,19 @@
+.admin-login-toast-region{position:fixed;right:clamp(12px,2vw,26px);bottom:clamp(12px,2vw,26px);z-index:120;width:min(360px,calc(100vw - 24px));pointer-events:none}
+.admin-login-toast{position:relative;overflow:hidden;display:grid;grid-template-columns:45px minmax(0,1fr) 44px;align-items:center;gap:12px;padding:14px 12px;background:#101527f5;border:1px solid #ff7a1a80;border-radius:16px;box-shadow:0 12px 36px #0009,inset 0 1px 0 #ffffff12;backdrop-filter:blur(12px);color:var(--white);pointer-events:auto;animation:admin-login-enter .48s cubic-bezier(.19,1,.22,1) both,admin-login-exit .24s ease-in 4.76s forwards}
+.admin-login-icon{display:grid;place-items:center;width:45px;height:45px;border-radius:12px;background:#ff7a1a20;border:1px solid #ff7a1a55;color:var(--orange)}
+.admin-login-icon svg{width:24px;height:24px;animation:admin-login-icon-enter .6s cubic-bezier(.2,.8,.2,1) both}
+.admin-login-copy{display:grid;gap:4px;min-width:0;font-family:var(--font-body)}
+.admin-login-copy strong{font-size:clamp(15px,1.2vw,18px);font-weight:700;overflow-wrap:anywhere}
+.admin-login-copy span{font-size:13px;font-weight:var(--weight-control);color:var(--orange)}
+.admin-login-toast button{display:grid;place-items:center;width:44px;height:44px;background:transparent;color:#cad4eb;border:1px solid #aebaff36;border-radius:10px;cursor:pointer}
+.admin-login-toast button:hover{background:#203768;border-color:#6385d9}
+.admin-login-toast button:focus-visible{outline:2px solid #90b5ff;outline-offset:2px}
+.admin-login-toast button svg{width:18px;height:18px}
+@keyframes admin-login-enter{0%{opacity:0;transform:translate(42px,14px) scale(.94)}65%{opacity:1;transform:translate(-3px,0) scale(1.006)}100%{opacity:1;transform:none}}
+@keyframes admin-login-exit{from{opacity:1;transform:none}to{opacity:0;transform:translate(18px,8px) scale(.97)}}
+@keyframes admin-login-icon-enter{0%{opacity:0;transform:translateX(-10px)}100%{opacity:1;transform:none}}
+.admin-login-icon{box-shadow:0 0 18px #ff7a1a35,inset 0 1px 1px #ffad6730}
+.admin-login-progress{position:absolute;left:0;bottom:0;right:0;height:3px;background:var(--orange);transform-origin:left;animation:admin-login-countdown 5s linear both;pointer-events:none}
+@keyframes admin-login-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media(max-width:1080px){.admin-login-toast-region{bottom:calc(88px + env(safe-area-inset-bottom));right:12px}}
+@media(prefers-reduced-motion:reduce){.admin-login-toast,.admin-login-icon svg{animation:none}.admin-login-progress{display:none;animation:none}}

@@ -25,7 +25,7 @@ globalThis.mockAccess = {
 };
 registerHooks({resolve(name,ctx,next){
   if(ctx.parentURL?.endsWith('/app/admin/actions.ts')){
-    const exports = 'currentPlayer,headers,cookies,redirect,cookieName,memberCookieName,isAdmin,requireAdmin,allowAttempt,createAdminSession,createMemberSession,digest,sameOrigin,secureCookie,deletePlayer,listPlayers,linkVerifiedPlayer,savePlayer,unlinkPlayer,validatePlayer';
+    const exports = 'currentPlayer,headers,cookies,redirect,cookieName,memberCookieName,memberActivityMarker,parseMemberCookie,endMemberSession,isAdmin,requireAdmin,allowAttempt,createAdminSession,createMemberSession,digest,sameOrigin,secureCookie,deletePlayer,listPlayers,linkVerifiedPlayer,savePlayer,unlinkPlayer,validatePlayer';
     return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent('export const {'+exports+'} = globalThis.mockAccess;export const services=()=>globalThis.mockAccess.services(),firebaseRequest=(...args)=>globalThis.mockAccess.firebaseRequest(...args);')};
   }
   return next(name,ctx);

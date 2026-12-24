@@ -133,7 +133,7 @@
 
 /* Linked account activity is admin-only and follows the contact row layout. */
 .guardian-admin .directory .member-login{display:flex;align-items:flex-start;gap:12px;min-width:0}
-.guardian-admin .directory .member-login svg{margin-top:2px}
+.guardian-admin .directory .member-login svg{margin-top:2px;color:var(--orange)}
 .guardian-admin .directory .member-login>div{display:flex;gap:5px 9px;flex-wrap:wrap;align-items:baseline;min-width:0}
-.guardian-admin .directory .member-login-label{font-weight:var(--weight-control);color:#dce6fa;white-space:nowrap}
-.guardian-admin .directory .member-login time{font-size:.92em;line-height:1.3;white-space:nowrap;color:#bccced}
+.guardian-admin .directory .member-login-label{font-weight:var(--weight-control);color:var(--orange);white-space:nowrap}
+.guardian-admin .directory .member-login time{font-size:.92em;line-height:1.3;white-space:nowrap;color:var(--orange)}

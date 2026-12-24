@@ -7,6 +7,7 @@ import { createPlayer, deletePlayer, readPlayers, unlinkPlayer, updatePlayer } f
 
 import type { PlayerRecord } from '@/lib/players';
 import {formatPlayerLogin,validLoginTime} from '@/lib/player-login';
+import {loginNoticeEvent} from '@/lib/player-login-notice';
 
 type PlayerForm = Pick<PlayerRecord, 'firstName' | 'surname' | 'cellphone' | 'email'>;
 type ConfirmAction = { type: 'unlink' | 'delete'; player: PlayerRecord } | null;
@@ -59,6 +60,10 @@ export default function PlayersDirectory({
           return active===row.linked ? row : {...row,linked:active,lastLoginAt:undefined,resetPending:active?false:row.resetPending};
         }));
       };
+      source.addEventListener('login-notice',event=>{
+        if(source!==feed)return;
+        try{window.dispatchEvent(new CustomEvent(loginNoticeEvent,{detail:JSON.parse(event.data)}))}catch{/* Ignore a malformed notification. */}
+      });
       source.addEventListener('login',event=>{
         if(source!==feed)return;
         try{const dates=JSON.parse(event.data) as Record<string,unknown>;setPlayers(rows=>rows.map(row=>{const date=dates[row.id];return row.linked&&validLoginTime(date)&&date>(row.lastLoginAt??0)?{...row,lastLoginAt:date}:row}))}catch{/* Ignore malformed events. */}

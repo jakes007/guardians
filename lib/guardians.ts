@@ -5,6 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import {findMemberGrant,memberIdleDeadline,parseMemberCookie} from './member-session-policy';
 
 export const cookieName = '__Host-guardians';
 export const memberCookieName = '__Host-guardians-member';
@@ -39,27 +40,33 @@ export async function requireAdmin(){
   return await currentAdmin() ?? redirect('/auth?mode=signin');
 }
 
-export async function currentPlayer() {
-  const session = (await cookies()).get(memberCookieName)?.value;
-  if (session) {
-    try {
-      const { auth, db } = services();
-      const token = await auth.verifySessionCookie(session, true);
-      const email = typeof token.email === 'string' ? token.email.trim().toLowerCase() : '';
-      if (!['google.com', 'password'].includes(token.firebase.sign_in_provider) || token.email_verified !== true || !email) throw new Error('player_identity_invalid');
-      const authIndexId = createHash('sha256').update(token.uid).digest('hex');
-      const authIndex = await db.doc('playerAuthIndex/' + authIndexId).get();
-      const playerId = authIndex.get('playerId');
-      if (typeof playerId !== 'string') throw new Error('player_link_missing');
-      const player = await db.doc('players/' + playerId).get();
-      if (!player.exists || player.get('authUid') !== token.uid || player.get('emailNormalized') !== email) throw new Error('player_link_mismatch');
-      return { uid: token.uid, playerId, email, name: [player.get('firstName'), player.get('surname')].filter(Boolean).join(' ') };
-    } catch {
-      // Revoked, unlinked, malformed, or unavailable sessions all fail closed.
-    }
-  }
-  return null;
+// Authentication is not sufficient: the bounded device grant must still be active.
+export async function verifiedMemberIdentity(){
+  const value=(await cookies()).get(memberCookieName)?.value,parsed=parseMemberCookie(value);
+  if(!parsed||!value)return null;
+  try{
+    const token=await services().auth.verifySessionCookie(parsed.token,true);
+    const email=typeof token.email==='string'?token.email.trim().toLowerCase():'';
+    if(!['google.com','password'].includes(token.firebase.sign_in_provider)||token.email_verified!==true||!email)return null;
+    return {uid:token.uid,email,sessionHash:createHash('sha256').update(value).digest('hex')};
+  }catch{return null}
+}
+export async function currentPlayer(){
+  try{
+    const identity=await verifiedMemberIdentity();
+    if(!identity)return null;
+    const {db}=services(),authIndexId=createHash('sha256').update(identity.uid).digest('hex');
+    const authIndex=await db.doc('playerAuthIndex/'+authIndexId).get();
+    const grant=findMemberGrant(authIndex.get('sessions'),identity.sessionHash,Date.now());
+    const playerId=authIndex.get('playerId');
+    if(!grant||typeof playerId!=='string')return null;
+    const player=await db.doc('players/'+playerId).get();
+    if(!player.exists||player.get('authUid')!==identity.uid||player.get('emailNormalized')!==identity.email)return null;
+    return {...identity,playerId,name:[player.get('firstName'),player.get('surname')].filter(Boolean).join(' '),sessionIdleExpiresAt:memberIdleDeadline(grant),sessionExpiresAt:grant.expiresAt};
+  }catch{return null}
 }
 export async function requirePlayer(){
-  return await currentPlayer() ?? redirect('/auth?error=unregistered');
+  const player=await currentPlayer();
+  if(player)return player;
+  redirect((await cookies()).get(memberCookieName)?.value?'/auth?error=session-ended':'/auth?mode=signin');
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/mona-sans';
 import '@fontsource/anton/400.css';
 import './globals.css';
+import {MemberActivity} from './member-activity';
 import { InstallPrompt } from './install-prompt';
 import { PageTransition } from './page-transition';
 import {restoreDocumentHandoffScript} from './route-handoff';
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <PageTransition>{children}</PageTransition>
         <InstallPrompt />
+        <MemberActivity />
       </body>
     </html>
   );

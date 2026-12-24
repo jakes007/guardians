@@ -61,7 +61,9 @@ export default function PublicLanding() {
     void check();
     document.addEventListener('visibilitychange',check);
     window.addEventListener('pageshow',check);
-    return ()=>{active=false;document.removeEventListener('visibilitychange',check);window.removeEventListener('pageshow',check)};
+    const ended=()=>setDashboard(old=>old==='/player'?'':old);
+    window.addEventListener('guardians-member-ended',ended);
+    return ()=>{active=false;document.removeEventListener('visibilitychange',check);window.removeEventListener('pageshow',check);window.removeEventListener('guardians-member-ended',ended)};
   },[]);
   const art=useRef<HTMLDivElement>(null);
   const [flanks,reveal]=useState(false);

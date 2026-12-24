@@ -13,7 +13,7 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
   const initialError = params.error === 'reset-pending'
     ? 'Your access reset is unfinished. Ask the club administrator to retry it.'
     : params.error === 'session-ended'
-    ? 'Your session ended. Sign in again or set up a new password.'
+    ? 'Your session ended. Please sign in again.'
     : params.error === 'unregistered'
     ? 'Player access could not be confirmed. Check that you are using the verified email on the club register, or ask an administrator to review your details.'
     : params.error === 'player-link'

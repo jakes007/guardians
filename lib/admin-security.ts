@@ -1,8 +1,10 @@
 import 'server-only';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { headers } from 'next/headers';
+import { headers,cookies } from 'next/headers';
 import { Timestamp } from 'firebase-admin/firestore';
-import { isAdmin, services } from './guardians';
+import { isAdmin,memberCookieName,services } from './guardians';
+import {linkVerifiedPlayer} from './players';
+import {memberSessionLifetimeMs,parseMemberCookie} from './member-session-policy';
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 export const secureCookie = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const;
@@ -61,8 +63,13 @@ export async function createAdminSession(idToken: string, uid: string) {
 export async function createMemberSession(idToken: string) {
   const {auth} = services();
   const identity = await auth.verifyIdToken(idToken, true);
-  if (!identity.email_verified || !['google.com', 'password'].includes(identity.firebase.sign_in_provider)) throw new Error('Verified member sign-in required');
-  return auth.createSessionCookie(idToken, {expiresIn: 7200000});
+  if (!identity.email_verified || !identity.email || !['google.com', 'password'].includes(identity.firebase.sign_in_provider)) throw new Error('Verified member sign-in required');
+  const token=await auth.createSessionCookie(idToken,{expiresIn:memberSessionLifetimeMs});
+  const session=token+'~'+randomBytes(32).toString('base64url');
+  const prior=(await cookies()).get(memberCookieName)?.value;
+  const now=Date.now();
+  await linkVerifiedPlayer(identity.uid,identity.email,identity.auth_time*1000,{grant:{hash:digest(session),createdAt:now,lastActiveAt:now,touchedAt:now,expiresAt:now+memberSessionLifetimeMs},previousHash:prior&&parseMemberCookie(prior)?digest(prior):undefined});
+  return session;
 }
 
 function key() {

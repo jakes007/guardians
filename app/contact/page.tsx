@@ -5,8 +5,8 @@ import '../board/board.css';
 const address='42 Bronze Street Vanguard';
 export default function Contact(){
   return <main className="board-lobby contact"><section>
-    <header><Link href="/home" aria-label="Home"><House/></Link>
-      <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></header>
+    <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
+      <Link href="/home" aria-label="Home"><House/></Link></header>
     <h1>Contact <em>us</em></h1>
     {([
       [MapPin,'Clubhouse',address,'https://www.google.com/maps/place/42+Bronze+St,+Vanguard,+Cape+Town,+7764/@-33.9644015,18.5419566,17z/data=!3m1!4b1!4m6!3m5!1s0x1dcc44b4f55f777b:0x86e28e54b7933ae3!8m2!3d-33.9644015!4d18.5419566!16s%2Fg%2F11c1x_fp98'],

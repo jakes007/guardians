@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { memberCookieName } from '@/lib/guardians';
 import { allowAttempt, createMemberSession, decrypt, encrypt, firebaseRequest, secureCookie } from '@/lib/admin-security';
-import { linkVerifiedPlayer } from '@/lib/players';
+import {memberActivityMarker} from '@/lib/member-session-policy';
 
 const productionOrigin = 'https://guardians-darts.vercel.app';
 const oauthCookie = '__Host-guardians-oauth';
@@ -72,9 +72,10 @@ export async function GET(request: NextRequest) {
     });
     if (firebaseIdentity.emailVerified !== true || typeof firebaseIdentity.idToken !== 'string' ||
       typeof firebaseIdentity.localId !== 'string' || typeof firebaseIdentity.email !== 'string') return fail('firebase_identity_missing_verified_token');
-    stage = 'registered_player_link';
+    stage = 'member_session_creation';
+    let session:string;
     try {
-      await linkVerifiedPlayer(firebaseIdentity.localId, firebaseIdentity.email);
+      session=await createMemberSession(firebaseIdentity.idToken);
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'player_link_failed';
       if (reason === 'reset_in_progress') return fail(reason, 'reset-pending');
@@ -82,10 +83,9 @@ export async function GET(request: NextRequest) {
       if (reason === 'account_already_linked' || reason === 'player_already_linked') return fail(reason, 'player-link');
       return fail('player_link_failed');
     }
-    stage = 'member_session_creation';
-    const session = await createMemberSession(firebaseIdentity.idToken);
     const result = NextResponse.redirect(origin + (saved.setup ? '/auth?mode=setup&google=1' : '/player'));
     result.cookies.set(memberCookieName, session, {...secureCookie, maxAge: 7200});
+    result.cookies.set(memberActivityMarker,Date.now().toString(36),{...secureCookie,httpOnly:false,maxAge:7200});
     return result;
   } catch (error) {
     const safeCode = error instanceof Error && /^firebase_[A-Z0-9_]+$/.test(error.message) ? error.message : 'exception';
