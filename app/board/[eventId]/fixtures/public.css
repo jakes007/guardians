@@ -39,3 +39,16 @@
 
 .guardian-admin.fx.spectator .ko-match header button[data-ready=true]{color:#93ffbf}
 .spectator .round-state[data-state=Active]{color:#a9e4c4}
+
+/* Desktop spectator fixtures: larger match order, leg scores and averages.
+   Keep smaller touch layouts and the shared admin/scorer tables unchanged. */
+@media(min-width:1000px) and (pointer:fine){
+ .guardian-admin.fx.spectator .matrix .fixture button{min-height:52px;min-width:58px;padding-block:6px;gap:2px;line-height:1.12}
+ .guardian-admin.fx.spectator .matrix .fixture button>span.numeric-data{font-size:clamp(19px,1.55vw,27px);font-weight:750}
+ .guardian-admin.fx.spectator .matrix .fixture button small.numeric-data{font-size:clamp(16px,1.32vw,23px);line-height:1.14}
+ .guardian-admin.fx.spectator .matrix :is(td,th).numeric-data{font-size:clamp(16px,1.38vw,22px)}
+ .guardian-admin.fx.spectator .ko-match header small .numeric-data{font-size:clamp(18px,1.45vw,25px);font-weight:750}
+ .guardian-admin.fx.spectator .ko-player>b.numeric-data{font-size:clamp(24px,1.9vw,32px)}
+ .guardian-admin.fx.spectator .ko-player small.numeric-data{font-size:clamp(16px,1.32vw,23px);line-height:1.2}
+ .guardian-admin.fx.spectator .ko-player{grid-template-columns:minmax(0,1fr) 56px}
+}
