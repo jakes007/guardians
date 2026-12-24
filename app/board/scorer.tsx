@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Pencil,Trophy,Undo2} from 'lucide-react';
+import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Trophy,Undo2} from 'lucide-react';
 import type {Round,Names,Match} from '@/lib/fixtures';
 import {applyCommand,routes,tally,scoreboardWinner,validThrowOrder,memberFor,type Game,type Command} from '@/lib/scoring';
 import {PairIdentity} from './pair-members';
@@ -20,7 +20,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const [first,setFirst]=useState<number[]>(game.order??[0,0]),[starter,setStarter]=useState(game.starter);
   const [pending,setPending]=useState('');
   const [error,warn]=useState('');
-  const history=useRef<HTMLElement>(null),dialog=useRef<HTMLDialogElement>(null);
+  const history=useRef<HTMLElement>(null),dialog=useRef<HTMLDialogElement>(null),sending=useRef(false);
   const players=[names[match.a],names[match.b]];
   const members=round.doubles&&lineups?[lineups[match.a],lineups[match.b]]:undefined;
   const setup=!!members&&!validThrowOrder(game.order),orderPanel=setup||panel==='lineup';
@@ -59,11 +59,12 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   }
   useEffect(()=>{clear()},[version]);
   async function execute(command:Command){
-    if(busy)return;
-    setPending(command.type);
-    try{if(await send(command))clear()}finally{setPending('')}
+    if(busy||sending.current)return;
+    sending.current=true;setPending(command.type);
+    try{if(await send(command))clear()}finally{sending.current=false;setPending('')}
   }
   function submit(value:number,darts=0){
+    if(busy||sending.current||result||setup)return;
     if(value===remaining&&!darts){
       if(index<rows.length-1)return warn('Undo later visits before checking out.');
       if(!hint)return warn('No double checkout. Correct the score or tap Bust.');
@@ -103,18 +104,27 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     document.addEventListener('keydown',pressed);
     return ()=>document.removeEventListener('keydown',pressed);
   });
-  function correct(i:number){edit(i);input('');warn('')}
+  function correct(i:number){if(busy||sending.current||result)return;edit(i);input('');warn('')}
+  function quickScore(value:number){
+    if(busy||sending.current||result||orderPanel||panel)return;
+    input(String(value));warn('');submit(value);
+  }
+  function win(){
+    if(busy||sending.current||result||orderPanel||panel||editing!==null||!hint)return;
+    input(String(remaining));warn('');submit(remaining);
+  }
   function cell(p:number,start:number){
     const i=start+(game.starter===p?0:1),row=rows[i];
     if(!row){
-      const waiting=!result&&i===rows.length
-        ?<span role="status" aria-label={'Waiting for '+throwName(p,i)}><i className="throw-wait"/></span>:<span/>;
-      return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
+      const current=!result&&i===rows.length&&editing===null;
+      const waiting=current?<span className={digits?'pending-score':'pending-visit'} role="status" aria-label={digits?throwName(p,i)+' entered '+digits:'Waiting for '+throwName(p,i)}>{digits||<i className="throw-wait"/>}</span>:<span/>;
+      const info=current&&(hint||round.doubleIn&&remaining===round.game)?<span className="pending-hint">{hint?<><small>Checkout</small><b>{hint.join(' > ')}</b></>:'Double in'}</span>:<span/>;
+      return p?<>{info}{waiting}</>:<>{waiting}{info}</>;
     }
     const button=<button disabled={busy} onClick={()=>correct(i)}
       aria-label={'Edit '+throwName(p,i)+' visit '+(start/2+1)}
       className={editing===i?'selected':row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>
-      {row.value}{row.remaining===0&&<small className="visit-checkout"> {'×'}{game.checkout}</small>}
+      {editing===i&&digits?digits:row.value}{row.remaining===0&&!(editing===i&&digits)&&<small className="visit-checkout"> {'×'}{game.checkout}</small>}
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
@@ -138,7 +148,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       </div>)}
       <div className="legs match-leg-strip" aria-label={`Legs: ${players[0]} ${legs[0]}, ${players[1]} ${legs[1]}`}>
         <span className="leg-side">{members&&<span className="leg-team" title={players[0]}>{players[0]}</span>}</span>
-        <span className="legs-center"><small className="legs-label">Legs</small><b>{legs[0]}<i/>{legs[1]}</b></span>
+        <span className="legs-center"><b>{legs[0]}<i/>{legs[1]}</b></span>
         <span className="leg-side">{members&&<span className="leg-team" title={players[1]}>{players[1]}</span>}</span>
       </div>
     </section>
@@ -148,11 +158,8 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       {rows.map((row,i)=>i%2?null:<div className="row visit" key={i}>{cell(0,i)}<DartCount count={Math.max(row.count,rows[i+1]?.count||0)}/>{cell(1,i)}</div>)}
       {!result&&rows.length%2===0&&<div className="row visit">{cell(0,rows.length)}<span/>{cell(1,rows.length)}</div>}
     </section>
-    <div className={'entry'+(editing!==null?' editing':'')}>
-      <div className="left"><span>{editing!==null?'Edit ':''}{members?throwName(player,index):players[player].split(' ')[0]}{editing===null?'’s visit':''}</span>
-        <div className="total">{digits||(rows[index]?.value??'')}</div></div>
-      <div className="hint">{editing!==null?<button id="cancel" onClick={clear}>Cancel</button>:
-        hint?<>Checkout <b>{hint.join(' › ')}</b></>:round.doubleIn&&remaining===round.game?'Double in':''}</div>
+    <div className={'entry quick-entry'+(editing!==null?' editing':'')}>
+      <div className="quick-scores" role="group" aria-label={editing!==null?'Quick visit corrections':'Quick visit scores'}>{[26,45,60,85,100].map(n=><button key={n} type="button" disabled={busy||!!pending||result||orderPanel||!!panel} aria-label={'Score '+n} onClick={()=>quickScore(n)}>{n}</button>)}</div>
       <button className="keyboard-enter" disabled={busy||result||!digits} onClick={()=>key('Enter')} aria-label="Submit visit">Enter<CornerDownLeft aria-hidden="true"/></button>
     </div>
     <section className="pad">{['1','2','3','4','5','6','7','8','9','Backspace','0','Enter'].map(k=>
@@ -160,9 +167,9 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         {k==='Backspace'?<Delete/>:k==='Enter'?<>Enter<CornerDownLeft/></>:k}
       </button>)}</section>
     <div className="foot">
-      <button disabled={busy||!rows.length} onClick={()=>editing===null?execute({type:'undo'}):clear()}><Undo2/>{pending==='undo'?'Undoing…':'Undo'}</button><i/>
+      <button disabled={busy||!rows.length} onClick={()=>editing===null?execute({type:'undo'}):clear()}><Undo2/>{editing!==null?'Cancel':pending==='undo'?'Undoing…':'Undo'}</button><i/>
       <button disabled={busy} onClick={()=>submit(0)}><Ban/>Bust</button><i/>
-      <button disabled={busy||!rows.length} onClick={()=>correct(rows.length-1)}><Pencil/>Edit visit</button>
+      <button className="win-visit" disabled={busy||!!pending||result||setup||editing!==null||!hint} title={hint?'Finish this leg':'No valid double checkout'} onClick={win}><Trophy/>Win</button>
     </div>
     <dialog ref={dialog} className={result?'result-dialog':panel==='stats'?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!result&&!busy&&!setup)show('')}}>
       <h2 id="score-title">{title}</h2>
