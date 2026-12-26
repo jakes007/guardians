@@ -57,7 +57,7 @@ test('Worker displays preview, handles legacy alerts and routes only a notificat
   async function event(type,data){let work;let closed=false;handlers[type]({...data,waitUntil:p=>work=p,notification:{close:()=>closed=true}});await work;return closed}
   await event('push',{data:{json:()=>noticeDeviceAlert(draft,4)}});
   assert.equal(alerts[0].title,'Practice');assert.equal(alerts[0].body,'Friday');assert.equal(alerts[0].tag,'guardians-'+draft.key);assert.deepEqual(messages,['guardians-notification','guardians-notification']);assert.equal(navigations.length,0);
-  assert.equal(alerts[0].image,'/icons/guardians-notification-banner.jpg');assert.equal(alerts[0].badge,'/icons/guardians-notification-badge.png');assert.equal(alerts[0].actions[0].action,'open-message');assert.deepEqual(badges,[4]);
+  assert.equal(alerts[0].image,'/icons/guardians-notification-banner.jpg');assert.equal(alerts[0].badge,'/icons/guardians-notification-badge-gdc.png');assert.equal(alerts[0].actions[0].action,'open-message');assert.deepEqual(badges,[4]);
   for(const asset of ['icon','badge','image'])assert.ok(readFileSync(new URL('../public'+alerts[0][asset],import.meta.url)).length>0);
   await event('push',{});assert.equal(alerts[1].body,'You have a new club update.');
   await event('push',{data:{json:()=>noticeDeviceAlert({...draft,source:{kind:'player',id:'payment',player:first.id}},0)}});assert.equal(alerts[2].image,undefined);assert.equal(badges.at(-1),0);

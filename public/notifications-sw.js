@@ -15,7 +15,7 @@ self.addEventListener('push',event=>{
       tag:valid?notice.tag:'guardians-club-update'
     };
     try{await self.registration.showNotification(title,{...basic,
-      badge:'/icons/guardians-notification-badge.png',
+      badge:'/icons/guardians-notification-badge-gdc.png',
       ...(valid&&notice.branded===true?{image:'/icons/guardians-notification-banner.jpg'}:{}),
       actions:[{action:'open-message',title:'Open message'}]
     })}catch{await self.registration.showNotification(title,basic)}
