@@ -6,10 +6,12 @@ import {CircleAlert, MailCheck, X, Eye, EyeOff} from 'lucide-react';
 import {CodeSetup} from './code-setup';
 import {ActionFillLabel,startActionFill,completeActionFill,cancelActionFill} from '../action-fill';
 import {navigateDocument} from '../route-handoff';
+import {notificationDestination,notificationRequested} from '@/lib/notification-navigation';
 import Image from 'next/image';
 import Link from '@/app/page-link';
 
 type Mode = 'signin' | 'signup';
+function afterNotificationTap(path:string){return notificationDestination(path,notificationRequested(new URLSearchParams(location.search).get('notification')))}
 
 function SocialIcon({ provider }: { provider: 'apple' | 'google' | 'facebook' }) {
   if (provider === 'apple') return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.36 1.43c.08 1.03-.38 2.06-1.1 2.8-.72.74-1.9 1.32-2.9 1.24-.13-1.02.4-2.08 1.08-2.8.74-.8 2.02-1.36 2.92-1.24ZM20 17.13c-.5 1.16-.74 1.68-1.38 2.75-.9 1.36-2.16 3.06-3.72 3.08-1.32.02-1.68-.88-3.48-.87-1.8.01-2.2.9-3.52.88-1.56-.02-2.73-1.56-3.63-2.91-2.51-3.77-2.77-8.19-1.2-10.56 1.12-1.67 2.88-2.65 4.5-2.65 1.48 0 2.4.82 3.62.82 1.18 0 1.9-.82 3.64-.82 1.3 0 2.68.69 3.68 1.9-3.42 1.9-2.87 6.81 1.49 8.38Z"/></svg>;
@@ -94,6 +96,13 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
     return () => { document.removeEventListener('visibilitychange', resume); window.clearTimeout(expiry); };
   }, [waiting, signIn, busy]);
 
+  // On a portrait device keep the card's top anchored when a notice is dismissed.
+  // A resize/keyboard change returns to the normal responsive layout.
+  useEffect(()=>{
+    const reset=()=>{const screen=document.querySelector<HTMLElement>('.auth-screen');if(screen){delete screen.dataset.feedbackDismissed;screen.style.removeProperty('--auth-dismiss-top')}};
+    window.addEventListener('resize',reset);return()=>window.removeEventListener('resize',reset);
+  },[]);
+
   const sceneState = (sceneMode: Mode) => {
     if (mode === sceneMode) return outgoingMode ? 'auth-scene--arriving' : 'auth-scene--active';
     return outgoingMode === sceneMode ? 'auth-scene--departing' : '';
@@ -130,7 +139,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
           <h1 id="auth-title">{recover ? 'Reset password' : signIn ? 'Welcome back' : 'Set up your password'}</h1>
           {!signIn && !googleEmail && !waiting && <button type="button" className="setup-google" disabled={busy || googlePending} onClick={()=>{
             setGooglePending(true);
-            navigateDocument('/auth/google?intent=setup');
+            navigateDocument(afterNotificationTap('/auth/google?intent=setup'));
           }}>
             {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
             {googlePending ? 'Confirming…' : 'Already use Google? Confirm here first'}
@@ -161,7 +170,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
                 const result = await login(new FormData(form));
                 if (result === 'admin' || result === 'player') {
                   if(fillButton&&!await completeActionFill(fillButton)){setBusy(false);return}
-                  navigateDocument(result==='admin'?'/admin':'/player',true);
+                  navigateDocument(result==='admin'?'/admin':afterNotificationTap('/player'),true);
                   return;
                 }
                 if (waiting) setNotice('Verify your email first. Then choose Continue.');
@@ -169,7 +178,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
               } else {
                 const result = await createMemberAccount(new FormData(form));
                 if (result.ok) {
-                  if (result.signedIn) { navigateDocument('/player',true); return; }
+                  if (result.signedIn) { navigateDocument(afterNotificationTap('/player'),true); return; }
                   if (!result.sent) {
                     setError('Sign in with your password or Google to continue.');
                     setBusy(false);
@@ -229,7 +238,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
           {(error || notice) && <div className={'auth-feedback'+(error?' auth-feedback--error':'')} role={error?'alert':'status'}>
             {error ? <CircleAlert aria-hidden/> : <MailCheck aria-hidden/>}
             <span>{error || notice}</span>
-            <button type="button" aria-label="Dismiss message" onClick={()=>{setNotice('');setError('')}}><X/></button>
+            <button type="button" aria-label="Dismiss message" onClick={event=>{const screen=event.currentTarget.closest<HTMLElement>('.auth-screen'),panel=event.currentTarget.closest<HTMLElement>('.auth-panel');if(screen&&panel){screen.style.setProperty('--auth-dismiss-top',Math.max(0,panel.getBoundingClientRect().top)+'px');screen.dataset.feedbackDismissed='true'}event.currentTarget.blur();setNotice('');setError('');requestAnimationFrame(()=>{if(screen)screen.scrollTop=0;window.scrollTo(0,0)})}}><X/></button>
           </div>}
           <button ref={submitButton} className="primary-action fill-action" data-fill-state={busy&&signIn&&!recover&&!waiting?'pending':undefined} form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : waiting ? (busy ? 'Checking…' : 'Continue') : busy ? signIn ? <ActionFillLabel text="Signing in…"/> : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
           {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={()=>{setWaiting(false);setNotice('');setError('')}}>Edit details</button>
@@ -240,7 +249,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
             setBusy(true); setError(''); setNotice('');
             try {
               const result = await createMemberAccount(new FormData(form));
-              if (result.ok && result.signedIn) { navigateDocument('/player',true); return; }
+              if (result.ok && result.signedIn) { navigateDocument(afterNotificationTap('/player'),true); return; }
               if (result.ok && result.sent) setNotice('Verification requested again. Use the latest link in your inbox.');
               else setError('Could not resend. Wait a few minutes, then try again.');
             } catch { setError('Could not resend. Try again later.'); }
@@ -248,7 +257,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
           }}>Resend verification email</button>}
           {signIn && !recover && <><div className="or-divider"><span className="rule" />OR<span className="rule" /></div>
           <div className="social-options">
-            <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);navigateDocument('/auth/google')}} aria-label="Continue with Google">
+            <button className="social-button social-button--google" type="button" disabled={busy || googlePending} onClick={() => {setGooglePending(true);navigateDocument(afterNotificationTap('/auth/google'))}} aria-label="Continue with Google">
               {googlePending ? <span className="loading-ring"/> : <SocialIcon provider="google"/>}
             </button>
           </div></>}

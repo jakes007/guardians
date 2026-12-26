@@ -48,7 +48,7 @@ test('the shared route handoff covers old page and modals, waits for destination
 test('only a successful credential response completes the orange fill before navigation',()=>{
   const auth=readFileSync('app/auth/auth-experience.tsx','utf8');
   const success=auth.indexOf("if (result === 'admin' || result === 'player')");
-  const finish=auth.indexOf('await completeActionFill',success),navigation=auth.indexOf("navigateDocument(result==='admin'?'/admin':'/player',true)",finish);
+  const finish=auth.indexOf('await completeActionFill',success),navigation=auth.indexOf("navigateDocument(result==='admin'?'/admin':afterNotificationTap('/player'),true)",finish);
   assert.ok(success>0&&finish>success&&navigation>finish);
   assert.ok(auth.includes('aria-busy={busy} disabled={busy||googlePending}'));
   assert.ok(auth.includes('setBusy(false)'));

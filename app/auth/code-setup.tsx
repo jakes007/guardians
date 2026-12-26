@@ -1,6 +1,7 @@
 'use client';
 
 import {navigateDocument} from '@/app/route-handoff';
+import {notificationDestination,notificationRequested} from '@/lib/notification-navigation';
 import {useEffect,useState} from 'react';
 import {ArrowLeft, CircleAlert, Eye, EyeOff, MailCheck} from 'lucide-react';
 import {requestCode,checkCode,addPassword} from './code-actions';
@@ -30,7 +31,7 @@ export function CodeSetup({back}:{back:()=>void}){
   }
   return <>
     <h1 id="auth-title">{step==='email'?'Email me a code':step==='code'?'Enter your code':step==='signin'?'Password saved':'Set up your password'}</h1>
-    {step==='signin'?<a className="primary-action" href="/auth">Sign in</a>:
+    {step==='signin'?<a className="primary-action" href={notificationDestination('/auth',typeof location!=='undefined'&&notificationRequested(new URLSearchParams(location.search).get('notification')))}>Sign in</a>:
     <form className="fields code-setup" method="post" noValidate onSubmit={async event=>{
       event.preventDefault();
       if(busy)return;
@@ -47,7 +48,7 @@ export function CodeSetup({back}:{back:()=>void}){
           if(password!==data.get('confirmPassword'))return report('Passwords do not match.');
           data.set('email',email);
           const result=await addPassword(data);
-          if(result==='player')return navigateDocument('/player',true);
+          if(result==='player')return navigateDocument(notificationDestination('/player',notificationRequested(new URLSearchParams(location.search).get('notification'))),true);
           if(result==='signin')return go('signin');
           go('email');report('Setup could not finish. Request a new code or sign in.');
         }

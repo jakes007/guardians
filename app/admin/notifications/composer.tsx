@@ -2,7 +2,7 @@
 
 import {useRef,useState} from 'react';
 import {CalendarDays,CheckCheck,ChevronRight,Mail,Send,Smartphone,Users,Wallet,X} from 'lucide-react';
-import type {Recipient,Source} from '@/lib/notice-policy';
+import {noticeDeviceAlert,type Recipient,type Source} from '@/lib/notice-policy';
 import {publish,receipts,sentHistory,sources} from './actions';
 
 const modes=['Custom','Fixture','Player statement','Club statement'] as const;
@@ -20,6 +20,7 @@ export default function Composer({players,unlinked}:{players:Recipient[];unlinke
   const [detail,inspect]=useState<History[number]>(),[read,setRead]=useState<boolean[]>([]);
   const modal=useRef<HTMLDialogElement>(null),key=useRef(''),lock=useRef(false);
   const personal=mode==='Player statement',to=players.filter(p=>chosen.includes(p.id));
+  const deviceAlert=noticeDeviceAlert({key:"preview",title,message,source});
   const kind=personal?'player':mode==='Fixture'?'fixture':'club';
   function reset(){setSource(undefined);setOptions(undefined);setTitle('');setMessage('');key.current='';fail('');report('')}
   async function run(label:string,fn:()=>Promise<void>){
@@ -103,7 +104,7 @@ export default function Composer({players,unlinked}:{players:Recipient[];unlinke
         <label>Title<input value={title} maxLength={120} placeholder="Practice night" onChange={e=>{setTitle(e.target.value);key.current=''}}/></label>
         <label>Message<textarea value={message} maxLength={1000} placeholder="Write your update…" onChange={e=>{setMessage(e.target.value);key.current=''}}/></label>
         <div className="line"><span>Player inbox</span><small>{message.length} / 1000</small></div>
-        <button role="switch" aria-checked={push} className="dispatch-row" onClick={()=>{setPush(!push);key.current=''}}><Smartphone/><span>Also send device alert<small>Only on devices with alerts enabled</small></span><i/></button>
+        <button role="switch" aria-checked={push} className="dispatch-row" onClick={()=>{setPush(!push);key.current=''}}><Smartphone/><span>Also send device alert<small>{source?.kind==='player'||source?.kind==='club'?'Discreet alert on enabled devices':'Message preview on enabled devices'}</small></span><i/></button>
         <button className="orange" disabled={!to.length||to.length>150||!title.trim()||!message.trim()||(mode!=='Custom'&&!source)} onClick={preview}>Review notification <ChevronRight/></button>
         {to.length>150&&<p>Choose up to 150 players per send.</p>}
       </section>
@@ -117,7 +118,7 @@ export default function Composer({players,unlinked}:{players:Recipient[];unlinke
           <button disabled={!!busy} onClick={()=>showReads(detail)}>{busy||'Refresh read status'}</button></>:
         <><strong>{to.length===1?'Private message':to.length+' individual inboxes'}</strong>
           <p>{to.map(p=>p.name).join(', ')}</p>
-          {push&&<p>Device alert | You have a new club update.</p>}
+          {push&&<p>Device alert | {deviceAlert.title}<br/>{deviceAlert.body}</p>}
           {error&&<p role="alert">{error}</p>}
           <button className="orange" disabled={!!busy} onClick={send}><Send/>{busy?'Sending…':'Send now'}</button>
           <button disabled={!!busy} onClick={()=>modal.current?.close()}>Back to edit</button></>}

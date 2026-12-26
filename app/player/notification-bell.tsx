@@ -3,12 +3,13 @@
 import {useEffect,useRef,useState} from 'react';
 import {Bell,CheckCheck,X} from 'lucide-react';
 import {playerNotifications,playerUnread,markPlayerNotification} from './notifications';
+import {consumeNotificationIntent} from '@/lib/notification-navigation';
 
 type Page=Awaited<ReturnType<typeof playerNotifications>>;
 type Item=Page['items'][number];
 const date=new Intl.DateTimeFormat('en-ZA',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Johannesburg'});
 
-export function NotificationBell({initialUnread}:{initialUnread:number}){
+export function NotificationBell({initialUnread,openInbox=false}:{initialUnread:number;openInbox?:boolean}){
   const [unread,setUnread]=useState(initialUnread),[open,setOpen]=useState(false);
   const [items,setItems]=useState<Item[]>([]),[next,setNext]=useState<number|null>(null);
   const [loading,setLoading]=useState(false),[busy,setBusy]=useState<number|'all'|null>(null),[error,setError]=useState('');
@@ -40,6 +41,8 @@ export function NotificationBell({initialUnread}:{initialUnread:number}){
     return()=>navigator.serviceWorker.removeEventListener('message',received);
   },[open]);
   function show(){setOpen(true);setItems([]);setNext(null);void load()}
+  // Only a notification-tap URL opens the inbox. Consume it before a refresh/back event.
+  useEffect(()=>{if(openInbox&&consumeNotificationIntent())show()},[openInbox]);
   function close(){latest.current++;setLoading(false);setOpen(false);setError('')}
   async function mark(seq:number|'all'){
     if(mutating.current)return;

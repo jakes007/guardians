@@ -5,6 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import {notificationDestination} from './notification-navigation';
 import {findMemberGrant,memberIdleDeadline,parseMemberCookie} from './member-session-policy';
 
 export const cookieName = '__Host-guardians';
@@ -65,8 +66,8 @@ export async function currentPlayer(){
     return {...identity,playerId,name:[player.get('firstName'),player.get('surname')].filter(Boolean).join(' '),sessionIdleExpiresAt:memberIdleDeadline(grant),sessionExpiresAt:grant.expiresAt};
   }catch{return null}
 }
-export async function requirePlayer(){
+export async function requirePlayer(openInbox=false){
   const player=await currentPlayer();
   if(player)return player;
-  redirect((await cookies()).get(memberCookieName)?.value?'/auth?error=session-ended':'/auth?mode=signin');
+  redirect(notificationDestination((await cookies()).get(memberCookieName)?.value?'/auth?error=session-ended':'/auth?mode=signin',openInbox));
 }

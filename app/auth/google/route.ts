@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { memberCookieName } from '@/lib/guardians';
 import { allowAttempt, createMemberSession, decrypt, encrypt, firebaseRequest, secureCookie } from '@/lib/admin-security';
 import {memberActivityMarker} from '@/lib/member-session-policy';
+import {notificationDestination,notificationRequested} from '@/lib/notification-navigation';
 
 const productionOrigin = 'https://guardians-darts.vercel.app';
 const oauthCookie = '__Host-guardians-oauth';
@@ -20,23 +21,29 @@ export async function GET(request: NextRequest) {
   const callback = origin + '/auth/google';
   const params = request.nextUrl.searchParams;
   const jar = await cookies();
+  let openInbox=notificationRequested(params.get('notification'));
   const fail = (reason: string, publicError = 'google') => {
     console.error('[google-auth]', reason);
-    return NextResponse.redirect(origin + '/auth?error=' + publicError);
+    return NextResponse.redirect(origin + notificationDestination('/auth?error=' + publicError,openInbox));
   };
   let stage = 'configuration';
   try {
     const clientId = process.env.GUARDIANS_GOOGLE_ID;
     const clientSecret = process.env.GUARDIANS_GOOGLE_SECRET;
     if (!clientId || !clientSecret) return fail('missing_oauth_configuration');
-    if (params.has('error')) return fail('provider_returned_error');
+    if (params.has('error')) {
+      // Keep the intent on a cancelled provider round trip only after checking the saved OAuth state.
+      try{const prior=JSON.parse(decrypt(jar.get(oauthCookie)?.value||''));if(prior.expires>Date.now()&&prior.state===params.get('state'))openInbox=prior.openInbox===true}catch{}
+      jar.set(oauthCookie,'',{...secureCookie,maxAge:0});
+      return fail('provider_returned_error');
+    }
     stage = 'rate_limit';
     if (!await allowAttempt('google:' + (request.headers.get('x-vercel-forwarded-for') || 'local'),30)) return fail('rate_limited');
     if (!params.has('code')) {
       stage = 'authorization_start';
       const state = randomBytes(32).toString('base64url');
       const verifier = randomBytes(32).toString('base64url');
-      jar.set(oauthCookie,encrypt(JSON.stringify({state,verifier,setup:params.get('intent')==='setup',expires:Date.now()+300000})),{...secureCookie,maxAge:300});
+      jar.set(oauthCookie,encrypt(JSON.stringify({state,verifier,setup:params.get('intent')==='setup',openInbox,expires:Date.now()+300000})),{...secureCookie,maxAge:300});
       const query = new URLSearchParams({
         client_id:clientId,redirect_uri:callback,response_type:'code',scope:'openid email',
         state,code_challenge:createHash('sha256').update(verifier).digest('base64url'),
@@ -50,6 +57,7 @@ export async function GET(request: NextRequest) {
     if (!cookie) return fail('missing_oauth_state_cookie');
     const saved = JSON.parse(decrypt(cookie));
     if (saved.expires < Date.now() || saved.state !== params.get('state')) return fail('invalid_oauth_state');
+    openInbox=saved.openInbox===true;
     stage = 'google_token_exchange';
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token',{
       method:'POST',cache:'no-store',signal:AbortSignal.timeout(10000),
@@ -83,7 +91,7 @@ export async function GET(request: NextRequest) {
       if (reason === 'account_already_linked' || reason === 'player_already_linked') return fail(reason, 'player-link');
       return fail('player_link_failed');
     }
-    const result = NextResponse.redirect(origin + (saved.setup ? '/auth?mode=setup&google=1' : '/player'));
+    const result = NextResponse.redirect(origin + notificationDestination(saved.setup ? '/auth?mode=setup&google=1' : '/player',openInbox));
     result.cookies.set(memberCookieName, session, {...secureCookie, maxAge: 7200});
     result.cookies.set(memberActivityMarker,Date.now().toString(36),{...secureCookie,httpOnly:false,maxAge:7200});
     return result;

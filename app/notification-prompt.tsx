@@ -58,7 +58,7 @@ function retryLater(owner:string){
   try{localStorage.setItem(retryKey(owner),String(Date.now()+300000))}catch{}
 }
 
-export function NotificationPrompt({owner,role}:{owner:string;role:Role}){
+export function NotificationPrompt({owner,role,deferPrompt=false}:{owner:string;role:Role;deferPrompt?:boolean}){
   const dialog=useRef<HTMLDialogElement>(null),sending=useRef(false);
   const [mode,setMode]=useState<PromptMode|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const open=mode!==null;
@@ -78,14 +78,14 @@ export function NotificationPrompt({owner,role}:{owner:string;role:Role}){
     // a reason to reopen this modal, including after changing system settings.
     let deferred=false;
     try{deferred=sessionStorage.getItem('notification-later:'+owner)==='1'}catch{}
-    if(!repairGranted()&&!deferred){
+    if(!repairGranted()&&!deferred&&!deferPrompt){
       if(appleTouch()&&!isInstalled())setMode('apple');
       else if(supported)setMode(Notification.permission==='denied'?'blocked':'enable');
     }
     function visible(){if(!document.hidden)repairGranted()}
     document.addEventListener('visibilitychange',visible);
     return()=>document.removeEventListener('visibilitychange',visible);
-  },[owner,role]);
+  },[owner,role,deferPrompt]);
   useEffect(()=>{
     const node=dialog.current;
     if(!open||!node)return;

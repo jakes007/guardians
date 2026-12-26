@@ -57,8 +57,8 @@ export async function playerData(){
   return personal(await requirePlayer());
 }
 
-export async function playerDashboardData(){
-  const member=await requirePlayer();
+export async function playerDashboardData(openInbox=false){
+  const member=await requirePlayer(openInbox);
   return {data:await personal(member),pushOwner:createHash('sha256').update('push:player:'+member.uid).digest('hex')};
 }
 

@@ -106,7 +106,7 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
   </article>;
 }
 
-export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;preview?:boolean;initialUnread?:number}){
+export function Dashboard({data,preview=false,initialUnread=0,openInbox=false}:{data:Personal;preview?:boolean;initialUnread?:number;openInbox?:boolean}){
   const {events,entries,name}=data;
   const router=useRouter(),[pending,start]=useTransition();
   const [tab,choose]=useState(0),[night,setNight]=useState(-1),[account,select]=useState(''),[game,inspect]=useState<Game>();
@@ -119,7 +119,7 @@ export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;pr
       try{setCash(await clubStatement())}catch{fail(true)}
     });
   }
-  const scroll=useRef<HTMLElement>(null);
+  const scroll=useRef<HTMLElement>(null),signingOut=useRef(false);
   const nights=events.filter(n=>n.games.length),current=nights[night];
   const visible=current?[current]:nights,games=visible.flatMap(n=>n.games),s=stats(games);
   const balances=accounts.map(a=>entries.reduce((n,r)=>n+(r.category===a?r.cents:0),0));
@@ -143,7 +143,7 @@ export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;pr
       feed=new EventSource('/api/player-session');
       feed.onmessage=event=>{
         if(event.data==='ended'){
-          disconnect();lock();navigateDocument('/auth?error=session-ended',true);
+          disconnect();lock();if(!signingOut.current)navigateDocument('/auth?error=session-ended',true);
         }else if(event.data==='active'){
           if(panel)panel.style.visibility='';
           window.clearTimeout(timer);
@@ -173,7 +173,7 @@ export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;pr
     <header><Link href="/home" aria-label="Guardians home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
       <nav>{[LayoutDashboard,ChartNoAxesColumn,Wallet].map((Icon,i)=><button key={i} aria-pressed={tab===i} onClick={()=>go(i)}><Icon/>{['Overview','My game','Statement'][i]}</button>)}</nav>
       <button aria-label="Refresh dashboard" disabled={pending||loading} onClick={()=>{if(club){setCash(undefined);openClub(true)}else start(()=>router.refresh())}}><RefreshCw className={pending||loading?'spin':''}/></button>
-      {!preview&&<NotificationBell initialUnread={initialUnread}/>}<Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut/>}
+      {!preview&&<NotificationBell initialUnread={initialUnread} openInbox={openInbox}/>}<Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut onSignOut={()=>{signingOut.current=true}}/>}
     </header>
   </div><div className="shell">
     {tab===0&&<>

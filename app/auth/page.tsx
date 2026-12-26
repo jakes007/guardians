@@ -2,12 +2,13 @@ import { setupMailReady } from '@/lib/setup-email';
 import { currentPlayer } from '@/lib/guardians';
 import { redirect } from 'next/navigation';
 import { AuthExperience } from './auth-experience';
+import {notificationDestination,notificationRequested} from '@/lib/notification-navigation';
 
-type AuthPageProps = { searchParams: Promise<{ mode?: string; error?: string; verified?: string; google?: string }> };
+type AuthPageProps = { searchParams: Promise<{ mode?: string; error?: string; verified?: string; google?: string; notification?: string|string[] }> };
 
 export default async function AuthPage({ searchParams }: AuthPageProps) {
   const params = await searchParams;
-  if (params.mode === 'signup') redirect('/auth');
+  if (params.mode === 'signup') redirect(notificationDestination('/auth',notificationRequested(params.notification)));
   const mode = params.mode === 'setup' ? 'signup' : 'signin';
   const verifiedPlayer = params.google === '1' && mode === 'signup' ? await currentPlayer() : null;
   const initialError = params.error === 'reset-pending'

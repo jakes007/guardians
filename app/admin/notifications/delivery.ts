@@ -3,7 +3,7 @@ import * as webpush from 'web-push';
 import {services} from '@/lib/guardians';
 import {decrypt,digest} from '@/lib/admin-security';
 import {parsePushSubscription} from '@/lib/push-enrollment';
-import type {Notice} from '@/lib/notice-policy';
+import {noticeDeviceAlert,type Notice} from '@/lib/notice-policy';
 
 export function recipient(row:FirebaseFirestore.DocumentSnapshot){
   const uid=row.get('authUid');
@@ -49,15 +49,15 @@ export async function deliver(admin:string,notice:Notice){
   });
   if(typeof result==='string')return result;
   if(!push)return 'inbox';
-  // Push is an optional, generic signal. A device failure cannot roll back or repeat the inbox delivery.
+  // Push is optional. Financial messages use a generic signal; device failure cannot roll back or repeat the inbox.
   try{
-    const accepted=await alertDevices(result);
+    const accepted=await alertDevices(result,JSON.stringify(noticeDeviceAlert(notice)));
     await sent.update({accepted});
     return accepted;
   }catch{return 'unknown'}
 }
 
-async function alertDevices(targets:Map<string,string>){
+async function alertDevices(targets:Map<string,string>,payload:string){
   const {db}=services(),config=await db.doc('notificationConfig/webPush').get();
   if(!config.exists)return 0;
   const vapidDetails={subject:'mailto:guardiansdc@hotmail.com',publicKey:config.get('publicKey'),privateKey:decrypt(config.get('privateKey'))};
@@ -70,7 +70,7 @@ async function alertDevices(targets:Map<string,string>){
       try{
         const device=parsePushSubscription(JSON.parse(decrypt(row.get('subscription'))));
         if(!device||digest(device.endpoint)!==row.id)return;
-        await webpush.sendNotification(device,null,{vapidDetails,TTL:3600,timeout:5000});
+        await webpush.sendNotification(device,payload,{vapidDetails,TTL:3600,timeout:5000});
         accepted++;
       }catch(error){
         if([404,410].includes((error as {statusCode?:number})?.statusCode||0)){
