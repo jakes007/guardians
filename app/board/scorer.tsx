@@ -64,7 +64,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   async function execute(command:Command){
     if(review||busy||sending.current)return;
     sending.current=true;setPending(command.type);
-    try{if(await send(command))clear()}finally{sending.current=false;setPending('')}
+    try{const ok=await send(command);if(!ok||command.type!=='visit')clear()}finally{sending.current=false;setPending('')}
   }
   function submit(value:number,darts=0){
     if(busy||sending.current||result||setup)return;
@@ -78,8 +78,11 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     catch(e){return warn((e as Error).message)}
     void execute(action);
   }
+  // Allow the next score to be typed while the previous save is in flight.
+  // Submission and corrections remain locked until the server confirms it.
+  const typingAhead=busy&&pending==='visit'&&!result&&!panel&&!message&&!recovery;
   function key(value:string){
-    if(review||busy||result||orderPanel)return;
+    if(review||(busy&&!typingAhead)||result||orderPanel)return;
     if(panel){
       if(panel==='checkout'&&/^[123]$/.test(value)&&paths[Number(value)])submit(remaining,Number(value));
       return;
@@ -165,7 +168,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <button className="keyboard-enter" disabled={busy||result||!digits} onClick={()=>key('Enter')} aria-label="Submit visit">Enter<CornerDownLeft aria-hidden="true"/></button>
     </div>
     <section className="pad">{['1','2','3','4','5','6','7','8','9','Backspace','0','Enter'].map(k=>
-      <button key={k} disabled={busy} className={'key'+(k==='Enter'?' enter':'')} aria-label={k} onClick={()=>key(k)}>
+      <button key={k} disabled={busy&&(!typingAhead||k==='Enter')} className={'key'+(k==='Enter'?' enter':'')} aria-label={k} onClick={()=>key(k)}>
         {k==='Backspace'?<Delete/>:k==='Enter'?<>Enter<CornerDownLeft/></>:k}
       </button>)}</section>
     <div className="foot">

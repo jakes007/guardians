@@ -240,3 +240,20 @@
   .guardian-admin.command #finance .pair button{gap:3px;padding-inline:2px}
   .guardian-admin.command #finance .pair button>svg{width:14px;height:14px}
 }
+
+/* Keep the main actions visible on shorter screens. */
+.guardian-admin.command .control-grid .glass.setup{gap:12px;padding:clamp(14px,1.25vw,22px);justify-content:flex-start}
+.guardian-admin.command .setup .formats{gap:8px}
+@media(min-width:1000px) and (max-height:820px){
+ .guardian-admin.command .control-grid .glass.setup{gap:8px}
+ .guardian-admin.command .control-grid .setup .formats button{padding-block:6px;min-height:48px}
+}
+#admin-panel-dialog:is(.calendar-data-modal,[aria-label="Live boards"]){height:fit-content;max-height:85dvh}
+#admin-panel-dialog .live-event .board-state{display:inline-flex;align-items:center;gap:8px;color:#bac5df;font-size:15px}
+#admin-panel-dialog .board-state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#admin-panel-dialog .live-event [data-state=live]{color:#ff6473}
+#admin-panel-dialog .live-event [data-state=ready]{color:#65e5b4}
+#admin-panel-dialog .live-event [data-state=paused]{color:#ffab65}
+#admin-panel-dialog .password-save{background:#ff7a1a;color:#090a10;font-weight:750;justify-content:center}
+#admin-panel-dialog.dock-menu .more-links>:is(button,a)>svg:last-child{width:20px;height:20px;stroke-width:2.6;color:#ff7a1a}
+#admin-panel-dialog.dock-menu .more-links>:is(button,a){font-size:17px;background:#202945}

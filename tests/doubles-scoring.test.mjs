@@ -6,7 +6,7 @@ const base=new URL('../',import.meta.url);
 const id='f'.repeat(64),uuid=n=>String(n).padStart(8,'0')+'-1111-4111-8111-'+String(n).padStart(12,'0');
 const hash=v=>createHash('sha256').update(v).digest('hex');
 let jar=new Map(),sameOrigin=true;
-globalThis.doublesMocks={services:()=>({db:globalThis.doublesDb}),requireAdmin:async()=>({uid:'mock',name:'Admin'}),allowAttempt:async()=>true,digest:hash,secureCookie:{},sameOrigin:async()=>sameOrigin,headers:async()=>({get:()=>null}),cookies:async()=>({get:k=>jar.has(k)?{value:jar.get(k)}:undefined,set:(k,v)=>jar.set(k,v)}),encrypt:v=>v,decrypt:v=>v};
+globalThis.doublesMocks={services:()=>({db:globalThis.doublesDb}),requireAdmin:async()=>({uid:'mock',name:'Admin'}),allowAttempt:async()=>true,digest:hash,secureCookie:{},sameOrigin:async()=>sameOrigin,headers:async()=>({get:()=>null}),cookies:async()=>{const requestJar=jar;return {get:k=>requestJar.has(k)?{value:requestJar.get(k)}:undefined,set:(k,v)=>requestJar.set(k,v)}},encrypt:v=>v,decrypt:v=>v};
 const hook=registerHooks({resolve(name,ctx,next){
  if(['@/lib/guardians','@/lib/admin-security','next/headers','server-only'].includes(name))return {shortCircuit:true,url:'data:text/javascript,export const {services,requireAdmin,allowAttempt,digest,secureCookie,sameOrigin,headers,cookies,encrypt,decrypt}=globalThis.doublesMocks'};
  if(name.startsWith('@/lib/'))return next(new URL('lib/'+name.slice(6)+'.ts',base).href,ctx);
@@ -112,4 +112,29 @@ test('Combined doubles competition derives knockout qualifiers after completion 
  saved.active=-1;saved.status='Round complete';
  assert.equal(await startDoublesRound(m.db,id,'mock',4,1),'');assert.equal(m.rows.get(m.root).plan.rounds[1].order[0],game.b);
  const teams=setup(fixture('Round robin','Teams',-1));assert.notEqual(await activateDoublesScoring(teams.db,id,'mock',3),'');assert.equal(teams.writes.length,0);
+});
+
+test('Three independent stations share a round read and write without merging their score histories',async()=>{
+ const ids=Array.from({length:6},(_,i)=>uuid(i+1)),r=makeRound(ids);
+ const {root,rows,reads,writes}=setup({status:'Live',active:0,boards:[1,2,3],secret:{salt:'test'},plan:{rounds:[r]}});
+ const claims={},games=matches(r).slice(0,3),roundPath=root+'/rounds/0';
+ const sessions=games.map(({key},i)=>{
+   const board=i+1,raw=board+'.'+'a'.repeat(64);
+   rows.set(root+'/stations/'+board,{owner:hash(raw),salt:'test',seen:Date.now(),expires:Date.now()+60000});
+   claims[key]={board,version:0,token:'board'+board,game:newGame()};
+   return raw;
+ });
+ rows.set(roundPath,{started:1,claims,results:{},manual:{}});
+ function submit(i,version=0){
+   jar=new Map([['__Host-board-'+id,sessions[i]]]);
+   const key=games[i].key;
+   return record(id,0,key,claims[key].token,version,{type:'visit',index:0,value:[180,140,100][i],darts:0});
+ }
+ assert.deepEqual(await Promise.all([0,1,2].map(i=>submit(i))),[true,true,true]);
+ assert.equal(reads.length,5);
+ assert.equal(writes.length,4);
+ assert.equal(writes.filter(path=>path===roundPath).length,1);
+ assert.deepEqual(games.map(({key})=>rows.get(roundPath).claims[key].game.visits),[[180],[140],[100]]);
+ assert.equal(await submit(0),false);
+ assert.equal(writes.length,4);
 });

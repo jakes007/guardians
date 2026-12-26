@@ -127,13 +127,13 @@ export default function Watch(){
         const outcome=scoreboardWinner(b.legs,b.left,b.detail?.checkout??0,!!b.detail?.finished);
         const started=!!b.detail&&(b.detail.rows.length>0||b.detail.currentLeg>1);
         const canThrow=!!b.detail&&b.online&&!offline&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!outcome;
-        return <button key={b.board} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
+        return <button key={b.board} data-final={!!last} disabled={!b.detail} onClick={()=>{setDirection(0);select({...b,eventId:event.id})}}>
           <span className="watch-title"><span className="watch-board-name">Board {b.board}</span>
             <img alt="" src={'/guardians/guardian-'+['slotted-640','folded','plumed-640'][b.board-1]+'.webp'}/>
             <span className="watch-board-status"><small data-live={!!b.detail&&b.online&&!b.detail.paused&&!b.detail.finished&&!b.detail.checkout&&!offline}>{last?'Final':b.detail?.paused?'Game paused':!b.online?'Board idle':b.detail?.finished?'Awaiting result':b.detail?.checkout?'Leg complete':b.detail?'Live':'Ready'}</small>{b.detail&&<ViewerCount count={viewers?viewers.byScope[b.detail.id]??0:undefined} className="board-viewer-count"/>}</span>{b.detail&&<ArrowUpRight/>}
           </span>
           {b.detail?<><span className="watch-line"><span/> <small>Legs</small><small>Left</small></span>
-            {b.players.map((name,i)=><span key={i} className={'watch-line'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):b.online&&!b.detail?.paused&&b.detail?.turn===i?' throwing':'')}>
+            {b.players.map((name,i)=><span key={i} className={'watch-line'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):canThrow&&b.detail?.turn===i?' throwing':'')}>
               <span className={b.members?.[i]?"watch-team-cell":undefined}>{b.members?.[i]?<WatchTeam name={name} members={b.members[i]} started={started} member={b.detail?.turn!=null&&b.detail.turn>=0?(b.detail.turn===i?b.detail.thrower:b.detail.nextThrower):null} role={started&&canThrow&&b.detail?.turn!=null&&b.detail.turn>=0?(b.detail.turn===i?"To throw":"Next to throw"):undefined}/>:name}{outcome?.player===i&&<small className="winner-label">{outcome.kind==='match'?'Winner':'Leg winner'}</small>}</span><b>{b.legs[i]}</b><strong key={b.left[i]}>{b.left[i]}</strong>
             </span>)}</>:last?last.players.map((name,i)=><span key={i} className={'final-row'+(last.legs[i]>last.legs[1-i]?' won':'')}><span>{name}</span>{last.legs[i]>last.legs[1-i]&&<small>Winner</small>}<b>{last.legs[i]}</b></span>):<span className="waiting">No game in progress</span>}
         </button>

@@ -134,52 +134,89 @@ export async function openMatch(id:string,index:number,key:string,revision:numbe
   });
 }
 
+// Coalesce independent tablet visits on this worker. Firestore still arbitrates
+// across workers, admin edits and connections that change hands.
+type VisitRequest={session:Session;key:string;token:string;version:number;command:Command;resolve:(ok:boolean)=>void;reject:(err:unknown)=>void};
+const queues=new Map<string,VisitRequest[]>();
+async function flushVisits(id:string,index:number,queue:VisitRequest[]){
+  const ref=event(id),round=ref.collection('rounds').doc(String(index));
+  while(queue.length){
+    const batch=queue.splice(0,3);
+    try{
+      const boards=[...new Set(batch.map(x=>x.session.board))];
+      const accepted=await services().db.runTransaction(async tx=>{
+        const [doc,row,...stations]=await tx.getAll(ref,round,...boards.map(b=>slot(id,b)));
+        if(doc.get('active')!==index||!row.exists||row.get('finished'))return batch.map(()=>false);
+        const r=(doc.get('plan') as Plan).rounds[index],results:Results=row.get('results');
+        const list=matches(r,results,row.get('manual'));
+        const claims:Claims=row.get('claims')||{};
+        const updates:Record<string,unknown>={claims};
+        const lastResult={...row.get('lastResult')},lastRemaining={...row.get('lastRemaining')};
+        const saved=new Set<number>();
+        const now=Date.now();
+        const ok=batch.map(({session,key,token,version,command})=>{
+          const station=stations[boards.indexOf(session.board)];
+          if(saved.has(session.board)||!authorized(session,station,doc))return false;
+          const match=list.find(m=>m.key===key),claim=claims[key];
+          if(!match||results[key]||claim?.board!==session.board||(claim.token||'legacy')!==token||(claim.version||0)!==version)return false;
+          const game=claim.game||newGame();
+          if(command.type==='exit'){
+            if(!game.visits.length&&!game.legs.some(Boolean)){
+              delete claims[key];
+              tx.delete(ref.collection('games').doc(row.get('started')+'_'+key));
+            }else{claim.paused=true;claim.version=version+1}
+          }else if(command.type==='resume'){
+            if(!claim.paused)return false;
+            claim.paused=false;
+            claim.version=version+1;
+          }else if(claim.paused)return false;
+          else if(command.type==='finish'){
+            const score=tally(game,r,match);
+            if(!score.finished)return false;
+            const [a,b]=score.legs,[avgA,avgB]=score.averages;
+            if(!validScore(r,match,{a,b,avgA,avgB}))return false;
+            results[key]={a,b,avgA,avgB};
+            lastResult[session.board]=key;
+            lastRemaining[session.board]=score.left;
+            Object.assign(updates,{results,lastResult,lastRemaining});
+            delete claims[key];
+          }else{
+            try{claim.game=applyCommand(game,command,r,match)}catch{return false}
+            claim.version=version+1;
+          }
+          if(command.type!=='exit'&&command.type!=='resume'){
+            const log=ref.collection('games').doc(row.get('started')+'_'+key);
+            const entry={...command,board:session.board,at:Date.now(),version:version+1};
+            tx.set(log,{started:row.get('started'),actions:{[token+'_'+version]:entry}},{merge:true});
+          }
+          saved.add(session.board);
+          if(station.get('seen')<now-15000)tx.update(station.ref,{seen:now});
+          return true;
+        });
+        if(saved.size)tx.update(round,updates);
+        return ok;
+      });
+      batch.forEach((item,i)=>item.resolve(accepted[i]));
+    }catch(err){batch.forEach(item=>item.reject(err))}
+  }
+  queues.delete(id+'/'+index);
+}
+
 export async function record(id:string,index:number,key:string,token:string,version:number,command:Command){
   const session=await identity(id);
   if(!session||!await sameOrigin()||!Number.isInteger(index)||index<0||!command||JSON.stringify(command).length>200)return false;
-  const ref=event(id);
-  return services().db.runTransaction(async tx=>{
-    const [doc,station,row]=await tx.getAll(ref,slot(id,session.board),ref.collection('rounds').doc(String(index)));
-    if(!authorized(session,station,doc)||doc.get('active')!==index||!row.exists||row.get('finished'))return false;
-    const r=(doc.get('plan') as Plan).rounds[index],results:Results=row.get('results'),claims:Claims=row.get('claims');
-    const match=matches(r,results,row.get('manual')).find(m=>m.key===key);
-    const claim=claims[key];
-    if(!match||results[key]||claim?.board!==session.board||(claim.token||'legacy')!==token||(claim.version||0)!==version)return false;
-    const game=claim.game||newGame();
-    const updates:Record<string,unknown>={claims};
-    if(command.type==='exit'){
-      if(!game.visits.length&&!game.legs.some(Boolean)){
-        delete claims[key];
-        tx.delete(ref.collection('games').doc(row.get('started')+'_'+key));
-      }else{claim.paused=true;claim.version=version+1}
-    }else if(command.type==='resume'){
-      if(!claim.paused)return false;
-      claim.paused=false;
-      claim.version=version+1;
-    }else if(claim.paused)return false;
-    else if(command.type==='finish'){
-      const score=tally(game,r,match);
-      if(!score.finished)return false;
-      const [a,b]=score.legs,[avgA,avgB]=score.averages;
-      if(!validScore(r,match,{a,b,avgA,avgB}))return false;
-      results[key]={a,b,avgA,avgB};
-      Object.assign(updates,{results,
-        lastResult:{...row.get('lastResult'),[session.board]:key},
-        lastRemaining:{...row.get('lastRemaining'),[session.board]:score.left}
-      });
-      delete claims[key];
-    }else{
-      try{claim.game=applyCommand(game,command,r,match)}catch{return false}
-      claim.version=version+1;
+  if(!/^[a-f0-9]{64}$/.test(id)||index<0||!Number.isSafeInteger(index))return false;
+  const scope=id+'/'+index;
+  return new Promise<boolean>((resolve,reject)=>{
+    let queue=queues.get(scope);
+    if(!queue){
+      const pending:VisitRequest[]=[];
+      queues.set(scope,pending);
+      queue=pending;
+      setTimeout(()=>void flushVisits(id,index,pending),12);
     }
-    if(command.type!=='exit'&&command.type!=='resume'){
-      const log=ref.collection('games').doc(row.get('started')+'_'+key);
-      const entry={...command,board:session.board,at:Date.now(),version:version+1};
-      tx.set(log,{started:row.get('started'),actions:{[token+'_'+version]:entry}},{merge:true});
-    }
-    tx.update(row.ref,updates);
-    if(station.get('seen')<Date.now()-15000)tx.update(station.ref,{seen:Date.now()});
-    return true;
+    if(queue.length>=12){resolve(false);return}
+    queue.push({session,key,token,version,command,resolve,reject});
   });
 }
 

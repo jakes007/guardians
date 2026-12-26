@@ -65,7 +65,12 @@ function Breakdown({game,close}:{game:Game;close:()=>void}){
 }
 function Form({nights,open}:{nights:Night[];open:(v:number)=>void}){
   const values=nights.slice(0,6).map(n=>stats(n.games).average),top=Math.max(1,...values.map(v=>v||0));
+  const [latest,previous]=values;
+  const delta=latest!=null&&previous!=null?Number((latest-previous).toFixed(2)):null;
+  const last=nights[0]&&stats(nights[0].games);
   return <article className="form"><div className="pair"><h2>Recent form</h2><span>3 dart average</span></div>
+    {last&&<div className="night-summary"><span>{last.wins}W | {last.draws}D | {last.losses}L</span>
+      {delta!==null?<strong data-change={Math.sign(delta)}>{delta>0?'+':''}{delta.toFixed(2)} vs previous night</strong>:<span>{last.darts} darts</span>}</div>}
     {values.length?<div className="chart">{values.map((v,i)=>
       <button key={i} onClick={()=>open(i)} aria-label={nights[i].name+' '+date(nights[i].start)}>
         <b>{v?.toFixed(2)??'—'}</b><i style={{height:Math.max(3,(v||0)*74/top)}}/><small>{date(nights[i].start).slice(0,-5)}</small>
@@ -89,7 +94,7 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
       <button disabled={!pos} aria-label="Later month" onClick={()=>setMonth(periods[pos-1])}><ChevronRight/></button>
     </div></div>
     {!club&&<div className="options">{['',...accounts].map(a=><button key={a} aria-pressed={a===account} onClick={()=>select(a)}>{a||'All'}</button>)}</div>}
-    <div className="metrics">{['Opening',club?'Money in':'Charges',club?'Money out':'Payments',club?'Closing':end<0?'Credit':'Balance'].map((label,i)=><div key={label}><span>{label}</span><b>{money([opening,charge,paid,club?end:Math.abs(end)][i])}</b></div>)}</div>
+    <div className="metrics">{['Opening',club?'Money in':'Charges',club?'Money out':'Payments',club?'Closing':end<0?'Credit':'Balance'].map((label,i)=><div key={label}><span>{label}</span><b data-balance={!club&&i===3?Math.sign(end):undefined}>{money([opening,charge,paid,club?end:Math.abs(end)][i])}</b></div>)}</div>
     {!items.length&&<p>No transactions for this selection.</p>}
     {items.slice().reverse().map((r,i)=>{
       const after=balance;
@@ -181,7 +186,7 @@ export function Dashboard({data,preview=false,initialUnread=0}:{data:Personal;pr
       {watchOpen&&<WatchBoardPicker close={()=>setWatchOpen(false)} onLiveChange={setLive}/>}
       <div className="columns"><Form nights={nights} open={i=>go(1,i)}/>
         <article><div className="pair"><h2>My balance</h2><button onClick={()=>go(2)}>Statement <ChevronRight/></button></div>
-          {accounts.map((a,i)=><button className="row" key={a} onClick={()=>go(2,-1,a)}>{i?<Wine/>:<Coins/>}{a}<b>{balances[i]<0?'Credit ':''}{money(Math.abs(balances[i]))}</b><ChevronRight/></button>)}
+          {accounts.map((a,i)=><button className="row" key={a} onClick={()=>go(2,-1,a)}>{i?<Wine/>:<Coins/>}{a}<b data-balance={Math.sign(balances[i])}>{balances[i]<0?'Credit ':''}{money(Math.abs(balances[i]))}</b><ChevronRight/></button>)}
         </article></div>
     </>}
     {tab===2?<><div className="account-tabs">

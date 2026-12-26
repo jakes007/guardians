@@ -137,3 +137,9 @@
 .guardian-admin .directory .member-login>div{display:flex;gap:5px 9px;flex-wrap:wrap;align-items:baseline;min-width:0}
 .guardian-admin .directory .member-login-label{font-weight:var(--weight-control);color:var(--orange);white-space:nowrap}
 .guardian-admin .directory .member-login time{font-size:.92em;line-height:1.3;white-space:nowrap;color:var(--orange)}
+
+.guardian-admin .member-contact :is(a,time,.member-login-label){color:#dce5fa}
+.guardian-admin .member-status[data-linked]{font-weight:720;letter-spacing:.01em}
+.guardian-admin .member-status[data-linked=false]{color:#ffb677}
+.guardian-admin .member-status[data-linked=true]{color:#77efc5}
+.guardian-admin .member-status[data-linked] svg{stroke-width:2.5}

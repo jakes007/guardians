@@ -76,7 +76,9 @@ export function NotificationPrompt({owner,role}:{owner:string;role:Role}){
     }
     // Browser permission is approval; a pending server subscription is never
     // a reason to reopen this modal, including after changing system settings.
-    if(!repairGranted()){
+    let deferred=false;
+    try{deferred=sessionStorage.getItem('notification-later:'+owner)==='1'}catch{}
+    if(!repairGranted()&&!deferred){
       if(appleTouch()&&!isInstalled())setMode('apple');
       else if(supported)setMode(Notification.permission==='denied'?'blocked':'enable');
     }
@@ -87,10 +89,17 @@ export function NotificationPrompt({owner,role}:{owner:string;role:Role}){
   useEffect(()=>{
     const node=dialog.current;
     if(!open||!node)return;
+    // Never steal focus from a form or another dialog during hydration.
+    if(document.hidden||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select,button,a,[contenteditable]')){
+      setMode(null);return;
+    }
     if(!node.open)node.showModal();
     return()=>{if(node.open)node.close()};
   },[open]);
-  const dismiss=()=>{setMode(null);setError('')};
+  const dismiss=()=>{
+    try{sessionStorage.setItem('notification-later:'+owner,'1')}catch{}
+    setMode(null);setError('');
+  };
 
   async function enable(){
     if(sending.current)return;

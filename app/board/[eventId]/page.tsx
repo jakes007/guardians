@@ -33,6 +33,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   const pending=useRef<AbortController|null>(null);
   const uncertain=useRef<{token:string;version:number}|null>(null);
   const failures=useRef(0);
+  const lastSaved=useRef(0);
   const refresh=useCallback(async()=>{
     pending.current?.abort();
     const controller=new AbortController();
@@ -82,6 +83,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     retry();
     let ticks=0;
     const timer=setInterval(()=>{
+      if(!failures.current&&last.current?.current&&!reviewing.current&&Date.now()-lastSaved.current<5000)return;
       const interval=reviewing.current?4:last.current?.current&&!last.current.current.paused?3:last.current?1:4;
       if(!pending.current&&(last.current||failures.current)&&(failures.current||++ticks%interval===0))retry();
     },2500);
@@ -117,7 +119,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
         setInterrupted(true);
       }
       if(ok)confirmed?.();
-      if(ok&&accepted){last.current=accepted;setData(accepted)}else await refresh();
+      if(ok&&accepted){lastSaved.current=Date.now();last.current=accepted;setData(accepted)}else await refresh();
       return ok;
     }finally{working.current=false;setBusy(false)}
   }

@@ -103,7 +103,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
       loading=true;
       try{
         const events=await liveBoards();
-        nextRead=Date.now()+(events.some(e=>!e.scheduleOnly)?0:events.length?28000:12000);
+        nextRead=Date.now()+(events.some(e=>e.boards.some(b=>b.online&&b.players.length))?0:events.some(e=>!e.scheduleOnly)?6000:events.length?28000:12000);
         if(active){setLiveEvents(events);setBoardError(false)}
       }catch{if(active)setBoardError(true)}
       finally{loading=false}
@@ -119,9 +119,9 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         {event.name}<ArrowRight/>
       </Link>
       {event.scheduleOnly&&<p>Doubles | Fixtures active. Scoring pending.</p>}
-      {event.boards.map(({board,online,players,left,legs})=><article key={board} className="glass">
+      {event.boards.map(({board,online,players,left,legs,paused})=><article key={board} className="glass">
         <div className="line"><h2>Board {board}</h2>
-          <strong className={online?'live':''}>{!online?'Offline':players.length?'Live':'Ready'}</strong>
+          <strong className="board-state" data-state={!online?'offline':paused?'paused':players.length?'live':'ready'}>{!online?'Offline':paused?'Paused':players.length?'Live':'Ready'}</strong>
         </div>
         {players.map((name,i)=><div key={i} className="line"><span>{name}</span><strong>{legs[i]} | {left[i]} left</strong></div>)}
       </article>)}
@@ -185,7 +185,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         <label>New password<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label>
         <label>Confirm new password<input name="confirmation" type="password" autoComplete="new-password" minLength={12} maxLength={128} required/></label>
         {passwordError&&<p role="alert">{passwordError}</p>}
-        <button disabled={saving}>{saving?'Changing password…':'Change password'}</button>
+        <button className="orange password-save" disabled={saving}>{saving?'Changing password…':'Change password'}</button>
       </form></>}{signOut}</>}
       {(panel==='Calendar'||panel==='Search')&&error&&<button onClick={refresh}>Retry loading fixtures</button>}
       {panel==='Calendar'&&(data?<ClubCalendar events={data.events} close={()=>setPanel('')}/>:empty)}

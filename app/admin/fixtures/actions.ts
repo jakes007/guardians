@@ -230,7 +230,7 @@ export async function reviseCompleted(id:string,revision:number,index:number,cha
 export async function liveBoards(){
   await requireAdmin();
   return (await boardFeed(true)).map(event=>({...event,boards:event.boards.map(
-    ({board,online,players,left,legs})=>({board,online,players,left,legs})
+    ({board,online,players,left,legs,detail})=>({board,online,players,left,legs,paused:!!detail?.paused})
   )}));
 }
 

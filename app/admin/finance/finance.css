@@ -144,3 +144,13 @@
   .guardian-admin .ledger .book-row-heading{gap:6px}
   .guardian-admin .ledger .book-row-date{padding-inline-start:6px;font-size:12px}
 }
+
+.guardian-admin .ledger .book-filter>div button{background:#181f38;border-color:#59698c;color:#f3f6ff}
+.guardian-admin .ledger .book-filter>div button:disabled{opacity:.55}
+.guardian-admin .ledger .book-summary>div>span{color:#cdd9f2}
+.guardian-admin .ledger .book-summary strong{font-weight:720}
+@media(max-width:540px){
+ .guardian-admin .ledger .book-summary{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}
+ .guardian-admin .ledger .book-summary:not(.bank-summary)>div:last-child{grid-column:1/-1;border-left:0}
+ .guardian-admin .ledger .book-summary strong{font-size:20px}
+}
