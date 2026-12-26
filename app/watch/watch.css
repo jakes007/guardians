@@ -9,6 +9,7 @@
 .watch-grid button:enabled .watch-title small{color:var(--orange)}
 .watch-line{display:grid;grid-template-columns:minmax(0,1fr) 38px 72px;text-align:right;align-items:center;gap:4px}
 .watch-line span{overflow-wrap:anywhere;text-align:left}
+.watch-grid .watch-line>span:first-child,.watch-grid .final-row>span:first-child{font-size:clamp(17px,2vw,21px);font-weight:700;line-height:1.25}
 .watch-line strong{font:750 28px var(--font-number)}
 .watch-line small,.waiting{color:#b2bdd6}
 .watch-line.throwing strong{color:var(--orange)}
@@ -50,7 +51,7 @@
 .watch-title small{margin:0;font-size:14px;display:flex;align-items:center;gap:6px}
 .watch-title small:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
 .watch-title svg{margin-left:auto}
-.watch-line.throwing>span:not(.watch-team-cell):before{content:'▶';font-size:11px;margin-right:6px;color:var(--orange)}
+.watch-line.throwing>span:not(.watch-team-cell):before{content:'▶';font-size:.9em;margin-right:7px;color:var(--orange)}
 .watch-line strong{font-size:clamp(24px,2.6vw,36px)}
 .no-game{display:flex;align-items:center;justify-content:center;gap:16px;overflow:hidden;border-block:1px solid var(--line);margin-top:24px}
 .no-game img{width:36%;height:clamp(150px,30dvh,320px);object-fit:cover;object-position:top}
@@ -259,15 +260,15 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .watch-team-cell,.watch-team,.watch-team-members{display:flex;flex-direction:column;min-width:0}
 .watch-team{gap:5px}
 .watch-team-name{font-weight:750;line-height:1.25}
-.watch-team-members{gap:3px;font-size:clamp(11px,1vw,13px);line-height:1.3;font-weight:550;color:#b2bdd6}
+.watch-team-members{gap:3px;font-size:clamp(14px,1.6vw,18px);line-height:1.3;font-weight:550;color:#b2bdd6}
 .watch-team-member{display:flex;gap:5px;align-items:flex-start;min-width:0}
 .watch-team-member>span{min-width:0}
-.watch-team-member svg{width:14px;height:14px;flex:none;color:var(--orange);stroke-width:2.6;margin-top:1px}
+.watch-team-member svg{width:1.2em;height:1.2em;flex:none;color:var(--orange);stroke-width:2.6;margin-top:.05em}
 .watch-team-member[data-throwing]{color:var(--white);font-weight:750}
-.watch-team-member small{display:block;font-size:10px;font-weight:600;color:#b2bdd6}
+.watch-team-member small{display:block;font-size:clamp(13px,1.25vw,15px);font-weight:600;color:#b2bdd6}
 .watch-team-member[data-throwing] small{color:var(--orange)}
 .watch-line:has(.watch-team){padding-block:6px}
-@media(max-width:500px){.watch-team-members{font-size:12px}}
+
 
 .club-scorer.following[data-doubles]{grid-template-rows:10% 41% 14% minmax(0,1fr)}
 @media(orientation:portrait){.club-scorer.following[data-doubles]{grid-template-rows:10% 29% 12% minmax(0,1fr)}}
