@@ -336,11 +336,31 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 /* Keep the live signal red (including its icon), not the generic header orange. */
 .following .follow-board-heading .match-signal[data-live=true]{color:var(--broadcast-red)}
 .following .follow-board-heading .match-signal svg{color:inherit}
+/* Public touch view: use the reclaimed header space for the format above the tally. */
+.following .legs-format{display:none}
 @media(max-width:1024px), (pointer:coarse){
- .following header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:32px auto;align-content:center;align-items:center;column-gap:clamp(2px,.8vw,12px);row-gap:2px}
- .following header .follow-board-heading{grid-area:1/1/3/2;align-self:start;justify-self:start;max-width:clamp(84px,28vw,158px);grid-template-rows:32px auto}
- .following header .meta{grid-area:1/2/3/3;place-self:center;min-width:0;max-width:100%;text-align:center;white-space:normal;text-wrap:balance;line-height:1.15}
- .following header .air-actions{grid-area:1/3/3/4;align-self:center}
+ .club-scorer.following,.club-scorer.following[data-doubles]{--watch-header-old:10%;--watch-header:clamp(44px,7dvh,68px);--watch-hero:45%;grid-template-rows:var(--watch-header) calc(var(--watch-header-old) + var(--watch-hero) - var(--watch-header)) 10% minmax(0,1fr)}
+ .club-scorer.following[data-doubles]{--watch-hero:48%}
+ .following header{display:flex;align-items:center;justify-content:space-between;gap:clamp(4px,1vw,10px)}
+ .following header .meta{display:none}
+ .following header .follow-board-heading{display:flex;align-items:center;justify-content:flex-start;gap:clamp(6px,1.2vw,14px);min-width:0;flex:1}
+ .following .follow-board-heading>button{min-height:44px;flex:none}
+ .following .follow-board-heading .watch-signal-wrap{display:flex;align-items:center;flex-wrap:nowrap;gap:clamp(4px,.8vw,10px);min-width:0}
+ .following .follow-board-heading .match-signal{flex:0 1 auto;min-width:0;white-space:nowrap}
+ .following .match-signal-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .following header .air-actions{flex:none;align-self:center;gap:clamp(4px,.8vw,8px)}
+ .club-scorer.following .players>.match-leg-strip{--watch-format-height:clamp(14px,2dvh,20px);min-height:calc(clamp(27px,3.4dvh,42px) + var(--watch-format-height));}
+ .club-scorer.following .match-leg-strip .legs-center{display:grid;justify-items:center;gap:2px}
+ .club-scorer.following .match-leg-strip .legs-format{display:block;color:var(--soft,#c3c6d3);font-size:clamp(12px,2dvh,18px);font-weight:650;line-height:1}
+ .club-scorer.following .match-leg-strip .leg-side{align-self:end;padding-bottom:3px}
+ @media(orientation:portrait){
+  .club-scorer.following{--watch-hero:28%}
+  .club-scorer.following[data-doubles]{--watch-hero:32%}
+ }
+ @media(max-height:500px) and (orientation:landscape){
+  .club-scorer.following{--watch-header-old:14%;--watch-hero:44%}
+  .club-scorer.following[data-doubles]{--watch-hero:48%}
+ }
 }
 
 /* Mobile public left knight: put the cropped source edge beyond the card.

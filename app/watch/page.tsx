@@ -202,6 +202,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
   }
   if(display)return <ScoreDisplay viewerCount={viewerCount} board={b} status={status} close={()=>setDisplay(false)}/>;
   const outcome=scoreboardWinner(b.legs,b.left,d.checkout,status.startsWith('Final')||!!d.finished);
+  const format=(d.best?'Best of ':'First to ')+d.limit;
   return <div className="broadcast" ref={screen}
     onTouchStart={event=>{
       const t=event.touches[0];
@@ -218,8 +219,8 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
     }}>
     <main className="club-scorer following" data-slide={direction} data-doubles={!!b.members||undefined}>
     <header>
-      <div className="follow-board-heading"><button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button><div className="watch-signal-wrap"><strong className="match-signal" data-live={status==='Live'} role="status"><Radio aria-hidden/>{status}</strong><ViewerCount count={viewerCount}/></div></div>
-      <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
+      <div className="follow-board-heading"><button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button><div className="watch-signal-wrap"><strong className="match-signal" data-live={status==='Live'} role="status"><Radio aria-hidden/><span className="match-signal-text">{status}</span></strong><ViewerCount count={viewerCount}/></div></div>
+      <div className="meta">{d.game} | {format}</div>
       <div className="air-actions">{eventId&&<Link className="join-watch" aria-label="Back to fixtures" title="Back to fixtures" href={'/board/'+eventId+'/fixtures'}><Table2 size={18}/><span>Back to fixtures</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
         const dialog=stats.current!;
         dialog.setAttribute('closedby','any');
@@ -236,7 +237,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
         <div className="avg">{d.averages[i].toFixed(2)} <small>avg</small></div>
         <div className="turn">{outcome?.player===i?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
-      <MatchLegStrip players={b.players} legs={b.legs} teams={!!b.members}/>
+      <MatchLegStrip players={b.players} legs={b.legs} teams={!!b.members} format={format}/>
     </section>
     <div className="ticker">
       <div key={d.rows.length}><small>Last visit</small>
