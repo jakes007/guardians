@@ -38,26 +38,29 @@ export async function deliver(admin:string,notice:Notice){
     const boxes=await tx.getAll(...uids.map(uid=>db.doc('notificationInboxes/'+digest('push:player:'+uid))));
     const createdAt=Date.now();
     const receipts=[];
-    for(const box of boxes){
+    const unreadCounts=new Map<string,number>();
+    for(const [i,box] of boxes.entries()){
       const seq=(box.get('lastSeq')||0)+1;
       receipts.push({owner:box.id,seq});
-      tx.set(box.ref,{lastSeq:seq,unread:(box.get('unread')||0)+1},{merge:true});
+      const unread=(box.get('unread')||0)+1;
+      unreadCounts.set(players[i].id,unread);
+      tx.set(box.ref,{lastSeq:seq,unread},{merge:true});
       tx.create(box.ref.collection('messages').doc(String(seq)),{seq,title,message,createdAt,readAt:null});
     }
     tx.create(sent,{title,message,createdAt,receipts,names:recipients.map(p=>p!.name),signature,push,accepted:null});
-    return new Map(players.map((row,i)=>[row.id,uids[i]]));
+    return new Map(players.map((row,i)=>[row.id,{uid:uids[i],unread:unreadCounts.get(row.id)!}]));
   });
   if(typeof result==='string')return result;
   if(!push)return 'inbox';
   // Push is optional. Financial messages use a generic signal; device failure cannot roll back or repeat the inbox.
   try{
-    const accepted=await alertDevices(result,JSON.stringify(noticeDeviceAlert(notice)));
+    const accepted=await alertDevices(result,notice);
     await sent.update({accepted});
     return accepted;
   }catch{return 'unknown'}
 }
 
-async function alertDevices(targets:Map<string,string>,payload:string){
+async function alertDevices(targets:Map<string,{uid:string;unread:number}>,notice:Notice){
   const {db}=services(),config=await db.doc('notificationConfig/webPush').get();
   if(!config.exists)return 0;
   const vapidDetails={subject:'mailto:guardiansdc@hotmail.com',publicKey:config.get('publicKey'),privateKey:decrypt(config.get('privateKey'))};
@@ -66,11 +69,12 @@ async function alertDevices(targets:Map<string,string>,payload:string){
   for(let i=0;i<ids.length;i+=30){
     const rows=await db.collection('pushSubscriptions').where('playerId','in',ids.slice(i,i+30)).get();
     await Promise.all(rows.docs.map(async row=>{
-      if(row.get('role')!=='player'||targets.get(row.get('playerId'))!==row.get('uid'))return;
+      const target=targets.get(row.get('playerId'));
+      if(row.get('role')!=='player'||!target||target.uid!==row.get('uid'))return;
       try{
         const device=parsePushSubscription(JSON.parse(decrypt(row.get('subscription'))));
         if(!device||digest(device.endpoint)!==row.id)return;
-        await webpush.sendNotification(device,payload,{vapidDetails,TTL:3600,timeout:5000});
+        await webpush.sendNotification(device,JSON.stringify(noticeDeviceAlert(notice,target.unread)),{vapidDetails,TTL:3600,timeout:5000});
         accepted++;
       }catch(error){
         if([404,410].includes((error as {statusCode?:number})?.statusCode||0)){

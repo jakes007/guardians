@@ -2,10 +2,11 @@ export type Recipient={id:string;name:string;link:string};
 export type Source={kind:"player"|"club"|"fixture";id:string;player?:string};
 export type Notice={source?:Source;key:string;title:string;message:string;push:boolean;to:Pick<Recipient,'id'|'link'>[]};
 // Device provider payloads have a small byte limit. Full text stays in the inbox.
-export function noticeDeviceAlert(notice:Pick<Notice,'key'|'title'|'message'|'source'>){
+export function noticeDeviceAlert(notice:Pick<Notice,'key'|'title'|'message'|'source'>,unread?:number){
   const financial=notice.source?.kind==='player'||notice.source?.kind==='club';
   const result={type:'guardians-notice',title:financial?'Guardians':notice.title.trim(),
-    body:financial?'You have a new club update.':notice.message.trim(),tag:'guardians-'+notice.key};
+    body:financial?'You have a new club update.':notice.message.trim(),tag:'guardians-'+notice.key,
+    branded:!financial,...(typeof unread==='number'&&Number.isSafeInteger(unread)&&unread>=0?{unread}:{})};
   const chars=Array.from(result.body),encoder=new TextEncoder();
   while(encoder.encode(JSON.stringify(result)).byteLength>3000&&chars.length){
     chars.splice(Math.max(0,chars.length-32));

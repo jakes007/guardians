@@ -174,7 +174,7 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
     <header><Link href="/home" aria-label="Guardians home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
       <nav>{[LayoutDashboard,ChartNoAxesColumn,Wallet].map((Icon,i)=><button key={i} aria-pressed={tab===i} onClick={()=>go(i)}><Icon/>{['Overview','My game','Statement'][i]}</button>)}</nav>
       <button aria-label="Refresh dashboard" disabled={pending||loading} onClick={()=>{if(club){setCash(undefined);openClub(true)}else start(()=>router.refresh())}}><RefreshCw className={pending||loading?'spin':''}/></button>
-      {!preview&&<NotificationBell initialUnread={initialUnread} openInbox={openInbox}/>} {!preview&&pushOwner&&<PlayerSettings owner={pushOwner} onSessionEnding={value=>{signingOut.current=value}}/>}<Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut onSignOut={()=>{signingOut.current=true}}/>}
+      {!preview&&<NotificationBell initialUnread={initialUnread} openInbox={openInbox} owner={pushOwner}/>} {!preview&&pushOwner&&<PlayerSettings owner={pushOwner} onSessionEnding={value=>{signingOut.current=value}}/>}<Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut onSignOut={()=>{signingOut.current=true}}/>}
     </header>
   </div><div className="shell">
     {tab===0&&<>
