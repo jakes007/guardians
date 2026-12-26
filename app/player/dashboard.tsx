@@ -134,7 +134,7 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
   useEffect(()=>{
     if(preview)return;
     let feed:EventSource|undefined;
-    let timer:number;
+    let timer:number,failures=0;
     const panel=scroll.current;
     function lock(){if(panel)panel.style.visibility='hidden'}
     function disconnect(){feed?.close();feed=undefined;window.clearTimeout(timer)}
@@ -146,6 +146,7 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
         if(event.data==='ended'){
           disconnect();lock();if(!signingOut.current)navigateDocument('/auth?error=session-ended',true);
         }else if(event.data==='active'){
+          failures=0;
           if(panel)panel.style.visibility='';
           window.clearTimeout(timer);
           timer=window.setTimeout(()=>{lock();watch()},35000);
@@ -153,7 +154,7 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
       };
       feed.onerror=()=>{
         if(feed?.readyState===EventSource.CLOSED){
-          lock();window.clearTimeout(timer);timer=window.setTimeout(watch,3000);
+          lock();window.clearTimeout(timer);timer=window.setTimeout(watch,Math.min(60000,3000*2**Math.min(++failures,5)));
         }
       };
     }

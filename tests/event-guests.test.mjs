@@ -4,6 +4,7 @@ import {registerHooks} from 'node:module';
 import {validPlan,matches,publicSheet} from '../lib/fixtures.ts';
 import {newGame,applyCommand,tally} from '../lib/scoring.ts';
 const hooks=registerHooks({resolve(name,ctx,next){
+  if(name==="server-only")return {shortCircuit:true,url:"data:text/javascript,export{}"};
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const requireAdmin=async()=>({uid:"sample-admin"});export const services=()=>globalThis.guestTestServices'};
   if(name==='@/lib/admin-security')return {shortCircuit:true,url:'data:text/javascript,export const sameOrigin=async()=>true;export const allowAttempt=async()=>true;export const digest=()=>"sample-event"'};
   if(name.startsWith('@/lib/'))return next(new URL('../lib/'+name.slice(6)+'.ts',import.meta.url).href,ctx);

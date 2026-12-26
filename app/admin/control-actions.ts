@@ -1,4 +1,5 @@
 'use server';
+import {afterLiveMutation} from '@/lib/live-change';
 
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,digest,sameOrigin} from '@/lib/admin-security';
@@ -19,13 +20,13 @@ export async function createFixtures(name:string,start:string,format:string,ids:
   if(!validPlan(plan,ids))return false;
   const {db}=services();
   const ref=db.collection('events').doc(digest(JSON.stringify([name.trim(),start])));
-  return db.runTransaction(async tx=>{
+  return afterLiveMutation(db.runTransaction(async tx=>{
     if((await tx.get(ref)).exists) return false;
     if(ids.length&&(await tx.getAll(...ids.map(id=>db.doc('players/'+id)))).some(p=>!p.exists))return false;
     if(!await syncGuestRegistry(tx,db,guests))return false;
     tx.create(ref,{name:name.trim(),start,format:plan.rounds.map(r=>r.kind).join(' | '),status:'Draft',createdBy:admin.uid,ids,boards,plan,guestRegistrySynced:true});
     return ref.id;
-  });
+  }), v=>typeof v==='string');
 }
 
 export async function fixtureRoster(){

@@ -47,7 +47,7 @@ const hooks=registerHooks({resolve(path,ctx,next){
   if(path==='firebase-admin/firestore')return next('data:text/javascript,export class FieldPath{constructor(field,id){this.id=id}}',ctx);
   if(path==='@/lib/guardians')return next('data:text/javascript,export const currentPlayer=()=>globalThis.guardiansTest.signedIn(),requireAdmin=()=>{throw Error("admin required")},services=()=>globalThis.guardiansTest,requirePlayer=globalThis.guardiansTest.member',ctx);
   if(path.startsWith('@/lib/'))return next(new URL('../'+path.slice(2)+'.ts',import.meta.url).href,ctx);
-  return next(['./club-results','./fixtures','./scoring'].includes(path)?path+'.ts':path,ctx);
+  return next(['./club-results','./fixtures','./scoring','./stored-match-totals'].includes(path)?path+'.ts':path,ctx);
 }});
 const {playerData,previewData}=await import('../app/player/data.ts');
 const {clubStatement}=await import('../app/player/club.ts');

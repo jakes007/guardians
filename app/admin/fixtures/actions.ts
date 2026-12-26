@@ -1,4 +1,5 @@
 'use server';
+import {afterLiveMutation} from '@/lib/live-change';
 import {isPublicFixture,visibilityFields} from '@/lib/public-visibility';
 import {deleteFixtureData} from '@/lib/delete-fixture';
 import {isSinglesEvent,teamFixtureFromDoc} from '@/lib/team-fixtures';
@@ -84,7 +85,7 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
     !Array.isArray(ids)||ids.some(v=>!/^[-a-f0-9]{36}$/.test(v))||JSON.stringify(plan).length>150000||!validGuestNames(plan.guests)||!validPlan(plan,ids))return 'Check the rounds, player counts, settings and password (6 to 128 characters).';
   const ref=event(id),db=services().db,salt=randomBytes(16).toString('hex');
   const secret=password?{salt,hash:hash(password,salt),sealed:encrypt(id+':'+password)}:null;
-  return db.runTransaction(async tx=>{
+  return afterLiveMutation(db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(!doc.exists||(doc.get('revision')||0)!==revision)return 'This event changed. Reload before saving.';
     if(!isSinglesEvent(doc.get('participantType')))return 'Doubles and team scoring is not available yet.';
@@ -139,13 +140,13 @@ export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[
     tx.update(ref,{...(start>=0?{published:doc.get('publicHidden')!==true}:{}),name:plan.name,ids,plan,guestRegistrySynced:true,boards:plan.boards,format:plan.rounds.map(r=>r.kind).join(' | '),
       status:active>=0||start>=0?'Live':history.empty?'Draft':'Round complete',active:active>=0?active:start,revision:revision+1,updatedBy:admin.uid,...(secret?{secret}:{})});
     return '';
-  });
+  }), v=>v==='');
 }
 export async function finishRound(id:string,index:number){
   await requireAdmin();
   if(!await sameOrigin())return false;
   const ref=event(id);
-  return services().db.runTransaction(async tx=>{
+  return afterLiveMutation(services().db.runTransaction(async tx=>{
     const d=await tx.get(ref);
     if(!isScoringEvent(d.get('participantType'))||!d.get('plan')||d.get('active')!==index||index<0)return false;
     const row=ref.collection('rounds').doc(String(index)),s=state(await tx.get(row));
@@ -154,13 +155,13 @@ export async function finishRound(id:string,index:number){
     tx.update(row,{finished:Date.now()});
     tx.update(ref,{active:-1,status:'Round complete',revision:d.get('revision')+1});
     return true;
-  });
+  }), v=>v===true);
 }
 export async function changeMatch(id:string,index:number,key:string,action:'release'|'result'|'advance',revision:number,score?:Result){
   await requireAdmin();
   if(!await sameOrigin()||!Number.isInteger(index)||index<0)return false;
   const ref=event(id);
-  return services().db.runTransaction(async tx=>{
+  return afterLiveMutation(services().db.runTransaction(async tx=>{
     const d=await tx.get(ref);
     if(!isScoringEvent(d.get('participantType'))||!d.get('plan')||d.get('active')!==index||d.get('revision')!==revision)return false;
     const row=ref.collection('rounds').doc(String(index)),snapshot=await tx.get(row),s=state(snapshot);
@@ -177,7 +178,7 @@ export async function changeMatch(id:string,index:number,key:string,action:'rele
     else if(action==='result'&&score&&!claim&&validScore(r,m,score))s.results[key]=score;
     else return false;
     tx.update(row,{...s});return true;
-  });
+  }), v=>v===true);
 }
 
 export async function reviseCompleted(id:string,revision:number,index:number,change:'delete'|{round:Round;results:Results}){
@@ -185,7 +186,7 @@ export async function reviseCompleted(id:string,revision:number,index:number,cha
   if(!await sameOrigin()||!await allowAttempt('plan:'+admin.uid,100)||!Number.isInteger(index)||index<0)
     return 'Unable to change this round.';
   const ref=event(id),rows=ref.collection('rounds');
-  return services().db.runTransaction(async tx=>{
+  return afterLiveMutation(services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(!doc.exists||doc.get('revision')!==revision||!isSinglesEvent(doc.get('participantType')))return 'This event changed. Reload before editing.';
     if(doc.get('deleting')||doc.get('active')>=0)return 'Finish the live round first.';
@@ -220,11 +221,11 @@ export async function reviseCompleted(id:string,revision:number,index:number,cha
         return 'Check the settings. Completed pairings cannot be changed.';
       const checked=correctedResults(round,state(row).results,results);
       if(checked.error)return checked.error;
-      tx.update(row.ref,{results,manual:checked.manual});
+      tx.update(row.ref,{results,manual:checked.manual,totalsV1:{}});
       tx.update(ref,{...meta,plan});
     }
     return '';
-  });
+  }), v=>v==='');
 }
 
 export async function liveBoards(){
@@ -268,7 +269,7 @@ export async function removeFixture(id:string,revision:number){
   if(!await sameOrigin()||!await allowAttempt('remove:'+admin.uid,30))return false;
   const ref=event(id),db=services().db;
   try{
-    return await deleteFixtureData(db,ref,revision);
+    return await afterLiveMutation(deleteFixtureData(db,ref,revision),v=>v===true);
   }catch(error){
     const code=(error as {code?:number})?.code;
     console.error('Fixture deletion failed',code);
@@ -300,7 +301,7 @@ export async function manageMatch(id:string,index:number,key:string,revision:num
   const admin=await requireAdmin();
   if(!await sameOrigin()||!Number.isInteger(index)||index<0||!change||JSON.stringify(change).length>500000)return 'Invalid match change.';
   const ref=event(id);
-  return services().db.runTransaction(async tx=>{
+  return afterLiveMutation(services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(!doc.exists||doc.get('deleting')||doc.get('revision')!==revision||!isScoringEvent(doc.get('participantType'))||!doc.get('plan'))return 'Reload this fixture before making changes.';
     const round:Round=doc.get('plan').rounds[index],row=await tx.get(ref.collection('rounds').doc(String(index)));
@@ -368,29 +369,30 @@ export async function manageMatch(id:string,index:number,key:string,revision:num
       const next=after.find(v=>v.key===oldMatch.key);
       return !next||next.a!==oldMatch.a||next.b!==oldMatch.b;
     }))throw Error('Dependent match');
-    tx.update(row.ref,{...s,lastResult:last,lastRemaining:left});
+    const totalsV1={...row.get('totalsV1')};delete totalsV1[key];
+    tx.update(row.ref,{...s,lastResult:last,lastRemaining:left,totalsV1});
     tx.update(ref,meta);
     return '';
-  });
+  }), v=>v==='');
 }
 
 export async function publishFixture(id:string,published:boolean){
   const admin=await requireAdmin();
   if(typeof published!=='boolean'||!await sameOrigin()||!await allowAttempt('publish:'+admin.uid,60))return false;
   const ref=event(id);
-  return services().db.runTransaction(async tx=>{
+  return afterLiveMutation(services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(doc.get('status')!=='Draft'||doc.get('deleting')||!isSinglesEvent(doc.get('participantType')))return false;
     tx.update(ref,{...visibilityFields(published),updatedBy:admin.uid});
     return true;
-  });
+  }), v=>v===true);
 }
 
 export async function setPublicSchedule(id:string,visible:boolean){
   const admin=await requireAdmin();
   if(typeof visible!=='boolean'||!await sameOrigin()||!await allowAttempt('publish:'+admin.uid,60))return false;
   const ref=event(id);
-  return services().db.runTransaction(async tx=>{
+  return afterLiveMutation(services().db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(!doc.exists||doc.get('deleting')||!['Draft','Live','Round complete'].includes(doc.get('status')))return false;
     if(!isSinglesEvent(doc.get('participantType'))&&!(doc.get('participantType')==='Doubles'&&doc.get('plan')?.lineups)&&!teamFixtureFromDoc(doc))return false;
@@ -399,5 +401,5 @@ export async function setPublicSchedule(id:string,visible:boolean){
     // settings remain untouched, even if the competition is actively scoring.
     tx.update(ref,{...visibilityFields(visible),updatedBy:admin.uid});
     return true;
-  });
+  }), v=>v===true);
 }

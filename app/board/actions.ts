@@ -1,4 +1,6 @@
 'use server';
+import {afterLiveMutation,notifyLiveChange} from '@/lib/live-change';
+import {summarizeMatch,storeBoundedMatchTotal} from '@/lib/stored-match-totals';
 
 import {randomBytes,scryptSync,timingSafeEqual} from 'node:crypto';
 import {cookies,headers} from 'next/headers';
@@ -57,7 +59,7 @@ export async function join(id:string,board:number,password:string){
     tx.set(station.ref,{owner:digest(token),salt:secret.salt,expires:Date.now()+43200000,seen:Date.now()});
     return true;
   });
-  if(joined)(await cookies()).set(cookie(id),token,{...secureCookie,maxAge:43200});
+  if(joined){(await cookies()).set(cookie(id),token,{...secureCookie,maxAge:43200});await notifyLiveChange()}
   return joined;
 }
 
@@ -70,6 +72,7 @@ export async function leave(id:string){
     if(station.get('owner')===session.owner)tx.update(station.ref,{owner:'',expires:0,seen:0});
   });
   (await cookies()).set(cookie(id),'',{...secureCookie,maxAge:0});
+  await notifyLiveChange();
   return true;
 }
 
@@ -117,7 +120,7 @@ export async function openMatch(id:string,index:number,key:string,revision:numbe
   const board=target??session?.board;
   if(!board||![1,2,3].includes(board)||!Number.isInteger(index)||index<0)return false;
   const ref=event(id);
-  return services().db.runTransaction(async tx=>{
+  return afterLiveMutation(services().db.runTransaction(async tx=>{
     const [doc,station,row]=await tx.getAll(ref,slot(id,board),ref.collection('rounds').doc(String(index)));
     if(!isScoringEvent(doc.get('participantType'))||!doc.get('secret')?.salt||doc.get('revision')!==revision||doc.get('active')!==index||!row.exists||row.get('finished')||
        !doc.get('boards').includes(board)||!station.exists||station.get('expires')<=Date.now()||
@@ -131,7 +134,7 @@ export async function openMatch(id:string,index:number,key:string,revision:numbe
     claims[key]={board,token:randomBytes(16).toString('hex'),version:claims[key]?.version||0,game:claims[key]?.game||newGame()};
     tx.update(row.ref,{claims});
     return true;
-  });
+  }), v=>v===true);
 }
 
 // Coalesce independent tablet visits on this worker. Firestore still arbitrates
@@ -151,6 +154,12 @@ async function flushVisits(id:string,index:number,queue:VisitRequest[]){
         const list=matches(r,results,row.get('manual'));
         const claims:Claims=row.get('claims')||{};
         const updates:Record<string,unknown>={claims};
+        let persisted=row.get('totalsV1')||{};
+        const summaryKeys=[...new Set(batch.filter(({session,key,token,version,command})=>{
+          const claim=claims[key],match=list.find(m=>m.key===key);
+          return command.type==='finish'&&match&&!results[key]&&authorized(session,stations[boards.indexOf(session.board)],doc)&&claim?.board===session.board&&(claim.token||'legacy')===token&&(claim.version||0)===version&&tally(claim.game||newGame(),r,match).finished;
+        }).map(v=>v.key))];
+        const summaryLogs=summaryKeys.length?await tx.getAll(...summaryKeys.map(key=>ref.collection('games').doc(row.get('started')+'_'+key))):[];
         const lastResult={...row.get('lastResult')},lastRemaining={...row.get('lastRemaining')};
         const saved=new Set<number>();
         const now=Date.now();
@@ -176,6 +185,9 @@ async function flushVisits(id:string,index:number,queue:VisitRequest[]){
             const [a,b]=score.legs,[avgA,avgB]=score.averages;
             if(!validScore(r,match,{a,b,avgA,avgB}))return false;
             results[key]={a,b,avgA,avgB};
+            const log=summaryLogs[summaryKeys.indexOf(key)];
+            if(log?.exists){const total=summarizeMatch({legs:log.get('legs'),actions:log.get('actions')},r,match,results[key]);
+              if(total){const next=storeBoundedMatchTotal(persisted,key,total,{...row.data(),...updates});if(next!==persisted){persisted=next;updates.totalsV1=persisted}}}
             lastResult[session.board]=key;
             lastRemaining[session.board]=score.left;
             Object.assign(updates,{results,lastResult,lastRemaining});
@@ -196,6 +208,7 @@ async function flushVisits(id:string,index:number,queue:VisitRequest[]){
         if(saved.size)tx.update(round,updates);
         return ok;
       });
+      if(accepted.some(Boolean))await notifyLiveChange();
       batch.forEach((item,i)=>item.resolve(accepted[i]));
     }catch(err){batch.forEach(item=>item.reject(err))}
   }

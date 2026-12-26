@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 
 
 import {navigateDocument} from '@/app/route-handoff';
@@ -99,14 +100,16 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   useEffect(()=>{
     if(panel!=='Live boards')return;
     let active=true,loading=false,nextRead=0;
+    const gate=new LiveReadGate();
     async function update(){
       if(loading||document.hidden||Date.now()<nextRead)return;
       loading=true;
       try{
-        const events=await liveBoards();
+        const ticket=await gate.check(15000);if(!active||!ticket)return;
+        const events=await liveBoards();gate.success(ticket);
         nextRead=Date.now()+(events.some(e=>e.boards.some(b=>b.online&&b.players.length))?0:events.some(e=>!e.scheduleOnly)?6000:events.length?28000:12000);
         if(active){setLiveEvents(events);setBoardError(false)}
-      }catch{if(active)setBoardError(true)}
+      }catch{gate.failure();if(active)setBoardError(true)}
       finally{loading=false}
     }
     void update();

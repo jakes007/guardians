@@ -4,6 +4,7 @@ import {registerHooks} from 'node:module';
 const root=new URL('../',import.meta.url);
 const id='a'.repeat(64),member=n=>String(n).padStart(8,'0')+'-1111-4111-8111-'+String(n).padStart(12,'0'),rosterId=n=>'team-'+member(n);
 const hook=registerHooks({resolve(name,ctx,next){
+  if(name==="server-only")return {shortCircuit:true,url:"data:text/javascript,export{}"};
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const requireAdmin=async()=>({uid:"mock-admin",name:"Mock Admin"});export const services=()=>({db:globalThis.teamFixtureDb})'};
   if(name==='@/lib/admin-security')return {shortCircuit:true,url:'data:text/javascript,export const allowAttempt=async()=>true;export const sameOrigin=async()=>true;export const digest=()=>"' + id + '";export const encrypt=v=>Buffer.from(v).toString("base64url");export const decrypt=v=>Buffer.from(v,"base64url").toString("utf8")'};
   if(name.startsWith('@/lib/'))return next(new URL('lib/'+name.slice(6)+'.ts',root).href,ctx);

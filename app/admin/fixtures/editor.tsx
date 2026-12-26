@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 
 import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useState,useRef,type ReactNode} from 'react';
@@ -116,11 +117,13 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   useEffect(()=>{
     if(data.active<0||dirty&&!automatic||busy)return;
     let valid=true,pending=false;
-    const t=setInterval(async()=>{
+    const gate=new LiveReadGate();
+    async function poll(force=false){
       if(pending||document.hidden||(document.querySelector('dialog[open]')&&modal!=='Match'))return;
       pending=true;
       try{
-        const pulse=await editorPulse(id,data.revision,data.active);
+        const ticket=await gate.check(15000,force);if(!valid||!ticket)return;
+        const pulse=await editorPulse(id,data.revision,data.active);gate.success(ticket);
         if(!valid||!pulse)return;
         if(pulse.reload){
           if(dirty)return;
@@ -129,10 +132,13 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
         }else{
           setData(old=>({...old,connected:pulse.connected,publicVisible:pulse.publicVisible,history:{...old.history,[old.active]:pulse.sheet}}));
         }
-      }catch{/* Keep the last confirmed sheet during transient failures. */}
+      }catch{gate.failure();/* Keep the last confirmed sheet during transient failures. */}
       finally{pending=false}
-    },2500);
-    return()=>{valid=false;clearInterval(t)};
+    }
+    const t=setInterval(()=>void poll(),2500);
+    const wake=()=>{if(!document.hidden)void poll(true)};
+    document.addEventListener("visibilitychange",wake);window.addEventListener("online",wake);
+    return()=>{valid=false;clearInterval(t);document.removeEventListener("visibilitychange",wake);window.removeEventListener("online",wake)};
   },[data.active,data.revision,id,modal,dirty,busy,automatic]);
   function update(change:Partial<Round>){
     const next={...r,...change};

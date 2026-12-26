@@ -10,6 +10,6 @@ export async function GET(){
   return Response.json(feed,{headers:{
     ...(ticket?{'X-Guardians-Viewer-Ticket':ticket}:{}),
     'Cache-Control':'no-store',
-    'Vercel-CDN-Cache-Control':'public, s-maxage=1'
+    'Vercel-CDN-Cache-Control':'public, s-maxage=2'
   }});
 }

@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,Check,Eye,EyeOff,LockKeyhole,SlidersHorizontal,Trash2,X,Maximize,Minimize} from 'lucide-react';
 import {matches,previewDraw,plannedLayout,type Match} from '@/lib/fixtures';
@@ -24,13 +25,15 @@ export default function DoublesLiveEditor({id,initial}:{id:string;initial:Data})
  useEffect(()=>{if(!password)return;const clear=()=>reveal('');const timer=setTimeout(clear,30000);document.addEventListener('visibilitychange',clear);return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',clear)}},[password]);
  useEffect(()=>{
    let disposed=false,pending=false;
-   async function poll(){if(disposed||pending||working.current||document.hidden||latest.current.active<0)return;pending=true;try{
-     const old=latest.current,pulse=await editorPulse(id,old.revision,old.active);
+   const gate=new LiveReadGate();
+   async function poll(force=false){if(disposed||pending||working.current||document.hidden||latest.current.active<0)return;pending=true;try{
+     const ticket=await gate.check(15000,force);if(!ticket||disposed||working.current)return;
+     const old=latest.current,pulse=await editorPulse(id,old.revision,old.active);gate.success(ticket);
      if(disposed||working.current||latest.current!==old)return;
      if(pulse?.reload){const next=await loadEditor(id);if(next&&!disposed)setData(next)}
      else if(pulse)setData({...old,connected:pulse.connected,publicVisible:pulse.publicVisible,history:{...old.history,[old.active]:pulse.sheet}});
-   }catch{if(!disposed)say('Reconnecting. Last confirmed fixture shown.')}finally{pending=false}}
-   const timer=setInterval(poll,2500);document.addEventListener('visibilitychange',poll);return()=>{disposed=true;clearInterval(timer);document.removeEventListener('visibilitychange',poll)};
+   }catch{gate.failure();if(!disposed)say('Reconnecting. Last confirmed fixture shown.')}finally{pending=false}}
+   const timer=setInterval(()=>void poll(),2500);const wake=()=>{if(!document.hidden)void poll(true)};document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);return()=>{disposed=true;clearInterval(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake)};
  },[id]);
  async function reload(){const result=await loadEditor(id);if(!result)throw Error();latest.current=result;setData(result)}
  async function run(action:()=>Promise<boolean|string>,success:string){if(working.current)return false;working.current=true;wait(true);say('');try{

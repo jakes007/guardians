@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 
 import {LegStats} from './leg-stats';
 import {useStatsDismiss} from './stats-dismiss';
@@ -37,14 +38,16 @@ export default function Watch(){
   useEffect(()=>{
     const controller=new AbortController();
     let pending=false,nextRead=0;
+    const gate=new LiveReadGate();
     let requested=new URLSearchParams(window.location.search).get('game');
-    async function refresh(){
-      if(document.hidden||pending||Date.now()<nextRead)return;
+    async function refresh(force=false){
+      if(document.hidden||pending||!force&&Date.now()<nextRead)return;
       pending=true;
       try{
+        const ticket=await gate.check(15000,force);if(!ticket||controller.signal.aborted)return;
         const response=await fetch('/api/watch',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
-        const next:Feed=await response.json();
+        const next:Feed=await response.json();gate.success(ticket);
         viewerTicket.current=response.headers.get('X-Guardians-Viewer-Ticket');
         setTicketReady(!!viewerTicket.current);
         nextRead=Date.now()+(next.some(e=>e.boards.some(b=>b.detail))?0:next.some(e=>!e.scheduleOnly)?3500:next.length?28000:11000);
@@ -59,7 +62,7 @@ export default function Watch(){
           }else setEndedLink(true);
           requested=null;
         }else setSelectedIfPlaying(next);
-      }catch{if(!controller.signal.aborted)setOffline(true)}
+      }catch{if(!controller.signal.aborted){gate.failure();setOffline(true)}}
       finally{pending=false}
     }
     function setSelectedIfPlaying(next:Feed){
@@ -72,13 +75,13 @@ export default function Watch(){
       });
     }
     void refresh();
-    const timer=setInterval(refresh,2000);
-    function wake(){nextRead=0;void refresh()}
-    document.addEventListener('visibilitychange',wake);
+    const timer=setInterval(()=>void refresh(),2000);
+    function wake(){if(!document.hidden){nextRead=0;void refresh(true)}}
+    document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);
     return ()=>{
       controller.abort();
       clearInterval(timer);
-      document.removeEventListener('visibilitychange',wake);
+      document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);
     };
   },[]);
   const priority=(e:Feed[number])=>Math.max(0,...e.boards.map(b=>b.online&&b.detail?3:b.online?2:b.detail?1:0));

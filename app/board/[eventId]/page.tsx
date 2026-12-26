@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 
 import {navigateDocument} from '@/app/route-handoff';
 import {use,useCallback,useEffect,useRef,useState} from 'react';
@@ -77,15 +78,24 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     }
   },[id,retainReview]);
   const retry=useCallback(()=>{
-    if(!working.current&&!document.hidden)void refresh();
+    if(!working.current&&!document.hidden)return refresh();
   },[refresh]);
   useEffect(()=>{
     retry();
-    let ticks=0;
-    const timer=setInterval(()=>{
+    let ticks=0,checking=false,stopped=false;
+    const gate=new LiveReadGate();
+    const timer=setInterval(async()=>{
+      if(stopped||checking||working.current||document.hidden||pending.current||!last.current&&!failures.current)return;
       if(!failures.current&&last.current?.current&&!reviewing.current&&Date.now()-lastSaved.current<5000)return;
-      const interval=reviewing.current?4:last.current?.current&&!last.current.current.paused?3:last.current?1:4;
-      if(!pending.current&&(last.current||failures.current)&&(failures.current||++ticks%interval===0))retry();
+      const interval=last.current?.current&&!last.current.current.paused&&!reviewing.current?3:1;
+      if(!failures.current&&++ticks%interval!==0)return;
+      checking=true;
+      try{
+        const ticket=await gate.check(reviewing.current?20000:15000);
+        if(!ticket||stopped||working.current||document.hidden||pending.current)return;
+        await retry();
+        if(failures.current)gate.failure();else gate.success(ticket);
+      }finally{checking=false}
     },2500);
     function offline(){setInterrupted(true)}
     document.addEventListener('visibilitychange',retry);
@@ -93,7 +103,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     window.addEventListener('online',retry);
     window.addEventListener('offline',offline);
     return ()=>{
-      pending.current?.abort();
+      stopped=true;pending.current?.abort();
       clearInterval(timer);
       document.removeEventListener('visibilitychange',retry);
       window.removeEventListener('pageshow',retry);

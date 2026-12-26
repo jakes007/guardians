@@ -25,7 +25,7 @@ test('15 player night reads no game logs until requested and reuses stats', asyn
   const hook=registerHooks({resolve(path,ctx,next){
     if(path==='server-only'||path==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const services=()=>({db:globalThis.testDb})'};
     if(path.startsWith('@/lib/'))return next('../../lib/'+path.slice(6)+'.ts',ctx);
-    return next(['./fixtures','./scoring','./club-results'].includes(path)?path+'.ts':path,ctx);
+    return next(['./fixtures','./scoring','./club-results','./stored-match-totals'].includes(path)?path+'.ts':path,ctx);
   }});
   t.after(()=>{hook.deregister();delete globalThis.testDb});
   const {records,reportStats}=await import('../app/records/data.ts');

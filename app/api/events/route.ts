@@ -1,5 +1,4 @@
 import {isPublicFixture} from '@/lib/public-visibility';
-import {Filter} from 'firebase-admin/firestore';
 import {hasConnectedBoard} from '@/lib/live-boards';
 import {services} from '@/lib/guardians';
 import {clubDay} from '@/lib/ledger';
@@ -16,8 +15,7 @@ export async function GET(request:Request){
   }
   const archive=new URL(request.url).searchParams.has('archive');
   const today=clubDay(Date.now());
-  const docs=await events.where(archive?Filter.where('status','==','Round complete'):
-    Filter.or(Filter.where('status','==','Live'),Filter.where('published','==',true)))
+  const docs=await events.where('status','in',archive?['Round complete']:['Live','Draft'])
     .select('name','start','status','format','published','publicHidden','participantType','active','scheduleStartedAt','secret.salt','deleting').get();
   const rows=docs.docs.flatMap(d=>{
     if(!isPublicFixture(d))return [];

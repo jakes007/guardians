@@ -11,7 +11,7 @@ export async function POST(request:Request){
   try{
     const raw=await request.text();
     if(raw.length>1024)return reply({},400);
-    const {action,code,token,target,visits,roomTarget}=JSON.parse(raw);
+    const {action,code,token,target,visits,roomTarget,backend}=JSON.parse(raw);
     // Old clients omit the explicit starting target and still begin at 171.
     const selected=roomTarget===undefined?startTarget:roomTarget;
     if(action==='create'&&!practiceTargets.includes(selected))return reply({error:'Choose a valid practice target.'},400);
@@ -21,6 +21,22 @@ export async function POST(request:Request){
     if(action==='create'||action==='join'){
       const ip=(request.headers.get('x-vercel-forwarded-for')||request.headers.get('x-forwarded-for'))?.split(',')[0]||'unknown';
       if(!await allowAttempt('practice:'+ip,20))return reply({error:'Too many room requests. Try again later.'},429);
+    }
+    if(process.env.GUARDIANS_SERVER_CREDENTIAL){
+      const {viewerDatabaseUrl}=await import('@/lib/viewer-presence');
+      if(viewerDatabaseUrl()){
+        const validCode=typeof code==='string'&&/^\d{4}$/.test(code),validToken=typeof token==='string'&&/^[a-f0-9]{48}$/.test(token);
+        const {createRealtimeRoom,realtimeRoomAction}=await import('@/lib/practice-realtime');
+        if(action==='create'){
+          const result=await createRealtimeRoom(selected,async code=>{const previous=await rooms.doc(digest(code)).get();return previous.exists&&previous.get('expires')>now});
+          return reply(result,'error' in result?503:200);
+        }
+        if(validCode&&(action==='join'||validToken)){
+          const result=await realtimeRoomAction(action,code,token,target,visits);
+          if(result)return reply(result,'error' in result?action==='read'?410:400:200);
+          if(backend==='realtime')return reply({error:'Room closed.'},410);
+        }
+      }
     }
     if(action==='create'){
       // Remove abandoned rooms in small batches. A normal host exit deletes immediately.

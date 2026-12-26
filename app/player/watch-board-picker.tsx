@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 
 import {useEffect,useRef,useState} from 'react';
 import {ArrowUpRight,Radio,X} from 'lucide-react';
@@ -14,15 +15,17 @@ export function useLiveFixtures(enabled:boolean){
     if(!enabled)return;
     const controller=new AbortController();
     let pending=false;
+    const gate=new LiveReadGate();
     async function check(){
       if(document.hidden||pending)return;
       pending=true;
       try{
+        const ticket=await gate.check(60000);if(!ticket||controller.signal.aborted)return;
         const response=await fetch('/api/events?fixtures-live=1',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
-        const value=await response.json();
+        const value=await response.json();gate.success(ticket);
         if(!controller.signal.aborted&&typeof value==='boolean')setLive(value);
-      }catch{/* Keep the last confirmed state during a temporary connection failure. */}
+      }catch{gate.failure();/* Keep the last confirmed state during a temporary connection failure. */}
       finally{pending=false}
     }
     void check();
@@ -45,17 +48,19 @@ export function WatchBoardPicker({close,onLiveChange}:{close:()=>void;onLiveChan
   useEffect(()=>{
     const controller=new AbortController();
     let pending=false,nextRead=0;
+    const gate=new LiveReadGate();
     async function load(force=false){
       if(document.hidden||pending||!force&&Date.now()<nextRead)return;
       pending=true;
       try{
+        const ticket=await gate.check(20000,force);if(!ticket||controller.signal.aborted)return;
         const response=await fetch('/api/watch',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
-        const feed:Feed=await response.json();
+        const feed:Feed=await response.json();gate.success(ticket);
         if(controller.signal.aborted)return;
         setEvents(feed);setError(false);onLiveChange(feed.length>0);
         nextRead=Date.now()+(feed.some(e=>e.boards.some(b=>b.detail))?5000:15000);
-      }catch{if(!controller.signal.aborted){setError(true);nextRead=Date.now()+10000}}
+      }catch{gate.failure();if(!controller.signal.aborted){setError(true);nextRead=Date.now()+10000}}
       finally{pending=false}
     }
     refresh.current=()=>void load(true);

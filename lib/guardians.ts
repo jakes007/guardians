@@ -1,4 +1,5 @@
 import 'server-only';
+import {cache} from 'react';
 import {createHash} from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -37,9 +38,10 @@ export async function currentAdmin() {
   }
   return null;
 }
-export async function requireAdmin(){
+// React request-local deduplication only; every independent action still checks access.
+export const requireAdmin=cache(async function requireAdmin(){
   return await currentAdmin() ?? redirect('/auth?mode=signin');
-}
+});
 
 // Authentication is not sufficient: the bounded device grant must still be active.
 export async function verifiedMemberIdentity(){
@@ -52,7 +54,7 @@ export async function verifiedMemberIdentity(){
     return {uid:token.uid,email,sessionHash:createHash('sha256').update(value).digest('hex')};
   }catch{return null}
 }
-export async function currentPlayer(){
+export async function currentPlayer(strict=false){
   try{
     const identity=await verifiedMemberIdentity();
     if(!identity)return null;
@@ -64,7 +66,7 @@ export async function currentPlayer(){
     const player=await db.doc('players/'+playerId).get();
     if(!player.exists||player.get('authUid')!==identity.uid||player.get('emailNormalized')!==identity.email)return null;
     return {...identity,playerId,name:[player.get('firstName'),player.get('surname')].filter(Boolean).join(' '),sessionIdleExpiresAt:memberIdleDeadline(grant),sessionExpiresAt:grant.expiresAt,cellphone:String(player.get('cellphone')||''),activeSessions:activeMemberGrants(authIndex.get('sessions'),Date.now()).map(session=>({current:session.hash===identity.sessionHash,createdAt:session.createdAt,lastActiveAt:session.lastActiveAt}))};
-  }catch{return null}
+  }catch(error){if(strict)throw error;return null}
 }
 export async function requirePlayer(openInbox=false){
   const player=await currentPlayer();

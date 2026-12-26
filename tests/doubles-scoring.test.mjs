@@ -18,6 +18,7 @@ const {newGame,applyCommand,tally,replayVisits,fromVisits,memberFor}=await impor
 const {gameStats,clubResults}=await import('../lib/club-results.ts');
 const {competitionRanking}=await import('../lib/competition-rankings.ts');
 const {legFrame,combineFrames}=await import('../lib/match-stats.ts');
+const {confirmedTotals}=await import('../lib/stored-match-totals.ts');
 const {doublesPlan,activateDoublesScoring,startDoublesRound}=await import('../lib/doubles-scoring-store.ts');
 const {availableEvents,join,liveRound,openMatch,record,reviewFrames}=await import('../app/board/actions.ts');
 const {publicRound,spectatorFeed,publicMatchHistory,hasConnectedBoard}=await import('../lib/live-boards.ts');
@@ -98,7 +99,10 @@ test('Existing active schedule becomes a real scoring round; board, live bracket
  assert.equal(await finishRound(id,0),true);assert.equal(rows.get(root).status,'Round complete');
  const report=await publicMatchHistory(id,0,publicId);assert.equal(report.completed,true);assert.equal(report.frames.length,2);
  rows.get(root).publicHidden=true;assert.equal(await publicMatchHistory(id,0,publicId),null);const priorWrites=writes.length;const review=await reviewFrames(id,0,publicId);assert.deepEqual(review,report.frames);assert.equal(writes.length,priorWrites);assert.equal(await reviewFrames(id,0,publicId+'x'),null);assert.equal(await reviewFrames(id,1,publicId),null);const savedJar=new Map(jar);jar.clear();assert.equal(await reviewFrames(id,0,publicId),null);jar=savedJar;const oldLast=row.lastResult[1];row.lastResult[1]='other-match';assert.equal(await reviewFrames(id,0,publicId),null);row.lastResult[1]=oldLast;rows.get(root).publicHidden=false;
- const plan=rows.get(root).plan,event={id,name:f.name,start:f.start,plan,history:{0:{finished:true,manual:{},results:row.results,logs:{[key]:rows.get(root+'/games/12345_'+key)}}}};
+ const plan=rows.get(root).plan;const savedMatch=matches(plan.rounds[0]).find(v=>v.key===key);const savedLog=rows.get(root+'/games/12345_'+key);
+ assert.deepEqual(confirmedTotals(row.totalsV1[key],plan.rounds[0],savedMatch,row.results[key]),gameStats(savedLog,plan.rounds[0],savedMatch,row.results[key]));
+ assert.equal(confirmedTotals(row.totalsV1[key],plan.rounds[0],savedMatch,{...row.results[key],a:1}),undefined);
+ const event={id,name:f.name,start:f.start,plan,history:{0:{finished:true,manual:{},results:row.results,logs:{[key]:rows.get(root+'/games/12345_'+key)}}}};
  const results=clubResults([event],{});assert.equal(results.results[0].rounds[0].games[0].a,2);assert.equal(results.rankings.length,0);
  const rank=competitionRanking(event,{});assert.equal(rank.participantType,'Doubles');assert.equal(rank.overall[0].rows[0].rank,1);assert.equal(rank.overall[0].rows[0].guest,false);
  assert.ok(!reads.some(p=>p.startsWith('players/')||p.startsWith('teamRosters/')));

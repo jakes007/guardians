@@ -1,4 +1,5 @@
 'use server';
+import {afterLiveMutation} from '@/lib/live-change';
 import {randomBytes,scryptSync} from 'node:crypto';
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,digest,sameOrigin,encrypt,decrypt} from '@/lib/admin-security';
@@ -11,7 +12,7 @@ export async function createTeamFixture(name:string,start:string,kind:RosterKind
   const admin=await requireAdmin();
   if(!validTeamEventFields(name,start,kind)||!validTeamSettings(settings)||!await sameOrigin()||!await allowAttempt('fixtures:'+admin.uid,40))return {ok:false as const,error:'Check the event details and selected rosters.'};
   const id=digest(JSON.stringify([name.trim(),start]));
-  return storeTeamFixture(services().db,id,admin.uid,name,start,kind,settings);
+  return afterLiveMutation(storeTeamFixture(services().db,id,admin.uid,name,start,kind,settings), v=>v.ok&&v.changed);
 }
 export async function saveTeamFixture(id:string,revision:number,settings:TeamDraftSettings,password=''){
   const admin=await requireAdmin();
@@ -19,13 +20,13 @@ export async function saveTeamFixture(id:string,revision:number,settings:TeamDra
   if(!/^[a-f0-9]{64}$/.test(id))return {ok:false as const,error:'Check the fixture.'};
   const salt=password?randomBytes(16).toString('hex'):'';
   const boardSecret=password?{salt,hash:scryptSync(password,salt,32,{N:16384}).toString('hex'),sealed:encrypt(id+':'+password)}:undefined;
-  return updateTeamFixture(services().db,id,admin.uid,revision,settings,boardSecret);
+  return afterLiveMutation(updateTeamFixture(services().db,id,admin.uid,revision,settings,boardSecret), v=>v.ok&&v.changed);
 }
 
 export async function changeDoublesSchedule(id:string,revision:number,action:DoublesScheduleAction){
   const admin=await requireAdmin();
   if(!await sameOrigin()||!await allowAttempt('doubles-schedule:'+admin.uid,60))return {ok:false as const,error:'Cannot update the fixture. Try again.'};
-  return updateDoublesSchedule(services().db,id,admin.uid,revision,action);
+  return afterLiveMutation(updateDoublesSchedule(services().db,id,admin.uid,revision,action), v=>v.ok&&v.changed);
 }
 
 export async function showTeamPassword(id:string){
@@ -42,10 +43,10 @@ export async function enableDoublesScoring(id:string,revision:number,password=''
   const admin=await requireAdmin();
   if(!await sameOrigin()||!await allowAttempt('doubles-schedule:'+admin.uid,60)||typeof password!=='string'||password.length>128||password.length>0&&password.length<6)return 'Check the board password.';
   const salt=password?randomBytes(16).toString('hex'):'';
-  return activateDoublesScoring(services().db,id,admin.uid,revision,password?{salt,hash:scryptSync(password,salt,32,{N:16384}).toString('hex'),sealed:encrypt(id+':'+password)}:undefined);
+  return afterLiveMutation(activateDoublesScoring(services().db,id,admin.uid,revision,password?{salt,hash:scryptSync(password,salt,32,{N:16384}).toString('hex'),sealed:encrypt(id+':'+password)}:undefined), v=>v==='');
 }
 export async function nextDoublesRound(id:string,revision:number,index:number){
   const admin=await requireAdmin();
   if(!await sameOrigin()||!await allowAttempt('doubles-schedule:'+admin.uid,60))return 'Cannot start the round.';
-  return startDoublesRound(services().db,id,admin.uid,revision,index);
+  return afterLiveMutation(startDoublesRound(services().db,id,admin.uid,revision,index), v=>v==='');
 }

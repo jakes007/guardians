@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 
 import {ExitPrompt} from './exit';
 import Image from 'next/image';
@@ -33,13 +34,15 @@ export default function PublicLanding() {
   useEffect(()=>{
     const controller=new AbortController();
     let pending=false;
+    const gate=new LiveReadGate();
     async function poll(){
       if(document.hidden||pending)return;
       pending=true;
       try{
+        const ticket=await gate.check(24000);if(!ticket||controller.signal.aborted)return;
         const res=await fetch('/api/events?live=1',{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
-        setOnAir(res.ok&&await res.json()===true);
-      }catch{if(!controller.signal.aborted)setOnAir(false)}
+        if(!res.ok)throw Error();setOnAir(await res.json()===true);gate.success(ticket);
+      }catch{gate.failure();if(!controller.signal.aborted)setOnAir(false)}
       finally{pending=false}
     }
     void poll();

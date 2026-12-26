@@ -8,7 +8,7 @@ import {remaining,startTarget,step,reachable,checkVisit,practiceTargets,type Rac
 import {practiceKeyboardDesktop,readPracticeScoreSide,savePracticeScoreSide,swapPracticeScoreSide,type PracticeScoreSide} from './hero-layout';
 import './practice.css';
 
-type Session={board:number;code:string;token:string};
+type Session={board:number;code:string;token:string;backend?:'realtime'};
 type Panel=''|'group'|'checkout'|'stats'|'restart'|'leave'|'over'|'target';
 type Attempt={target:number;visits:Visit[];won:boolean};
 const digits=['1','2','3','4','5','6','7','8','9','clear','0','back'];
@@ -78,26 +78,26 @@ export default function Practice(){
   useEffect(()=>{latest.current=applyRace});
   useEffect(()=>{
     if(!room)return;
-    let stopped=false,pending=false;
-    async function poll(){
-      if(!room||pending||document.hidden||lock.current)return;
+    let stopped=false,pending=false,failures=0,retryAt=0;
+    async function poll(force=false){
+      if(!room||pending||document.hidden||lock.current||!force&&Date.now()<retryAt)return;
       pending=true;
       const before=level.current;
       try{
-        const data=await send('read',room);
+        const data=await send('read',room);failures=0;retryAt=0;
         if(!stopped&&!lock.current&&before===level.current)latest.current(data,room.board);
       }catch(e){
         if(!stopped){
           if(e instanceof Error&&e.message==='Room closed.'){
             unlink();show('');changeTarget(startTarget);record([]);say('Room closed | Local practice');
-          }else lost(true);
+          }else {lost(true);retryAt=Date.now()+Math.min(60000,2200*2**Math.min(++failures,5))}
         }
       }finally{pending=false}
     }
-    const timer=setInterval(poll,2200);
-    document.addEventListener('visibilitychange',poll);
-    window.addEventListener('online',poll);
-    return ()=>{stopped=true;clearInterval(timer);document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll)};
+    const timer=setInterval(()=>void poll(),2200);const wake=()=>{if(!document.hidden)void poll(true)};
+    document.addEventListener('visibilitychange',wake);
+    window.addEventListener('online',wake);
+    return ()=>{stopped=true;clearInterval(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake)};
   },[room]);
   useEffect(()=>{
     if(panel&&!dialog.current?.open){dialog.current?.showModal();if(panel==='target'){const selected=dialog.current?.querySelector<HTMLButtonElement>('.target-choices [aria-pressed=true]');selected?.focus({preventScroll:true});selected?.scrollIntoView({block:'nearest',inline:'nearest'})}}
@@ -122,7 +122,7 @@ export default function Practice(){
 
         show(data.target?'':'over');
       }else{
-        connect({board:data.board,code:data.code,token:data.token});update(data);
+        connect({board:data.board,code:data.code,token:data.token,backend:data.backend});update(data);
         record([]);rotate(0);changeTarget(data.target);show(data.target?'':'over');
       }
     }catch(e){error(e instanceof Error&&e.name==='Error'?e.message:'Connection interrupted. Try again.')}

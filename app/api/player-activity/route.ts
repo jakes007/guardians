@@ -16,8 +16,10 @@ export async function POST(request:Request){
 }
 export async function DELETE(){
   if(!await sameOrigin())return new Response(null,{status:403,headers});
-  const player=await currentPlayer();
-  if(player)return Response.json({idleExpiresAt:player.sessionIdleExpiresAt},{status:409,headers});
-  await clearMemberCookies();
-  return new Response(null,{status:204,headers});
+  try{
+    const player=await currentPlayer(true);
+    if(player)return Response.json({idleExpiresAt:player.sessionIdleExpiresAt},{status:409,headers});
+    await clearMemberCookies();
+    return new Response(null,{status:204,headers});
+  }catch{return new Response(null,{status:503,headers})}
 }

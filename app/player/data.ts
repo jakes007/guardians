@@ -25,7 +25,7 @@ async function nights(db:Firestore,id:string){
   const nights=await Promise.all(events.docs.filter(d=>!d.get('deleting')&&d.get('status')!=='Draft').map(async doc=>{
     const plan=doc.get('plan') as Plan|undefined;
     const refs=plan?.rounds.flatMap((r,i)=>r.order.includes(id)?[doc.ref.collection('rounds').doc(String(i))]:[])||[];
-    const rounds=refs.length?await db.getAll(...refs,{fieldMask:['started','finished','manual','results']}):[];
+    const rounds=refs.length?await db.getAll(...refs,{fieldMask:['started','finished','manual','results','totalsV1']}):[];
     const games=rounds.flatMap(row=>{
       if(!row.exists||!plan)return [];
       const r=plan.rounds[Number(row.id)],started=row.get('started');
@@ -37,7 +37,7 @@ async function nights(db:Firestore,id:string){
         const guest=plan.guests[other];
         if(!guest&&/^[a-f0-9-]{36}$/.test(other))opponents.add(other);
         if(started)requests.push({ref:doc.ref.collection('games').doc(started+'_'+key),sheet,key,m,r,
-          cacheKey:[doc.id,doc.get('revision'),started,key].join('/')});
+          cacheKey:[doc.id,doc.get('revision'),started,key].join('/'),persisted:row.get('totalsV1')?.[key]});
         return [{sheet,key,left,other,guest,round:Number(row.id)+1,format:r.game,
           stage:r.kind==='Round robin'?m.label:r.stages[m.stage].name,
           won:left?score.a:score.b,lost:left?score.b:score.a}];

@@ -53,7 +53,7 @@ async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[],include
     const stamp=doc.updateTime.seconds+':'+doc.updateTime.nanoseconds;
     const saved=finished.get(doc.id);
     const rows=saved?.stamp===stamp?saved.rows:
-      (await doc.ref.collection('rounds').select('started','finished','results','manual').get()).docs;
+      (await doc.ref.collection('rounds').select('started','finished','results','manual','totalsV1').get()).docs;
     if(doc.get('status')==='Round complete'&&rows.every(r=>r.get('finished'))){
       if(finished.size>=256)finished.delete(finished.keys().next().value!);
       finished.set(doc.id,{stamp,rows});
@@ -74,7 +74,7 @@ async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[],include
         const cacheKey=[doc.id,doc.get('revision'),started,key].join('/');
         const report=[doc.id,row.id,key,reportId(cacheKey)].join('.');
         sheet.reports![key]=report;
-        reports.set(report,{ref:doc.ref.collection('games').doc(started+'_'+key),sheet,key,m,r,cacheKey});
+        reports.set(report,{ref:doc.ref.collection('games').doc(started+'_'+key),sheet,key,m,r,cacheKey,persisted:row.get('totalsV1')?.[key]});
       }
     }
     records.push({id:doc.id,name:doc.get('name'),start:doc.get('start'),plan,history});
@@ -161,7 +161,7 @@ export async function reportStats(year:string,report:string){
     // A cold stats request only needs its event and round, never a season scan.
     const ref=db.collection('events').doc(id);
     const [doc,row]=await db.getAll(ref,ref.collection('rounds').doc(index),
-      {fieldMask:['status','deleting','publicHidden','start','plan','revision','started','results','manual','finished']});
+      {fieldMask:['status','deleting','publicHidden','start','plan','revision','started','results','manual','finished','totalsV1']});
     if(!doc.exists||!row.exists||!isPublicFixture(doc)||!['Live','Round complete'].includes(doc.get('status'))||
        !String(doc.get('start')).startsWith(year))return null;
     const started=row.get('started'),r=(doc.get('plan') as Plan)?.rounds[Number(index)];
@@ -171,7 +171,7 @@ export async function reportStats(year:string,report:string){
     if(!sheet.results[key])return null;
     const m=matches(r,sheet.results,sheet.manual).find(m=>m.key===key&&m.a&&m.b);
     if(!m)return null;
-    q={ref:ref.collection('games').doc(started+'_'+key),sheet,key,m,r,cacheKey};
+    q={ref:ref.collection('games').doc(started+'_'+key),sheet,key,m,r,cacheKey,persisted:row.get('totalsV1')?.[key]};
   }
   await readTotals(db,[q]);
   return q.sheet.totals?.[q.key]??null;

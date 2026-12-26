@@ -1,4 +1,5 @@
 'use client';
+import {LiveReadGate} from '@/app/live-read-gate';
 
 import Link from '@/app/page-link';
 import {use,useState,useEffect,useRef} from 'react';
@@ -18,28 +19,32 @@ function usePublicData<T>(url:string,interval:number,paused=false){
   const [data,set]=useState<T>(),[failed,fail]=useState(false);
   useEffect(()=>{
     if(paused)return;
-    let disposed=false,pending=false,timer:number;
+    let disposed=false,pending=false,timer:number,maxAge=15000;
+    const gate=new LiveReadGate();
     const controller=new AbortController();
-    async function refresh(){
+    async function refresh(force=false){
       if(pending||document.hidden||disposed)return;
       clearTimeout(timer);
       pending=true;
       let wait=interval;
       try{
+        const ticket=await gate.check(maxAge,force);if(!ticket||disposed)return;
         const response=await fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(9000)])});
         if(!response.ok)throw Error();
-        const value=await response.json();
-        if(value===null||value.scheduleOnly||value.rounds&&!value.active)wait=30000;
+        const value=await response.json();gate.success(ticket);
+        const inactive=value===null||value.scheduleOnly||value.rounds&&!value.active;
+        maxAge=inactive?60000:15000;
         if(!disposed){set(value);fail(false)}
-      }catch{if(!disposed)fail(true)}
+      }catch{if(!disposed){gate.failure();fail(true)}}
       finally{
         pending=false;
-        if(!disposed)timer=window.setTimeout(refresh,wait);
+        if(!disposed)timer=window.setTimeout(()=>void refresh(),wait);
       }
     }
     void refresh();
-    document.addEventListener('visibilitychange',refresh);
-    return ()=>{disposed=true;controller.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',refresh)};
+    function wake(){if(!document.hidden)void refresh(true)}
+    document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);
+    return ()=>{disposed=true;controller.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake)};
   },[url,interval,paused]);
   return {data,failed};
 }

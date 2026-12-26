@@ -2,7 +2,7 @@ import {currentAdmin, services} from '@/lib/guardians';
 import {validLoginTime} from '@/lib/player-login';
 import {readLoginNotices,loginNoticeKey,loginNoticeWindowMs} from '@/lib/player-login-notice';
 
-export const maxDuration=60;
+export const maxDuration=300;
 
 export async function GET(request:Request){
   const admin=await currentAdmin();
@@ -16,12 +16,14 @@ export async function GET(request:Request){
       const noticesSent=new Set<string>();
       let unsubscribe=()=>{};
       const heartbeat=setInterval(()=>controller.enqueue(encoder.encode(': active\n\n')),15000);
-      const timeout=setTimeout(()=>finish(true),Math.min(52000,Math.max(0,admin.exp*1000-Date.now())));
+      const timeout=setTimeout(()=>finish(true),Math.min(240000,Math.max(0,admin.exp*1000-Date.now())));
+      let verifying=false;
+      const recheck=setInterval(async()=>{if(closed||verifying)return;verifying=true;try{const current=await currentAdmin();if(!current||current.uid!==admin.uid)finish(true)}catch{finish(true)}finally{verifying=false}},52000);
       function finish(close:boolean){
         if(closed)return;
         closed=true;
         clearInterval(heartbeat);
-        clearTimeout(timeout);
+        clearTimeout(timeout);clearInterval(recheck);
         request.signal.removeEventListener('abort',stop);
         unsubscribe();
         if(close)controller.close();

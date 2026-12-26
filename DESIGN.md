@@ -130,3 +130,7 @@ Before accepting a screen, check that its structure comes from the club workflow
 - In mobile detailed public live view only, the left knight artwork extends beneath the bottom and slightly beyond the right border of its rounded scorecard so the horizontal source-image edge and arm are naturally clipped. Do not alter the scorecard or the other artwork.
 
 - In match scorer and public live visit history, a checkout displays the closed total with a smaller Sunset Orange darts-used suffix (e.g. 56 ×2). On keyboard-first desktop align the suffix vertically with the total; touch row spacing and existing scoring behaviour remain unchanged.
+
+## Database resource budget
+
+Remain on no-cost plans. Follow [the Firestore resource audit](docs/FIRESTORE_AUDIT.md): use private Realtime Database invalidation and bounded authoritative reconciliation for live display; report stale/failed connections honestly. New temporary practice rooms use private RTDB, score transactions and finance remain authoritative in Firestore. Reuse verified bounded match totals and invalidate after corrections. Preserve authorization, exact balances, result records and complete searches; never add polling or arbitrary truncation to make a quota chart look better. Test read/write budgets for realistic simultaneous use before deploying significant changes.
