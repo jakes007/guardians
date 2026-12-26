@@ -342,3 +342,9 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
  .following header .meta{grid-area:1/2/2/3;align-self:center;justify-self:center;white-space:nowrap;line-height:1.15}
  .following header .air-actions{grid-area:1/3/3/4;align-self:center}
 }
+
+/* Mobile public left knight: put the cropped source edge beyond the card.
+   Keep the existing top offset when the artwork already overfills the card. */
+@media(max-width:600px), (max-height:500px) and (pointer:coarse){
+ .club-scorer.following .player:first-child::before{background-position-x:calc(100% + 12px);background-position-y:max(1dvh,calc(100% + 12px))}
+}

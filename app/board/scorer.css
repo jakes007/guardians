@@ -686,16 +686,17 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
  .club-scorer.match-scorer[data-doubles] .pair-name-rows{
   --pair-primary-size:clamp(14px,min(3.8vw,3dvh),34px);--pair-primary-line:calc(var(--pair-primary-size) * 1.12);
   --pair-partner-size:clamp(16px,2.55dvh,27px);--pair-name-height:calc(var(--pair-primary-line) + var(--pair-partner-size) * 1.15 + 2px);
-  --pair-active-size:clamp(26px,4.8dvh,48px);
+  --pair-active-size:clamp(26px,4.8dvh,48px);--pair-active-line:min(var(--pair-active-size),var(--pair-name-height));
+  --pair-active-center:calc(var(--pair-name-height) - var(--pair-active-line) / 2);
   display:block;position:relative;min-width:0;height:var(--pair-name-height);overflow:hidden;
  }
  .club-scorer.match-scorer[data-doubles] .pair-name-rows{--pair-primary-size:clamp(20px,3.6dvh,36px);--pair-primary-line:calc(var(--pair-primary-size) * 1.2)}
  .club-scorer.match-scorer[data-doubles] .pair-name-rows>:is(.pair-primary,.pair-partner){position:absolute;left:0;right:auto;min-height:0;max-width:100%;width:max-content;text-align:left;top:0;transform:translateX(0);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .club-scorer.match-scorer[data-doubles] .player:nth-child(2) .pair-name-rows>:is(.pair-primary,.pair-partner){left:auto;right:0;text-align:right}
  .club-scorer.match-scorer[data-doubles] .pair-name-rows>.pair-partner{top:calc(var(--pair-primary-line) + 2px);font-size:var(--pair-partner-size);line-height:1.15}
- .club-scorer.match-scorer[data-doubles] .pair-name-rows[data-active]>.pair-partner{top:0;max-width:37%;opacity:.85}
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows[data-active]>.pair-partner{top:calc(var(--pair-active-center) - var(--pair-partner-size) * .575);max-width:37%;opacity:.85}
  .club-scorer.match-scorer[data-doubles] .pair-identity .pair-name-rows[data-active]>.pair-primary{
-  left:100%;right:auto;transform:translateX(-100%);max-width:61%;text-align:right;top:calc(var(--pair-name-height) - min(var(--pair-active-size),var(--pair-name-height)));font-size:min(var(--pair-active-size),var(--pair-name-height));line-height:1;font-weight:800;text-shadow:0 2px 5px #090a105e;
+  left:100%;right:auto;transform:translateX(-100%);max-width:61%;text-align:right;top:calc(var(--pair-name-height) - var(--pair-active-line));font-size:var(--pair-active-line);line-height:1;font-weight:800;text-shadow:0 2px 5px #090a105e;
  }
  .club-scorer.match-scorer[data-doubles] .player:nth-child(2) .pair-identity .pair-name-rows[data-active]>.pair-primary{left:auto;right:100%;transform:translateX(100%);text-align:left}
  @media(prefers-reduced-motion:no-preference){
@@ -705,14 +706,3 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 
 .club-scorer.following .remaining-score-area>.score{width:100%;text-align:inherit}
 .club-scorer.following[data-doubles] .pair-primary{min-height:0}
-
-/* In stationary doubles headers, the two names form a natural-width group:
-   the smaller partner is centred on the larger name, not on the card. */
-.club-scorer.following[data-doubles] .pair-name-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:max-content;max-width:100%;justify-self:start;justify-items:center;text-align:center}
-.club-scorer.following[data-doubles] .player:nth-child(2) .pair-name-rows{justify-self:end}
-.club-scorer.following[data-doubles] .pair-name-rows>:is(.pair-primary,.pair-partner){max-width:100%;text-align:center}
-@media(max-width:959px), (pointer:coarse) and (not (any-pointer:fine)){
- .club-scorer.match-scorer[data-doubles] .pair-name-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:max-content;max-width:100%;justify-self:start;justify-items:center;text-align:center}
- .club-scorer.match-scorer[data-doubles] .player:nth-child(2) .pair-name-rows{justify-self:end}
- .club-scorer.match-scorer[data-doubles] .pair-name-rows>:is(.pair-primary,.pair-partner){max-width:100%;text-align:center}
-}

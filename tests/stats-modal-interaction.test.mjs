@@ -25,6 +25,13 @@ test('Modal tabs retain visible borders, stationary names align and live status 
  assert.match(stats,/dialog\.stats-data-modal \.stats-scope>button\{border:1px solid #7186b5/);
  assert.match(watch,/follow-board-heading \.match-signal\[data-live=true\]\{color:var\(--broadcast-red\)/);
  assert.match(watch,/\.following header \.meta\{grid-area:1\/2\/2\/3/);
- assert.match(scorer,/following\[data-doubles\] \.pair-name-rows\{display:grid;grid-template-columns:minmax\(0,1fr\);gap:2px;width:max-content;max-width:100%;justify-self:start;justify-items:center;text-align:center/);
+ assert.match(scorer,/\.pair-name-rows\{display:contents\}/);
+ assert.doesNotMatch(scorer,/following\[data-doubles\] \.pair-name-rows\{display:grid/);
+ assert.match(scorer,/pair-name-rows\[data-active\]>\.pair-partner\{top:calc\(var\(--pair-active-center\) - var\(--pair-partner-size\) \* \.575\)/);
  for(const p of ['app/watch/page.tsx','app/board/scorer.tsx','app/board/[eventId]/fixtures/page.tsx'])assert.match(read(p),/\.\.\.statsDismiss/);
+});
+
+test("Mobile public knight artwork is positioned below the card without changing score geometry",()=>{
+ const css=read("app/watch/watch.css");
+ assert.match(css,/\.club-scorer\.following \.player:first-child::before\{background-position-x:calc\(100% \+ 12px\);background-position-y:max\(1dvh,calc\(100% \+ 12px\)\)\}/);
 });

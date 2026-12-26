@@ -17,7 +17,7 @@ test('doubles active names preserve fixed header space and physical player keys'
  assert.match(identity,/span key=\{i\} className="pair-partner"/);
  assert.match(css,/\.pair-name-rows\{display:contents\}/);
  assert.match(css,/height:var\(--pair-name-height\);overflow:hidden/);
- assert.match(css,/data-active\]>\.pair-partner\{top:0/);
+ assert.match(css,/data-active\]>\.pair-partner\{top:calc\(var\(--pair-active-center\) - var\(--pair-partner-size\) \* \.575\)/);
  assert.match(css,/data-active\]>\.pair-primary\{\s+left:100%;right:auto;transform:translateX\(-100%\)/);
  assert.match(css,/nth-child\(2\).*data-active\]>\.pair-primary\{left:auto;right:100%;transform:translateX\(100%\)/);
 });
