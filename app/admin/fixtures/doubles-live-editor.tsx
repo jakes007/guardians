@@ -40,10 +40,12 @@ export default function DoublesLiveEditor({id,initial}:{id:string;initial:Data})
  function close(){pick(undefined);setRemove(false);details(false)}
  async function board(n:number){if(!m)return;const ok=await run(()=>openMatch(id,index,m.key,data.revision,n),'Assigned to Board '+n);if(ok)close()}
  const preview=!played?previewDraw(plannedLayout(r)):null;
+ const publicActions=<PublicActions id={id} visible={data.publicVisible} busy={busy} canPublish change={v=>void run(()=>setPublicSchedule(id,v),v?'Published to Club Events.':'Removed from public schedule.')}/>;
  return <div ref={area} className={full?'fx expanded':'fx'}>
-   <div className="fx-head"><h1>{plan.name}</h1><div className="fixture-head-actions">
-     {live?<button className="orange" disabled={busy} onClick={()=>run(()=>finishRound(id,index),'Round complete')}>Finish round</button>:!played?<button className="orange" disabled={busy||data.active>=0} onClick={()=>run(()=>nextDoublesRound(id,data.revision,index),'Round live')}>Start round<ArrowRight/></button>:<button disabled>Completed</button>}
-     <PublicActions id={id} visible={data.publicVisible} busy={busy} canPublish change={v=>void run(()=>setPublicSchedule(id,v),v?'Published to Club Events.':'Removed from public schedule.')}/>
+   <div className="fx-head"><h1>{plan.name}</h1><div className={live?"fixture-head-actions fixture-live-actions":"fixture-head-actions"}>
+     {live&&publicActions}
+     {live?<button className="orange fixture-round-finish" disabled={busy} onClick={()=>run(()=>finishRound(id,index),'Round complete')}>Finish round</button>:!played?<button className="orange" disabled={busy||data.active>=0} onClick={()=>run(()=>nextDoublesRound(id,data.revision,index),'Round live')}>Start round<ArrowRight/></button>:<button disabled>Completed</button>}
+     {!live&&publicActions}
    </div></div>
    <nav className="round-tabs">{plan.rounds.map((round,j)=><button key={j} aria-current={index===j?'page':undefined} disabled={busy} onClick={()=>{tab(j);close();say('')}}>{round.kind}{data.history[j]&&<Check/>}</button>)}</nav>
    {notice&&<p role="status">{notice}</p>}

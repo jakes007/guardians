@@ -263,6 +263,15 @@
 @media(max-width:1190px){.guardian-admin .fx .fixture-head-actions{width:100%;justify-content:flex-start}}
 @media(max-width:720px){.guardian-admin .fx .fixture-head-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.guardian-admin .fx .fixture-head-actions>:is(button,a){font-size:clamp(12px,3.2vw,15px);padding:8px 5px;white-space:normal;min-width:0;text-align:center;justify-content:center}}
 
+/* Active round: public actions first, Finish round reserved as the final action. */
+.guardian-admin .fx .fixture-head-actions.fixture-live-actions{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-left:0;justify-content:stretch}
+.guardian-admin .fx .fixture-live-actions>:is(button,a){min-width:0;width:100%;min-height:44px;white-space:normal;text-align:center;justify-content:center}
+.guardian-admin .fx .fixture-live-actions>:is(.fixture-round-finish,.fixture-save-live){grid-column:1/-1}
+.guardian-admin .fx .fixture-live-actions:not(:has(.fixture-action-link))>.fixture-action{grid-column:1/-1}
+@media(min-width:1081px) and (hover:hover) and (pointer:fine){
+  .guardian-admin .fx .fixture-head-actions.fixture-live-actions:has(.fixture-action-link){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .guardian-admin .fx .fixture-live-actions>.fixture-round-finish,.guardian-admin .fx .fixture-live-actions:not(:has(.fixture-action-link))>.fixture-action{grid-column:auto}
+}
 /* A lineup name is an independent, native action, not the match button. */
 .guardian-admin.fx,.guardian-admin .fx{
  & .matrix .lineup-name,& .ko-player button.lineup-name{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-width:0;min-height:44px;gap:6px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--white);font-family:var(--font-body);font-weight:var(--weight-control);font-size:inherit;line-height:1.25;white-space:normal;overflow-wrap:anywhere;cursor:pointer}

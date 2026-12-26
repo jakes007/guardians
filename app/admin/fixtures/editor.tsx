@@ -322,15 +322,17 @@ export default function Editor({id,initial}:{id:string;initial:Data}){
   const claim=match?s.claims[match.key]:undefined;
   const occupied=new Set(Object.values(s.claims).map(c=>c.board));
   const boardPath='/board/'+id;
+  const finishActions=live&&!corrections;
+  const publicActions=<PublicActions id={id} visible={data.publicVisible} busy={busy} canPublish={!dirty&&data.plan.rounds[0]?.order.length>=2} change={changeVisibility}/>;
   return <div ref={area} className={full?"fx expanded":"fx"}>
-    <div className="fx-head"><h1>{p.name}</h1><button className="fixture-edit-title" aria-label="Edit event" disabled={!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button><div className="fixture-head-actions">
+    <div className="fx-head"><h1>{p.name}</h1><button className="fixture-edit-title" aria-label="Edit event" disabled={!!corrections||busy} onClick={()=>show('Edit event')}><Pencil/></button><div className={finishActions?"fixture-head-actions fixture-live-actions":"fixture-head-actions"}>
       {corrections?<><button disabled={busy} onClick={()=>{set(data.plan);correct(undefined);say('')}}>Cancel</button><button className="orange" disabled={busy} onClick={()=>revise()}>{busy?'Saving…':'Save changes'}</button></>:
       data.active<0&&locked&&!dirty?<><button disabled={busy} onClick={()=>{correct(s.results);say('Select a result to correct it, then save changes.')}}>Edit round</button><button className="delete-round" disabled={busy} onClick={()=>show('Delete round')}>{busy&&task==='Deleting…'?task:'Delete round'}</button></>:
-      data.active<0?<><button disabled={busy||!!seats} onClick={()=>save()}>{busy&&task==='Saving…'?task:locked?'Save changes':'Save draft'}</button><button className="orange" disabled={busy||locked||!!seats||blocked||draw.slice(0,capacity).includes('')} onClick={()=>save(i)}>{locked?'Completed':busy&&task==='Starting…'?task:'Start round'}<ArrowRight/></button></>:<>{dirty&&<button disabled={busy||!!seats} onClick={()=>save()}>{busy?'Saving…':'Save changes'}</button>}<button className="orange" disabled={busy||dirty} onClick={async()=>{
+      data.active<0?<><button disabled={busy||!!seats} onClick={()=>save()}>{busy&&task==='Saving…'?task:locked?'Save changes':'Save draft'}</button><button className="orange" disabled={busy||locked||!!seats||blocked||draw.slice(0,capacity).includes('')} onClick={()=>save(i)}>{locked?'Completed':busy&&task==='Starting…'?task:'Start round'}<ArrowRight/></button></>:<>{dirty&&<button className={finishActions?"fixture-save-live":undefined} disabled={busy||!!seats} onClick={()=>save()}>{busy?'Saving…':'Save changes'}</button>}{finishActions&&publicActions}<button className={finishActions?"orange fixture-round-finish":"orange"} disabled={busy||dirty} onClick={async()=>{
         if(!live){tab(data.active);return}
         setTask('Finishing…');wait(true);try{if(await finishRound(id,i)){const next=await loadEditor(id);if(next){setData(next);set(next.plan);say('Round complete')}}else say('Record every result and advance all manual winners first.')}catch{say('Could not finish round.')}finally{wait(false)}
       }}>{live?busy&&task==='Finishing…'?task:'Finish round':'View live round'}</button></>}
-      <PublicActions id={id} visible={data.publicVisible} busy={busy} canPublish={!dirty&&data.plan.rounds[0]?.order.length>=2} change={changeVisibility}/>
+      {!finishActions&&publicActions}
     </div></div>
     <nav className="round-tabs">{p.rounds.map((round,j)=><button disabled={!!corrections||!!seats||busy} key={j} aria-current={i===j?'page':undefined} onClick={()=>{tab(j);say('')}}>{round.kind==='Round robin'?<>Round <span className="numeric-data">{j+1}</span></>:round.kind}{data.history[j]&&<Check/>}</button>)}
       {!corrections&&!seats&&!busy&&p.rounds.length<16&&<button onClick={()=>show('Add round')}><Plus/>Add round</button>}{canRemoveRound&&<button onClick={()=>show('Remove round')}><Trash2/>Delete round</button>}</nav>
