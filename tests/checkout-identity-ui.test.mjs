@@ -45,3 +45,12 @@ test('Team statistics keep a complete team label without applying surname stacki
  assert.match(s,/teams=\{!!members\}/);
  assert.match(s,/parts\?\.surname\?\?rest\.join\(' '\)/);
 });
+
+test('Checkout history shares an orange dart suffix with desktop-only centered alignment',()=>{
+ const score=read('app/board/scorer.tsx'),watch=read('app/watch/page.tsx'),suffix=read('app/board/dart-count.tsx'),css=read('app/board/scorer.css');
+ assert.match(suffix,/className="visit-checkout" aria-label=\{darts\+' darts used'\}/);
+ assert.match(score,/<CheckoutVisit value=\{row.value\} darts=\{game.checkout\}/);
+ assert.match(watch,/<CheckoutVisit value=\{row.value\} darts=\{d.checkout\}/);
+ assert.match(css,/\.club-scorer #history \.visit-checkout\{color:var\(--orange\)/);
+ assert.match(css,/\.club-scorer #history \.checkout-visit-value\{display:inline-flex;align-items:center;vertical-align:middle\}/);
+});

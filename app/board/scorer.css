@@ -706,3 +706,11 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 
 .club-scorer.following .remaining-score-area>.score{width:100%;text-align:inherit}
 .club-scorer.following[data-doubles] .pair-primary{min-height:0}
+
+/* Checkout darts should read as an orange suffix, not as part of the score. */
+.club-scorer #history .checkout-visit-value{display:inline-block;line-height:1.1;white-space:nowrap}
+.club-scorer #history .visit-checkout{color:var(--orange);font-size:.66em;font-weight:650;line-height:1.1;margin-inline-start:.22em}
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .club-scorer #history .checkout-visit-value{display:inline-flex;align-items:center;vertical-align:middle}
+ .club-scorer #history .checkout-visit-value .checkout-score,.club-scorer #history .checkout-visit-value .visit-checkout{line-height:1.1}
+}

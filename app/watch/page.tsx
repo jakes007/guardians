@@ -10,7 +10,7 @@ import type {Feed} from '@/lib/live-boards';
 import {scoreboardWinner} from '@/lib/scoring';
 import '../board/board.css';
 import {MatchLegStrip,PairIdentity} from '../board/pair-members';
-import {DartCount} from '../board/dart-count';
+import {CheckoutVisit,DartCount} from '../board/dart-count';
 import '../board/scorer.css';
 import './watch.css';
 
@@ -197,7 +197,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
       const waiting=status==='Live'&&d.turn===p?<span role="status" aria-label={'Waiting for '+b.players[p]}><i className="throw-wait"/></span>:<span/>;
       return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
     }
-    const scored=<span title={row.member!=null?b.members?.[p]?.[row.member]:undefined} className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
+    const scored=<span title={row.member!=null?b.members?.[p]?.[row.member]:undefined} className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.remaining===0?<CheckoutVisit value={row.value} darts={d.checkout}/>:row.value}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
   if(display)return <ScoreDisplay viewerCount={viewerCount} board={b} status={status} close={()=>setDisplay(false)}/>;

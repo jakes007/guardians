@@ -4,7 +4,7 @@ import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,LogOut,Trophy,Undo2
 import type {Round,Names,Match} from '@/lib/fixtures';
 import {applyCommand,routes,tally,scoreboardWinner,validThrowOrder,memberFor,type Game,type Command} from '@/lib/scoring';
 import {MatchLegStrip,PairIdentity} from './pair-members';
-import {DartCount} from './dart-count';
+import {CheckoutVisit,DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
 import {useStatsDismiss} from '../watch/stats-dismiss';
 import {reviewFrames} from './connection';
@@ -139,7 +139,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     const button=<button disabled={busy||review} onClick={()=>correct(i)}
       aria-label={'Edit '+throwName(p,i)+' visit '+(start/2+1)}
       className={editing===i?'selected':row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>
-      {editing===i&&digits?digits:row.value}{row.remaining===0&&!(editing===i&&digits)&&<small className="visit-checkout"> {'×'}{game.checkout}</small>}
+      {editing===i&&digits?digits:row.remaining===0?<CheckoutVisit value={row.value} darts={game.checkout}/>:row.value}
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
