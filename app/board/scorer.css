@@ -705,3 +705,14 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 
 .club-scorer.following .remaining-score-area>.score{width:100%;text-align:inherit}
 .club-scorer.following[data-doubles] .pair-primary{min-height:0}
+
+/* In stationary doubles headers, the two names form a natural-width group:
+   the smaller partner is centred on the larger name, not on the card. */
+.club-scorer.following[data-doubles] .pair-name-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:max-content;max-width:100%;justify-self:start;justify-items:center;text-align:center}
+.club-scorer.following[data-doubles] .player:nth-child(2) .pair-name-rows{justify-self:end}
+.club-scorer.following[data-doubles] .pair-name-rows>:is(.pair-primary,.pair-partner){max-width:100%;text-align:center}
+@media(max-width:959px), (pointer:coarse) and (not (any-pointer:fine)){
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;width:max-content;max-width:100%;justify-self:start;justify-items:center;text-align:center}
+ .club-scorer.match-scorer[data-doubles] .player:nth-child(2) .pair-name-rows{justify-self:end}
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows>:is(.pair-primary,.pair-partner){max-width:100%;text-align:center}
+}

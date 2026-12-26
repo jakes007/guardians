@@ -7,6 +7,7 @@ import type {PublicEvent,Feed} from '@/lib/live-boards';
 import {previewDraw} from '@/lib/fixtures';
 import {Tables} from '../../../admin/fixtures/table';
 import {LegStats} from '../../../watch/leg-stats';
+import {useStatsDismiss} from '@/app/watch/stats-dismiss';
 import {DialogSkeleton} from '../../../modal-skeleton';
 import '../../../admin/dashboard.css';
 import '../../../admin/fixtures/fixtures.css';
@@ -45,12 +46,13 @@ function usePublicData<T>(url:string,interval:number,paused=false){
 
 function Options({event,game,board,roundIndex,completed,revision,close}:{event:string;game:string;board?:number;roundIndex:number;completed:boolean;revision:number;close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{dialog.current?.showModal()},[]);
+  const statsDismiss=useStatsDismiss();
+  useEffect(()=>{dialog.current?.setAttribute('closedby','any');dialog.current?.showModal()},[]);
   const {data,failed}=usePublicData<Feed>('/api/watch',2500,completed);
   const b=data?.find(e=>e.id===event)?.boards.find(v=>v.detail?.id===game);
   const final=data?.find(e=>e.id===event)?.boards.find(v=>v.lastGame?.id===game)?.lastGame;
   const done=completed||!!final,station=b?.board??board;
-  return <dialog ref={dialog} className="fixture-options data-loading-modal stats-data-modal" aria-labelledby="station-title" onClose={close} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+  return <dialog ref={dialog} className="fixture-options data-loading-modal stats-data-modal" aria-labelledby="station-title" onClose={close} {...statsDismiss}>
     <section>
       <header><h2 id="station-title">{done?'Match stats':station?'Board '+station:'Match stats'}</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
       {failed&&!done&&<p role="status">Reconnecting.</p>}

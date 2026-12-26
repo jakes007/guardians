@@ -1,6 +1,7 @@
 'use client';
 
 import {LegStats} from './leg-stats';
+import {useStatsDismiss} from './stats-dismiss';
 import {useViewerCounts,ViewerCount} from './viewer-count';
 import Link from '@/app/page-link';
 import {useEffect,useRef,useState} from 'react';
@@ -152,12 +153,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
 }){
   const stats=useRef<HTMLDialogElement>(null);
   const [statsOpen,setStatsOpen]=useState(false);
-  const outsidePress=useRef(false);
-  function outsideStats(e:{currentTarget:HTMLDialogElement;target:EventTarget;clientX:number;clientY:number}){
-    if(e.target!==e.currentTarget)return false;
-    const box=e.currentTarget.getBoundingClientRect();
-    return e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom;
-  }
+  const statsDismiss=useStatsDismiss();
   const d=b.detail!;
   const [display,setDisplay]=useState(false);
   function expand(){
@@ -226,7 +222,6 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
       <div className="air-actions">{eventId&&<Link className="join-watch" aria-label="Back to fixtures" title="Back to fixtures" href={'/board/'+eventId+'/fixtures'}><Table2 size={18}/><span>Back to fixtures</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
         const dialog=stats.current!;
-        outsidePress.current=false;
         dialog.setAttribute('closedby','any');
         setStatsOpen(true);
         dialog.showModal();
@@ -257,10 +252,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
       {status==='Live'&&d.rows.length%2===0&&<div className="row visit">{visit(d.rows.length,0)}<span/>{visit(d.rows.length,1)}</div>}
 
     </section>
-    <dialog ref={stats} className="watch-stats-dialog data-loading-modal stats-data-modal" tabIndex={-1} aria-label="Match and leg stats" onClose={()=>setStatsOpen(false)}
-      onPointerDown={e=>{outsidePress.current=outsideStats(e)}}
-      onPointerCancel={()=>{outsidePress.current=false}}
-      onPointerUp={e=>{const dismiss=outsidePress.current&&outsideStats(e);outsidePress.current=false;if(dismiss&&e.currentTarget.open)e.currentTarget.close()}}>
+    <dialog ref={stats} className="watch-stats-dialog data-loading-modal stats-data-modal" tabIndex={-1} aria-label="Match and leg stats" onClose={()=>setStatsOpen(false)} {...statsDismiss}>
       <h2>Match and leg stats</h2>
       {statsOpen&&<LegStats board={b} eventId={eventId} completed={status.startsWith('Final')} revision={b.lastGame?.historyKey}/>}
       <div className="choices"><button onClick={()=>stats.current?.close()}>Close</button></div>

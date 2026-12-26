@@ -6,6 +6,7 @@ import {applyCommand,routes,tally,scoreboardWinner,validThrowOrder,memberFor,typ
 import {MatchLegStrip,PairIdentity} from './pair-members';
 import {DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
+import {useStatsDismiss} from '../watch/stats-dismiss';
 import {reviewFrames} from './connection';
 import './scorer.css';
 
@@ -42,11 +43,14 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const title=orderPanel?'Choose throwing order':panel==='swap'?'Swap all scores':awaitingResult?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
     panel==='checkout'?'Checkout':panel==='stats'?'Match and leg stats':'Match options';
 
+  const dismissStats=panel==='stats'&&!awaitingResult&&!setup;
+  const statsDismiss=useStatsDismiss(dismissStats,()=>show(''));
   useEffect(()=>{
     const el=dialog.current;
+    el?.setAttribute('closedby',dismissStats?'any':'closerequest');
     if((panel||awaitingResult||setup)&&!el?.open)el?.showModal();
     else if(!panel&&!awaitingResult&&!setup)el?.close();
-  },[panel,awaitingResult,setup]);
+  },[panel,awaitingResult,setup,dismissStats]);
   useEffect(()=>{
     const el=history.current;
     if(el&&editing===null)el.scrollTop=el.scrollHeight;
@@ -177,7 +181,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <button disabled={busy} onClick={()=>submit(0)}><Ban/>Bust</button><i/>
       <button className="win-visit" disabled={busy||!!pending||result||setup||editing!==null||!hint} title={hint?'Finish this leg':'No valid double checkout'} onClick={win}><Trophy/>Win</button>
     </div></>}
-    <dialog ref={dialog} className={awaitingResult?'result-dialog':panel==='stats'?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" onCancel={e=>{e.preventDefault();if(!awaitingResult&&!busy&&!setup)show('')}}>
+    <dialog ref={dialog} className={awaitingResult?'result-dialog':panel==='stats'?'data-loading-modal stats-data-modal':undefined} aria-labelledby="score-title" {...statsDismiss} onClose={()=>{if(dismissStats)show('')}} onCancel={e=>{e.preventDefault();if(!awaitingResult&&!busy&&!setup)show('')}}>
       <h2 id="score-title">{title}</h2>
       {(panel||awaitingResult||setup)&&recovery}
       {message&&<p role="alert">{message}</p>}
