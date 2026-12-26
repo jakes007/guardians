@@ -86,7 +86,7 @@ async function readSeason(docs:FirebaseFirestore.QueryDocumentSnapshot[],include
   return {records,names,reports};
 }
 
-export async function records(requested:string,ranking:boolean){
+async function readRecords(requested:string,ranking:boolean){
   const {years,year,records,names,reports}=await season(requested);
   if(ranking){
     const excluded=new Map(records.map(e=>[e.id,new Set(e.plan.excluded)]));
@@ -94,6 +94,13 @@ export async function records(requested:string,ranking:boolean){
     await readTotals(services().db,[...reports.entries()].filter(([report,q])=>q.r.stats&&[q.m.a,q.m.b].some(id=>!!names[id]&&!excluded.get(report.split('.')[0])?.has(id))).map(([,q])=>q));
   }
   return {years,year,...clubResults(records,names)};
+}
+
+export async function records(requested:string,ranking:boolean){
+  if(!process.env.GUARDIANS_SERVER_CREDENTIAL)return readRecords(requested,ranking);
+  const {sharedLiveProjection}=await import('@/lib/live-projection');
+  const year=/^\d{4}$/.test(requested)?requested:'';
+  return sharedLiveProjection('records:'+year+':'+ranking,10000,()=>{listing=undefined;return readRecords(year,ranking)},true);
 }
 
 // Competition views only fetch the selected event's history/totals on a cold request.
@@ -130,7 +137,7 @@ async function competitionSnapshot(doc:FirebaseFirestore.QueryDocumentSnapshot,y
   }
   return hit.value;
 }
-export async function competitionRecords(requested:string,eventId:string){
+async function readCompetitionRecords(requested:string,eventId:string){
   const {docs,year,years}=await seasonListing(requested);
   const events=docs.map(d=>({id:d.id,name:String(d.get('name')),start:String(d.get('start'))}));
   const chosen=docs.find(d=>d.id===eventId)??docs[0];
@@ -142,6 +149,13 @@ export async function competitionRecords(requested:string,eventId:string){
     competition.selected=competitionRanking(event,names);
   }
   return {years,year,competition};
+}
+
+export async function competitionRecords(requested:string,eventId:string){
+  if(!process.env.GUARDIANS_SERVER_CREDENTIAL)return readCompetitionRecords(requested,eventId);
+  const {sharedLiveProjection}=await import('@/lib/live-projection');
+  const year=/^\d{4}$/.test(requested)?requested:'',id=/^[a-f0-9]{64}$/.test(eventId)?eventId:'';
+  return sharedLiveProjection('competition:'+year+':'+id,10000,()=>{listing=undefined;return readCompetitionRecords(year,id)},true);
 }
 
 // Resolve only published results. Validate identifiers before constructing references.

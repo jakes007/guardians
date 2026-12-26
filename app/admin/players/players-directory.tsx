@@ -1,11 +1,11 @@
 'use client';
 
 
-import { useEffect, useMemo, useState } from 'react';
-import { Bell, BellOff, Clock3, LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Bell, BellOff, Clock3, LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
 import { createPlayer, deletePlayer, readPlayers, unlinkPlayer, updatePlayer } from '../actions';
 
-import type { PlayerRecord } from '@/lib/players';
+import type { PlayerRecord,PlayerPage,PlayerCursor } from '@/lib/players';
 import {formatPlayerLogin,validLoginTime} from '@/lib/player-login';
 import {loginNoticeEvent} from '@/lib/player-login-notice';
 
@@ -29,10 +29,13 @@ export default function PlayersDirectory({
 }: {
   action?: string;
   guestName?: string;
-  initialPlayers: PlayerRecord[];
+  initialPlayers: PlayerPage;
   initialLoadError: boolean;
 }) {
-  const [players, setPlayers] = useState(initialPlayers);
+  const [players, setPlayers] = useState(initialPlayers.players);
+  const [counts,setCounts]=useState({total:initialPlayers.total,linked:initialPlayers.linked});
+  const [next,setNext]=useState(initialPlayers.next),[trail,setTrail]=useState<(PlayerCursor|null)[]>([null]),[loading,setLoading]=useState(false);
+  const request=useRef(0),last=useRef(JSON.stringify([action==='links'?'Linked':'All','',null]));
   const [loadError, setLoadError] = useState(initialLoadError);
   const [filter, setFilter] = useState(action==='links'?'Linked':'All');
   const [query, setQuery] = useState('');
@@ -55,6 +58,7 @@ export default function PlayersDirectory({
       source.onmessage=event=>{
         if(source!==feed)return;
         const linked=new Set<string>(JSON.parse(event.data));
+        setCounts(v=>({...v,linked:linked.size}));
         setPlayers(rows=>rows.map(row=>{
           const active=linked.has(row.id);
           return active===row.linked ? row : {...row,linked:active,lastLoginAt:undefined,pushEnabled:undefined,resetPending:active?false:row.resetPending};
@@ -79,18 +83,22 @@ export default function PlayersDirectory({
     };
   },[]);
 
-  const filtered = useMemo(() => {
-    const search = query.trim().toLowerCase();
-
-    return players.filter((player) => (filter==="All"||player.linked===(filter==="Linked")) && `${player.firstName} ${player.surname} ${player.cellphone} ${player.email}`.toLowerCase().includes(search));
-  }, [players, query,filter]);
-  const linkedCount = players.filter(player=>player.linked).length;
-
-  const refresh = async () => {
-    const result = await readPlayers();
-    setLoadError(!result.ok);
-    if (result.ok) setPlayers(result.players);
+  const filtered=players.filter(player=>(filter==='All'||player.linked===(filter==='Linked'))&&[player.firstName,player.surname,player.cellphone,player.email].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const cursor=trail.at(-1)??null;
+  const refresh=async(f=filter,q=query,c=cursor)=>{
+    const token=++request.current;setLoading(true);
+    try{const result=await readPlayers(f,q,c);if(token!==request.current)return;
+      setLoadError(!result.ok);
+      if(result.ok){setPlayers(result.page.players);setCounts({total:result.page.total,linked:result.page.linked});setNext(result.page.next)}
+    }catch{if(token===request.current)setLoadError(true)}finally{if(token===request.current)setLoading(false)}
   };
+  useEffect(()=>{
+    const key=JSON.stringify([filter,query,cursor]);if(key===last.current)return;
+    last.current=key;++request.current;setLoading(true);const timer=setTimeout(()=>void refresh(),query?350:0);
+    return ()=>{clearTimeout(timer);++request.current};
+  },[filter,query,cursor]);
+  const chooseFilter=(value:string)=>{setTrail([null]);setFilter(value)};
+  const chooseQuery=(value:string)=>{setTrail([null]);setQuery(value)};
 
   function openCreate() {
     setFromGuest(false);setEditing(null);
@@ -117,9 +125,9 @@ export default function PlayersDirectory({
         setFormError(errorMessage[result.error] || 'The player could not be saved. Please try again.');
         return;
       }
-      setFormOpen(false);setFilter("All");setQuery("");
+      setFormOpen(false);chooseFilter('All');chooseQuery('');
       setActionError('');
-      await refresh();
+      await refresh('All','',null);
     } catch {
       setFormError('The player could not be saved. Please try again.');
     } finally {
@@ -146,6 +154,7 @@ export default function PlayersDirectory({
         ? rows.map(row=>row.id===id?{...row,linked:false,lastLoginAt:undefined,pushEnabled:undefined,resetPending:false}:row)
         : rows.filter(row=>row.id!==id));
       setConfirm(null);
+      await refresh();
     } catch {
       setActionError('The action could not be completed. Refresh the player list and try again.');
       setConfirm(null);
@@ -165,23 +174,24 @@ export default function PlayersDirectory({
         <section className="roster-hub" aria-label="Player register">
           <div className="roster-toolbar">
             <div className="roster-filters" aria-label="Account filters">
-              {['All','Linked','Not linked'].map((v,i)=><button key={v} aria-pressed={v===filter} onClick={()=>setFilter(v)}>{v}<b>{loadError?'…':[players.length,linkedCount,players.length-linkedCount][i]}</b></button>)}
+              {['All','Linked','Not linked'].map((v,i)=><button key={v} aria-pressed={v===filter} onClick={()=>chooseFilter(v)}>{v}<b>{loadError?'…':[counts.total,counts.linked,Math.max(0,counts.total-counts.linked)][i]}</b></button>)}
             </div>
-            <label className="roster-search"><Search aria-hidden="true"/><input aria-label="Search players" placeholder="Search players" value={query} onChange={e=>setQuery(e.target.value)}/>
-              {query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X/></button>}
+            <label className="roster-search"><Search aria-hidden="true"/><input aria-label="Search players" placeholder="Search players" value={query} maxLength={260} onChange={e=>chooseQuery(e.target.value)}/>
+              {query&&<button aria-label="Clear search" onClick={()=>chooseQuery('')}><X/></button>}
             </label>
           </div>
           {actionError && <div className="player-alert" role="alert">{actionError}<button onClick={() => setActionError('')} aria-label="Dismiss message"><X /></button></div>}
+          {loading&&<p role="status">Loading players…</p>}
           {loadError ? (
             <div className="player-empty player-error"><Users /><h3>Player register unavailable</h3><button onClick={() => void refresh()}>Try again</button></div>
-          ) : players.length === 0 ? (
+          ) : counts.total === 0 ? (
             <div className="player-empty">
               <img className="empty-knight" src="/guardians/guardian-folded.webp" alt=""/>
               <h3>No players registered</h3>
               <button className="outline-action" onClick={openCreate}><Plus />Register first player</button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="player-empty compact-empty"><h3>No matching players</h3><button onClick={() => {setQuery('');setFilter('All')}}>Clear filters</button></div>
+            <div className="player-empty compact-empty"><h3>No matching players</h3><button onClick={() => {chooseQuery('');chooseFilter('All')}}>Clear filters</button></div>
           ) : (
             <div className="member-grid">
               {filtered.map(player=>{
@@ -212,6 +222,7 @@ export default function PlayersDirectory({
               })}
             </div>
           )}
+          {(trail.length>1||next)&&<div className="directory-pages" aria-label="Player pages"><button disabled={loading||trail.length===1} onClick={()=>setTrail(v=>v.slice(0,-1))} aria-label="Previous player page"><ChevronLeft/></button><span>Page {trail.length}</span><button disabled={loading||!next} onClick={()=>{if(next)setTrail(v=>[...v,next])}} aria-label="Next player page"><ChevronRight/></button></div>}
         </section>
 
 

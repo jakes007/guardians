@@ -1,15 +1,11 @@
-import {requireAdmin,services} from '@/lib/guardians';
+import {requireAdmin} from '@/lib/guardians';
+import {fixturePage} from './list-data';
 import Dashboard from '../dashboard';
 import FixtureList from './fixture-list';
 import './list.css';
 
 export default async function FixturesPage(){
   const admin=await requireAdmin();
-  const events=await services().db.collection('events').orderBy('start','desc')
-    .select('name','start','status','format','participantType').get();
-  const rows=events.docs.map(doc=>({
-    id:doc.id,name:String(doc.get('name')),start:String(doc.get('start')),
-    status:String(doc.get('status')),format:String(doc.get('format')),participantType:doc.get('participantType')||'Singles'
-  }));
-  return <Dashboard name={admin.name||'Admin'} fixtures><FixtureList events={rows}/></Dashboard>
+  const initial=await fixturePage();
+  return <Dashboard name={admin.name||'Admin'} fixtures><FixtureList initial={initial}/></Dashboard>
 }

@@ -11,7 +11,7 @@ function connected(station:FirebaseFirestore.DocumentSnapshot|undefined,salt:str
 }
 
 // Landing page needs only a presence flag, never the round or its players.
-export async function hasConnectedBoard(){
+async function readConnectedBoard(){
   const docs=await services().db.collection('events').where('status','==','Live')
     .select('boards','secret.salt','participantType','publicHidden','deleting','status').get();
   for(const doc of docs.docs){
@@ -20,6 +20,12 @@ export async function hasConnectedBoard(){
     if(stations.docs.some(s=>doc.get('boards')?.includes(Number(s.id))&&connected(s,doc.get('secret.salt'),Date.now())))return true;
   }
   return false;
+}
+
+export async function hasConnectedBoard(){
+  if(!process.env.GUARDIANS_SERVER_CREDENTIAL)return readConnectedBoard();
+  const {sharedLiveProjection}=await import('./live-projection');
+  return sharedLiveProjection('presence',8000,readConnectedBoard);
 }
 
 // Share simultaneous reads, never retain station credentials or game commands.
@@ -77,7 +83,7 @@ function doublesRound(fixture:TeamFixtureDraft){
   const stages=makeTeamDraftRounds(fixture.format,fixture.rosters,fixture.groups,fixture.qualifiers,fixture.third,fixture.rules);
   return {stages,first:stages[0],roundId:roundPrefix(fixture.id,0,fixture.scheduleStartedAt??fixture.revision)};
 }
-export async function publicRound(id:string){
+async function readPublicRound(id:string){
   const ref=services().db.doc('events/'+id);
   const doc=await ref.get();
   if(!doc.exists||!isPublicFixture(doc))return null;
@@ -126,6 +132,11 @@ export async function publicRound(id:string){
   const sheets=active?[...history,active]:history.slice();
   const stages=plan.rounds.map((r,index)=>({index,kind:r.kind,layout:sheets.some(v=>v.index===index)?undefined:plannedLayout(r)}));
   return {name:plan.name,revision,active:active?.roundId,scheduleOnly:false,participantType:plan.lineups?'Doubles':'Singles',stages,rounds:sheets.sort((a,b)=>a.index-b.index)};
+}
+export async function publicRound(id:string){
+  if(!process.env.GUARDIANS_SERVER_CREDENTIAL)return readPublicRound(id);
+  const {sharedLiveProjection}=await import('./live-projection');
+  return sharedLiveProjection('round:'+id,5000,()=>readPublicRound(id));
 }
 export type PublicEvent=NonNullable<Awaited<ReturnType<typeof publicRound>>>;
 
@@ -192,7 +203,7 @@ async function readFeed(includeHidden:boolean){
   return feed.filter(e=>e!==null);
 }
 
-export async function spectatorFeed(){
+async function readSpectatorFeed(){
   return (await boardFeed()).map(event=>({
     id:event.id,name:event.name,roundId:event.roundId,start:event.start,scheduleOnly:event.scheduleOnly,upcoming:event.upcoming,remaining:event.remaining,
     boards:event.boards.map(({board,online,players,playerNames,left,legs,detail,lastGame,members})=>({
@@ -201,6 +212,11 @@ export async function spectatorFeed(){
   }));
 }
 
+export async function spectatorFeed(){
+  if(!process.env.GUARDIANS_SERVER_CREDENTIAL)return readSpectatorFeed();
+  const {sharedLiveProjection}=await import('./live-projection');
+  return sharedLiveProjection('watch',8000,readSpectatorFeed);
+}
 export type Feed=Awaited<ReturnType<typeof spectatorFeed>>;
 
 // A spectator history request is scoped to one public event, one round and one match.

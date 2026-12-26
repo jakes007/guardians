@@ -5,7 +5,7 @@ import Link from '@/app/page-link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useState,useTransition,useRef} from 'react';
 import {House,Radio,CalendarDays,ChevronRight,ChevronLeft,RefreshCw,Wine,Wallet,ChartNoAxesColumn,Coins,X,Trophy,LayoutDashboard} from 'lucide-react';
-import {clubStatement} from './club';
+import {clubStatement,myStatement} from './club';
 import {MemberSignOut} from './sign-out';
 import {NotificationBell} from './notification-bell';
 import {PlayerSettings} from './settings';
@@ -113,6 +113,14 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
   const [tab,choose]=useState(0),[night,setNight]=useState(-1),[account,select]=useState(''),[game,inspect]=useState<Game>();
   const [club,showClub]=useState(false),[cash,setCash]=useState<Personal['entries']>(),[failed,fail]=useState(false);
   const [loading,load]=useTransition();
+  const [personalEntries,setPersonalEntries]=useState<Personal['entries']>(),[statementError,setStatementError]=useState(false),[statementRetry,retryStatement]=useState(0);
+  useEffect(()=>{setPersonalEntries(undefined);setStatementError(false)},[data]);
+  useEffect(()=>{
+    if(tab!==2||club||data.entriesLoaded||personalEntries!==undefined)return;
+    let active=true;setStatementError(false);
+    myStatement().then(v=>{if(active)setPersonalEntries(v)}).catch(()=>{if(active)setStatementError(true)});
+    return ()=>{active=false};
+  },[tab,club,data,personalEntries,statementRetry]);
   function openClub(force=false){
     showClub(true);
     if((force||!cash)&&!loading)load(async()=>{
@@ -123,7 +131,7 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
   const scroll=useRef<HTMLElement>(null),signingOut=useRef(false);
   const nights=events.filter(n=>n.games.length),current=nights[night];
   const visible=current?[current]:nights,games=visible.flatMap(n=>n.games),s=stats(games);
-  const balances=accounts.map(a=>entries.reduce((n,r)=>n+(r.category===a?r.cents:0),0));
+  const balances=data.balances??accounts.map(a=>entries.reduce((n,r)=>n+(r.category===a?r.cents:0),0));
   const next=events.find(e=>e.live);
   const [watchOpen,setWatchOpen]=useState(false);
   const {live,setLive}=useLiveFixtures(tab===0&&!watchOpen);
@@ -196,7 +204,8 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
       <button aria-pressed={club} onClick={()=>openClub()}>Club statement</button>
     </div>
     {club&&!cash?<article>{failed?<button onClick={()=>openClub()}>Couldn’t load club statement | Retry</button>:<p role="status">Loading club statement…</p>}</article>:
-      <Statement key={String(club)} club={club} entries={club?cash!:entries} account={club?'':account} select={select}/>}</>:<>
+      !club&&!data.entriesLoaded&&!personalEntries?<article>{statementError?<button onClick={()=>retryStatement(v=>v+1)}>Couldn't load my statement | Retry</button>:<p role="status">Loading my statement.</p>}</article>:
+      <Statement key={String(club)} club={club} entries={club?cash!:data.entriesLoaded?entries:personalEntries!} account={club?'':account} select={select}/>}</>:<>
       <article className="performance"><div className="pair"><h2>{tab?'My game':'Personal stats'}</h2>
       {tab?<div className="steps"><button aria-label="Earlier practice" disabled={night>=nights.length-1} onClick={()=>setNight(night+1)}><ChevronLeft/></button>
         <button disabled={!nights.length} onClick={()=>setNight(current?-1:0)}>{current?date(current.start):'All nights'}</button>

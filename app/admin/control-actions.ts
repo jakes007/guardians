@@ -5,7 +5,8 @@ import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,digest,sameOrigin} from '@/lib/admin-security';
 import {initialFixturePlan,validGuestNames} from '@/lib/event-guests';
 import {isFixtureFormat,validPlan,type Names} from '@/lib/fixtures';
-import {readGuestRegistry,syncGuestRegistry} from '@/lib/guest-registry';
+import {readGuestRegistry,syncGuestRegistry,readGuestPage,type GuestCursor} from '@/lib/guest-registry';
+import {guestNameKey} from '@/lib/event-guests';
 
 export async function createFixtures(name:string,start:string,format:string,ids:string[],boards:number[],guests:Names={}){
   const admin=await requireAdmin();
@@ -31,11 +32,19 @@ export async function createFixtures(name:string,start:string,format:string,ids:
 
 export async function fixtureRoster(){
   await requireAdmin();
-  const people=await services().db.collection('players').orderBy('surname').select('firstName','surname').limit(500).get();
+  const people=await services().db.collection('players').orderBy('surname').select('firstName','surname').get();
   return {players:people.docs.map(p=>({id:p.id,firstName:String(p.get('firstName')),surname:String(p.get('surname'))}))};
 }
 
-export async function guestRoster(){
+export async function guestRoster(){await requireAdmin();return readGuestRegistry(services().db)}
+export async function guestRosterPage(query='',cursor:GuestCursor|null=null){
   await requireAdmin();
-  return readGuestRegistry(services().db);
+  return readGuestPage(services().db,query,cursor);
+}
+export async function findGuests(names:string[]){
+  await requireAdmin();
+  if(!Array.isArray(names)||names.length>64||names.some(n=>typeof n!=='string'||n.length>82||!n.trim()))throw Error('Invalid guest names');
+  const keys=new Set(names.map(guestNameKey));
+  const all=await readGuestRegistry(services().db);
+  return all.filter(row=>keys.has(guestNameKey(row.name)));
 }

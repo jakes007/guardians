@@ -134,7 +134,7 @@ export async function openMatch(id:string,index:number,key:string,revision:numbe
     claims[key]={board,token:randomBytes(16).toString('hex'),version:claims[key]?.version||0,game:claims[key]?.game||newGame()};
     tx.update(row.ref,{claims});
     return true;
-  }), v=>v===true);
+  }), v=>v===true,false);
 }
 
 // Coalesce independent tablet visits on this worker. Firestore still arbitrates
@@ -208,7 +208,7 @@ async function flushVisits(id:string,index:number,queue:VisitRequest[]){
         if(saved.size)tx.update(round,updates);
         return ok;
       });
-      if(accepted.some(Boolean))await notifyLiveChange();
+      if(accepted.some(Boolean))await notifyLiveChange(accepted.some((ok,i)=>ok&&batch[i].command.type==='finish'));
       batch.forEach((item,i)=>item.resolve(accepted[i]));
     }catch(err){batch.forEach(item=>item.reject(err))}
   }

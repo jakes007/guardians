@@ -154,3 +154,5 @@
  .guardian-admin .ledger .book-summary:not(.bank-summary)>div:last-child{grid-column:1/-1;border-left:0}
  .guardian-admin .ledger .book-summary strong{font-size:20px}
 }
+
+.ledger .ledger-pages{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 0;color:#c1cae2;font-size:14px}.ledger .ledger-pages button{min-width:44px;min-height:44px;border-radius:10px}.ledger .ledger-pages button:disabled{opacity:.45;cursor:default}

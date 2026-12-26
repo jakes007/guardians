@@ -2,8 +2,9 @@
 import {useEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
 import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
-import {accounts,bankTotals,statement,allocation,balances,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
-import {accountsData,postEntry,deleteEntry} from './actions';
+import {accounts,allocation,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
+import {accountsData,postEntry,deleteEntry,accountStatement} from './actions';
+import {DialogSkeleton} from '@/app/modal-skeleton';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
 const money=(v:number)=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(v/100);
@@ -11,14 +12,35 @@ const date=(v:string)=>new Date(v+'T12:00').toLocaleDateString('en-GB',{day:'num
 const amount=(r:Entry)=>r.cents||Object.values(r.shares).reduce((s,n)=>s+n,0);
 type Data=Awaited<ReturnType<typeof accountsData>>;
 export default function Ledger({section,action,initial}:{section:string;action?:string;initial:Data}){
-  const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState('');
+  const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState(''),[page,setPage]=useState(0);
+  const [loading,setLoading]=useState(false),[loadError,setLoadError]=useState('');
+  const request=useRef(0),last=useRef(JSON.stringify(['','',0]));
   const [dateText,setDateText]=useState('');
   const [draft,change]=useState<Draft>(),[detail,inspect]=useState<Entry>(),[confirm,ask]=useState(false);
   const [busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState('');
   const dialog=useRef<HTMLDialogElement>(null);
   const index=tabs.indexOf(section),bank=index===2,wine=index===1;
   const [member,view]=useState(''),[account,select]=useState('');
-  const report=member?statement(data.rows,member,account,period):undefined;
+  const [report,setReport]=useState<Awaited<ReturnType<typeof accountStatement>>>();
+  const [,setReportLoading]=useState(false);
+  const selectedReport=useRef(0);
+  useEffect(()=>{
+    const token=++selectedReport.current;setReport(undefined);
+    if(!member){setReportLoading(false);return}
+    setReportLoading(true);
+    accountStatement(member,account,period).then(v=>{if(token===selectedReport.current)setReport(v)}).catch(()=>{if(token===selectedReport.current)fail('Could not load the statement. Close and try again.')}).finally(()=>{if(token===selectedReport.current)setReportLoading(false)});
+    return ()=>{selectedReport.current++};
+  },[member,account,period]);
+  async function refresh(){
+    const token=++request.current;setLoading(true);setLoadError('');
+    try{const value=await accountsData(section,period,query,page);if(token===request.current)set(value)}catch{if(token===request.current)setLoadError('Could not refresh records. Try again.')}finally{if(token===request.current)setLoading(false)}
+  }
+  useEffect(()=>{
+    const key=JSON.stringify([period,query,page]);if(key===last.current)return;
+    last.current=key;++request.current;setLoading(true);
+    const timer=setTimeout(()=>void refresh(),query?300:0);
+    return ()=>{clearTimeout(timer);++request.current};
+  },[period,query,page,section]);
   function showStatement(id:string){
     select(bank?'':accounts[index]);view(id);ask(false);fail('');
     if(dialog.current)dialog.current.scrollTop=0;
@@ -41,21 +63,21 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   },[!!draft,!!detail,!!member]);
   function close(){if(!busy){view('');change(undefined);inspect(undefined);fail('');ask(false)}}
   function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value})}}
-  const rows=data.rows.filter(r=>(bank?r.cents!==0:r.category===accounts[index])&&r.day.startsWith(period)).sort((a,b)=>b.day.localeCompare(a.day));
-  const bankOpening=bank?data.rows.find(r=>r.category==='Bank'&&r.kind==='Opening balance'):undefined;
-  const totals=bank?bankTotals(data.rows,period):null;
-  const members=balances(rows,data.names);
+  const ready=data.period===period&&data.query===query;
+  const bankOpening=bank?data.bankOpening:undefined;
+  const totals=bank?data.bankTotals:null;
+  const members=data.members;
   const debt=members.reduce((s,p)=>s+Math.max(0,p.due),0);
   const matches=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
-  const list=rows.filter(r=>matches([r.note,r.category,r.kind,...Object.values(r.names)].join(' ')));
-  const filtered=members.filter(p=>matches(p.name));
+  const list=ready?data.rows:[];
+  const filtered=ready?members.filter(p=>matches(p.name)):[];
   const split=draft&&allocation({...draft,note:'preview'});
   const opening=draft?.kind==='Opening balance';
   const single=opening||draft?.kind==='Payment';
   const needsPlayer=draft&&((opening&&!bank)||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment');
   async function save(){
     if(busy)return;
-    if(opening&&!bank&&data.rows.some(r=>r.category===draft.category&&r.kind==='Opening balance'&&Object.hasOwn(r.shares,draft.players[0]))){
+    if(opening&&!bank&&data.openingMembers[draft.players[0]]){
       fail('This player already has an opening balance. Delete the existing entry before replacing it.');return;
     }
     if(draft&&!allocation(draft)){fail(draft.category==='Bank'?'Enter a valid date and positive amount.':draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
@@ -64,18 +86,13 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       const ok=draft?await postEntry(draft):detail&&await deleteEntry(detail.id,detail.created);
       if(!ok){fail(bank&&opening?'Refresh the ledger to check for an existing bank opening balance.':'Check the entry and selected members.');return}
       close();say(draft?'Entry recorded':'Entry deleted');
-      set(previous=>{
-        const id=typeof ok==='object'?ok.id:detail!.id;
-        const rows=previous.rows.filter(row=>row.id!==id);
-        if(typeof ok==='object')rows.unshift(ok);
-        return {...previous,rows};
-      });
+      await refresh();
     }catch{fail('Could not confirm the entry. Retry or refresh to check the ledger.')}
     finally{wait(false)}
   }
   const shift=(step:number)=>{
     const [y,m]=(period||clubDay(Date.now())).split('-').map(Number);
-    month(new Date(Date.UTC(y,m-1+step,1)).toISOString().slice(0,7));
+    setPage(0);month(new Date(Date.UTC(y,m-1+step,1)).toISOString().slice(0,7));
   };
   const create=bank?'Expense':wine?'Wine split':'Subscription';
   return <div className="ledger">
@@ -87,27 +104,30 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     <nav>{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
     <div className="book-filter"><div>
       <button aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft/></button>
-      <button aria-label={period?"Show all dates":"Show current month"} onClick={()=>month(period?'':clubDay(Date.now()).slice(0,7))}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}{period&&<X aria-hidden='true'/>}</button>
+      <button aria-label={period?"Show all dates":"Show current month"} onClick={()=>{setPage(0);month(period?'':clubDay(Date.now()).slice(0,7))}}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}{period&&<X aria-hidden='true'/>}</button>
       <button aria-label="Next month" onClick={()=>shift(1)}><ChevronRight/></button>
 
-    </div><label><Search/><input aria-label="Search records" placeholder="Search records" value={query} onChange={e=>search(e.target.value)}/></label>
-    <button aria-label="Refresh records" disabled={busy} onClick={async()=>{wait(true);try{set(await accountsData());say('')}catch{say('Could not refresh records.')}finally{wait(false)}}}><RotateCw className={busy?'spin':''}/></button></div>
+    </div><label><Search/><input aria-label="Search records" placeholder="Search records" value={query} maxLength={240} onChange={e=>{setPage(0);search(e.target.value)}}/></label>
+    <button aria-label="Refresh records" disabled={busy||loading} onClick={()=>void refresh()}><RotateCw className={loading?'spin':''}/></button></div>
     {notice&&<p role="status">{notice}</p>}
-    <div className={bank?'book-summary bank-summary':'book-summary'}>{(bank?['Opening balance','Money in','Money out',period?'Closing balance':'Ledger balance']:['Charged','Paid','Outstanding']).map((label,i)=>
-      <div key={label}><span>{label}</span><strong>{money((totals??[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i])}</strong></div>)}</div>
+    {loadError&&<p role="alert">{loadError} <button onClick={()=>void refresh()}>Retry</button></p>}
+    {loading&&<p role="status">Loading records…</p>}
+    <div aria-busy={loading} className={bank?'book-summary bank-summary':'book-summary'}>{(bank?['Opening balance','Money in','Money out',period?'Closing balance':'Ledger balance']:['Charged','Paid','Outstanding']).map((label,i)=>
+      <div key={label}><span>{label}</span><strong>{ready?money((totals??[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i]):'—'}</strong></div>)}</div>
     <div className={bank?'books bank':'books'}>
       {!bank&&<article className="glass"><h2>Member balances</h2>
-        {!filtered.length?<p>No members found</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
+        {!filtered.length?<p>{ready?'No members found':'Loading member balances.'}</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
           <tbody>{filtered.map(p=><tr key={p.id}><th><button onClick={()=>showStatement(p.id)}>{p.name}</button></th>
             <td>{money(p.opening)}</td><td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
       </article>}
       <article className="glass"><h2>{bank?'Transactions':'Activity'}</h2>
-        {!list.length&&<p>No entries found</p>}
+        {!list.length&&!loading&&ready&&<p>No entries found</p>}
         {list.map(r=><button key={r.id} className="book-row" data-flow={r.voided||!bank||r.kind==='Opening balance'?undefined:r.cents>0?'in':'out'} onClick={()=>inspect(r)}>
           {bank&&r.kind==='Opening balance'?<Wallet/>:r.cents<0?<ArrowUpRight/>:r.cents>0?<ArrowDownLeft/>:wine?<Wine/>:<Coins/>}
           <span className="book-row-heading"><span className="book-row-name">{r.note}</span><time dateTime={r.day} className="book-row-date numeric-data">{date(r.day)}</time></span>
           <small className="book-row-details">{bank?r.category:r.kind}{Object.keys(r.names).length===1?' | '+Object.values(r.names)[0]:''}</small>
           <b className={r.cents>0?'paid':''}>{r.voided?'Voided':!bank&&amount(r)<0?'Credit '+money(-amount(r)):money(amount(r))}</b><ChevronRight/></button>)}
+        {data.total>data.size&&<div className="ledger-pages" aria-label="Transaction pages"><button disabled={loading||data.page===0} onClick={()=>setPage(data.page-1)} aria-label="Previous transaction page"><ChevronLeft/></button><span>{data.page*data.size+1}–{Math.min(data.total,(data.page+1)*data.size)} of {data.total}</span><button disabled={loading||(data.page+1)*data.size>=data.total} onClick={()=>setPage(data.page+1)} aria-label="Next transaction page"><ChevronRight/></button></div>}
       </article>
     </div>
     <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
@@ -137,8 +157,9 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
         <button disabled={busy} className="orange">{busy?'Saving…':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
       </form>}
-      {report&&<>
-        <h3>{data.names[member]||detail?.names[member]||data.rows.find(r=>r.names[member])?.names[member]}</h3>
+      {member&&!report&&!error&&<DialogSkeleton label="Loading statement" rows={7} tabs/>}
+      {member&&report&&<>
+        <h3>{data.names[member]||detail?.names[member]||data.members.find(r=>r.id===member)?.name}</h3>
         <div className="book-options">{['',...accounts.slice(0,2)].map(a=><button key={a} aria-pressed={account===a} onClick={()=>select(a)}>{a||'All'}</button>)}</div>
         <div className="line"><span>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</span><span>Opening {money(report.opening)}</span></div>
         <div className="book-summary">{['Charges','Payments',report.closing<0?'Credit':'Due'].map((label,i)=><div key={label}><span>{label}</span><strong>{money([report.charges,report.payments,Math.abs(report.closing)][i])}</strong></div>)}</div>

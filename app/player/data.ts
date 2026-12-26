@@ -7,7 +7,7 @@ import type {Sheet} from '@/lib/club-results';
 import {readTotals,type Requests} from '@/lib/match-totals';
 import {clubDay} from '@/lib/ledger';
 
-async function ledger(db:Firestore,id:string){
+export async function readPlayerLedger(db:Firestore,id:string){
   const share=new FieldPath('shares',id);
   const docs=await db.collection('clubLedger').where(share,'!=',null)
     .select(share,'kind','day','category','created','voidedAt').get();
@@ -59,7 +59,7 @@ export async function playerData(){
 
 export async function playerDashboardData(openInbox=false){
   const member=await requirePlayer(openInbox);
-  return {data:await personal(member),pushOwner:createHash('sha256').update('push:player:'+member.uid).digest('hex')};
+  return {data:await personal(member,true),pushOwner:createHash('sha256').update('push:player:'+member.uid).digest('hex')};
 }
 
 export async function previewData(playerId:string){
@@ -71,9 +71,23 @@ export async function previewData(playerId:string){
   return personal({playerId,name:[doc.get('firstName'),doc.get('surname')].join(' ')});
 }
 
-async function personal(member:{name:string;playerId:string}){
-  const db=services().db;
-  const [events,entries]=await Promise.all([nights(db,member.playerId),ledger(db,member.playerId)]);
-  return {name:member.name,events,entries};
+async function personal(member:{name:string;playerId:string},compact=false){
+  const db=services().db,id=member.playerId;
+  const finances=async()=>{
+    if(compact){
+      try{
+        const {decodeLedgerSummary,ledgerSummaryPath,memberLedgerBalances}=await import('@/lib/ledger-summary');
+        const doc=await db.doc(ledgerSummaryPath).get(),summary=decodeLedgerSummary(doc.data());
+        if(summary&&(await db.collection('clubLedger').orderBy('created','desc').count().get()).data().count===Object.keys(summary.index).length){
+          const balances=memberLedgerBalances(summary,id);
+          // Only this authenticated member's two numeric balances leave the server.
+          if(balances.every(Number.isSafeInteger))return {entries:[] as Awaited<ReturnType<typeof readPlayerLedger>>,balances,entriesLoaded:false};
+        }
+      }catch{/* Use the original exact individual ledger query if rollup unavailable. */}
+    }
+    return {entries:await readPlayerLedger(db,id),balances:null,entriesLoaded:true};
+  };
+  const [events,finance]=await Promise.all([nights(db,id),finances()]);
+  return {name:member.name,events,...finance};
 }
 export type Personal=Awaited<ReturnType<typeof playerData>>;

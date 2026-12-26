@@ -7,7 +7,7 @@ import { cookieName, memberCookieName, services, isAdmin, requireAdmin, currentP
 import {allowAttempt, createAdminSession, createMemberSession, digest, firebaseRequest, sameOrigin, secureCookie} from '@/lib/admin-security';
 import {memberActivityMarker,parseMemberCookie} from '@/lib/member-session-policy';
 import {endMemberSession} from '@/lib/member-session-store';
-import { deletePlayer as removePlayer, listPlayers as getPlayers, savePlayer as writePlayer, unlinkPlayer as releasePlayer, validatePlayer } from '@/lib/players';
+import { deletePlayer as removePlayer, listPlayersPage as getPlayers, type PlayerCursor, savePlayer as writePlayer, unlinkPlayer as releasePlayer, validatePlayer } from '@/lib/players';
 
 export async function login(data: FormData) {
   try {
@@ -219,11 +219,11 @@ async function allowPlayerWrite(uid: string) {
   return await sameOrigin() && await allowAttempt('players:' + uid, 80);
 }
 
-export async function readPlayers() {
+export async function readPlayers(filter='All',query='',cursor:PlayerCursor|null=null) {
   if (!await sameOrigin()) return { ok: false as const, players: [] };
   await requireAdmin();
   try {
-    return { ok: true as const, players: await getPlayers() };
+    return { ok: true as const, page: await getPlayers(filter,query,cursor) };
   } catch {
     return { ok: false as const, players: [] };
   }

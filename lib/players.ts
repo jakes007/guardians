@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
+import {FieldPath} from 'firebase-admin/firestore';
 import { services } from './guardians';
 import {authLoginTime,validLoginTime} from './player-login';
 import {registerMemberGrant,type MemberGrant} from './member-session-policy';
@@ -63,12 +64,16 @@ function toPlayer(id: string, data: FirebaseFirestore.DocumentData): PlayerRecor
 }
 
 export async function listPlayers() {
-  const {db,auth}=services();
+  const {db}=services();
   const snapshot=await db.collection('players').orderBy('surname').limit(500).get();
-  const players=snapshot.docs.map(doc=>toPlayer(doc.id,doc.data()));
+  return enrichPlayers(snapshot.docs);
+}
+async function enrichPlayers(docs:FirebaseFirestore.QueryDocumentSnapshot[]){
+  const {db,auth}=services();
+  const players=docs.map(doc=>toPlayer(doc.id,doc.data()));
   // Read only subscription identity fields, in bounded batches for linked rows.
   // No device endpoint/keys, writes, or recurring status polling. A failed batch stays unknown.
-  const linked=snapshot.docs.flatMap((doc,i)=>players[i].linked?[{uid:String(doc.get('authUid')),row:players[i]}]:[]);
+  const linked=docs.flatMap((doc,i)=>players[i].linked?[{uid:String(doc.get('authUid')),row:players[i]}]:[]);
   for(let offset=0;offset<linked.length;offset+=30){
     const chunk=linked.slice(offset,offset+30),targets=new Map(chunk.map(v=>[v.row.id,v.uid]));
     try{
@@ -82,7 +87,7 @@ export async function listPlayers() {
   }
   // Older linked accounts have no recorded timestamp yet. Firebase Auth already
   // has it; batch only missing linked UIDs (100 per request), no backfill writes.
-  const missing=snapshot.docs.flatMap((doc,i)=>players[i].linked&&!players[i].lastLoginAt?[{uid:String(doc.get('authUid')),row:players[i]}]:[]);
+  const missing=docs.flatMap((doc,i)=>players[i].linked&&!players[i].lastLoginAt?[{uid:String(doc.get('authUid')),row:players[i]}]:[]);
   for(let offset=0;offset<missing.length;offset+=100){
     const chunk=missing.slice(offset,offset+100);
     try{
@@ -92,6 +97,31 @@ export async function listPlayers() {
     }catch{/* Registry stays available when Auth metadata cannot be read. */}
   }
   return players;
+}
+
+export type PlayerCursor={surname:string;id:string};
+export type PlayerPage={players:PlayerRecord[];total:number;linked:number;next:PlayerCursor|null};
+const PAGE_SIZE=24;
+let directoryCache:{docs:FirebaseFirestore.QueryDocumentSnapshot[];until:number}|undefined;
+export async function listPlayersPage(filter='All',query='',cursor:PlayerCursor|null=null):Promise<PlayerPage>{
+  if(!['All','Linked','Not linked'].includes(filter)||typeof query!=='string'||query.length>260||cursor&&(typeof cursor.surname!=='string'||cursor.surname.length>60||!/^[-a-f0-9]{36}$/.test(cursor.id)))throw Error('Invalid player page');
+  const {db}=services(),collection=db.collection('players'),ordered=collection.orderBy('surname').orderBy(FieldPath.documentId());
+  let docs:FirebaseFirestore.QueryDocumentSnapshot[],total:number,linked:number;
+  const term=query.trim().toLowerCase();
+  if(filter==='All'&&!term){
+    const [page,all,active]=await Promise.all([(cursor?ordered.startAfter(cursor.surname,cursor.id):ordered).select('firstName','surname','cellphone','email','authUid','resetUid','lastLoginAt','createdAt','updatedAt').limit(PAGE_SIZE+1).get(),ordered.count().get(),collection.where('authUid','>','').count().get()]);
+    docs=page.docs;total=all.data().count;linked=active.data().count;
+  }else{
+    // Firestore cannot search arbitrary substrings across four legacy fields.
+    // Keep complete semantics: scan projected directory only on explicit filter/search,
+    // reuse briefly, then enrich only the visible page, never cap at 500.
+    if(!directoryCache||directoryCache.until<=Date.now())directoryCache={docs:(await ordered.select('firstName','surname','cellphone','email','authUid','resetUid','lastLoginAt','createdAt','updatedAt').get()).docs,until:Date.now()+15000};
+    const all=directoryCache.docs;total=all.length;linked=all.filter(d=>!!d.get('authUid')).length;
+    const start=cursor?all.findIndex(d=>d.id===cursor.id&&d.get('surname')===cursor.surname)+1:0;
+    docs=all.slice(start).filter(d=>(filter==='All'||!!d.get('authUid')===(filter==='Linked'))&&[d.get('firstName'),d.get('surname'),d.get('cellphone'),d.get('email')].join(' ').toLowerCase().includes(term)).slice(0,PAGE_SIZE+1);
+  }
+  const page=docs.slice(0,PAGE_SIZE),last=page.at(-1);
+  return {players:await enrichPlayers(page),total,linked,next:docs.length>PAGE_SIZE&&last?{surname:String(last.get('surname')),id:last.id}:null};
 }
 
 export async function savePlayer(
@@ -145,7 +175,9 @@ export async function savePlayer(
     transaction.set(nextIndexRef, { playerId, updatedAt: now });
   });
 
+  directoryCache=undefined;
   if (revokeUid) await auth.revokeRefreshTokens(revokeUid).catch(() => undefined);
+  if(process.env.GUARDIANS_SERVER_CREDENTIAL){const {notifyLiveChange}=await import('./live-change');await notifyLiveChange(true)}
   return playerId;
 }
 
@@ -178,6 +210,7 @@ export async function unlinkPlayer(id: string, expectedEmail: string) {
     if (owner.exists) tx.delete(reverse);
     tx.update(ref, {authUid:null, linkedAt:null, lastLoginAt:null, resetUid:uid, updatedAt:Date.now()});
   });
+  directoryCache=undefined;
   // Keep the account blocked on failure. Retrying finishes the same reset.
   if (account) await auth.deleteUser(uid).catch(error => { if (!missing(error)) throw error; });
   await db.runTransaction(async tx => {
@@ -208,7 +241,9 @@ export async function deletePlayer(id: string) {
     }
     transaction.delete(playerRef);
   });
+  directoryCache=undefined;
   if (revokeUid) await auth.revokeRefreshTokens(revokeUid).catch(() => undefined);
+  if(process.env.GUARDIANS_SERVER_CREDENTIAL){const {notifyLiveChange}=await import('./live-change');await notifyLiveChange(true)}
 }
 
 export async function linkVerifiedPlayer(uid: string, email: string, verifiedAuthTime?:number,session?:{grant:MemberGrant;previousHash?:string}) {

@@ -149,3 +149,5 @@
 .guardian-admin .directory .member-push-status svg{color:inherit;flex:none}
 .guardian-admin .directory .member-push-status[data-push=enabled]{color:#77efc5}
 .guardian-admin .directory .member-push-status[data-push=unknown]{color:#ffb677}
+
+.guardian-admin .directory .directory-pages{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;color:#c1cae2}.guardian-admin .directory .directory-pages button{min-width:44px;min-height:44px;border-radius:10px}.guardian-admin .directory .directory-pages button:disabled{opacity:.45;cursor:default}

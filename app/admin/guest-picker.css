@@ -13,3 +13,5 @@
 .guest-list-row>button svg{flex:none;width:18px;height:18px}
 .guest-list-row>a{font:650 12px var(--font-body);color:#9cbbff;min-height:44px;display:grid;place-items:center;padding:0 8px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
 .guest-list-row>a:hover{background:#2f6bff20}
+
+.guest-picker .guest-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#c1cae2;font-size:14px}.guest-picker .guest-pages button{min-height:44px;border-radius:10px}

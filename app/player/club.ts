@@ -1,6 +1,8 @@
 'use server';
-import {currentPlayer,requireAdmin,services} from '@/lib/guardians';
+import {currentPlayer,requireAdmin,requirePlayer,services} from '@/lib/guardians';
 import {clubDay} from '@/lib/ledger';
+
+export async function myStatement(){const member=await requirePlayer();const {readPlayerLedger}=await import('./data');return readPlayerLedger(services().db,member.playerId)}
 
 export async function clubStatement(){
   if(!await currentPlayer())await requireAdmin();

@@ -1,22 +1,56 @@
 'use server';
 import {requireAdmin,services} from '@/lib/guardians';
 import {sameOrigin,allowAttempt,digest} from '@/lib/admin-security';
-import {allocation,clubDay,type Draft,type Entry} from '@/lib/ledger';
+import {allocation,clubDay,statement,type Draft,type Entry} from '@/lib/ledger';
+import {FieldPath} from 'firebase-admin/firestore';
+import {adjustLedgerSummary,boundedSummary,decodeLedgerSummary,ledgerSummaryPath,ledgerView,summarizeLedger,type LedgerSummary} from '@/lib/ledger-summary';
 
 const valid=(id:string)=>typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id);
-export async function accountsData(){
+const summaryPath=ledgerSummaryPath;
+function entry(doc:FirebaseFirestore.DocumentSnapshot):Entry{
+  const r=doc.data()!;
+  return {id:doc.id,created:r.created,day:r.day||clubDay(r.created),kind:r.kind||(r.cents<0?'Expense':'Payment'),
+    note:r.note,category:r.category,cents:r.cents,shares:r.shares||{},names:r.names||{},voided:!!r.voidedAt};
+}
+function getSummary(doc:FirebaseFirestore.DocumentSnapshot):LedgerSummary|undefined{
+  return decodeLedgerSummary(doc.data());
+}
+function writeSummary(tx:FirebaseFirestore.Transaction,ref:FirebaseFirestore.DocumentReference,s:LedgerSummary){
+  // Safe overflow fallback: never split or truncate financial records.
+  tx.set(ref,boundedSummary(s)?{version:1,payload:JSON.stringify(s)}:{version:1,overflow:true});
+}
+let nameCache:{names:Record<string,string>;at:number}|undefined;
+async function ledgerNames(){
+  if(nameCache&&nameCache.at>Date.now()-15000)return nameCache.names;
+  const players=await services().db.collection('players').select('firstName','surname').get();
+  const names:Record<string,string>={};for(const p of players.docs)names[p.id]=p.get('firstName')+' '+p.get('surname');
+  nameCache={names,at:Date.now()};return names;
+}
+export async function accountsData(section='subs',period='',query='',page=0){
   await requireAdmin();
-  const {db}=services();
-  const [entries,players]=await Promise.all([db.collection('clubLedger').orderBy('created','desc').get(),
-    db.collection('players').select('firstName','surname').get()]);
-  const names:Record<string,string>={};
-  for(const p of players.docs)names[p.id]=p.get('firstName')+' '+p.get('surname');
-  const rows:Entry[]=entries.docs.map(doc=>{
-    const r=doc.data();
-    return {id:doc.id,created:r.created,day:r.day||clubDay(r.created),kind:r.kind||(r.cents<0?'Expense':'Payment'),
-      note:r.note,category:r.category,cents:r.cents,shares:r.shares||{},names:r.names||{},voided:!!r.voidedAt};
+  if(!['subs','wine','bank'].includes(section)||period&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||typeof query!=='string'||query.length>240||!Number.isSafeInteger(page)||page<0)throw Error('Invalid ledger query');
+  const {db}=services(),ref=db.doc(summaryPath),names=await ledgerNames();
+  // Transaction reads both summary and selected entry documents from the same
+  // database snapshot. The first access builds the exact rollup from legacy data.
+  return db.runTransaction(async tx=>{
+    const saved=await tx.get(ref);let summary=getSummary(saved),legacy:Entry[]|undefined;
+    const ledger=db.collection('clubLedger').orderBy('created','desc');
+    if(summary&&(await tx.get(ledger.count())).data().count!==Object.keys(summary.index).length)summary=undefined;
+    if(!summary){legacy=(await tx.get(ledger)).docs.map(entry);summary=summarizeLedger(legacy)}
+    const view=ledgerView(summary,section,period,query,page,names);
+    const ids=[...new Set([...view.ids,...(section==='bank'&&view.bankOpening?[view.bankOpening]:[])])];
+    const byId=new Map((legacy??(ids.length?(await tx.getAll(...ids.map(id=>db.collection('clubLedger').doc(id)))).filter(doc=>doc.exists).map(entry):[])).map(row=>[row.id,row]));
+    if(view.ids.some(id=>!byId.has(id)))throw Error('Ledger summary needs reconciliation');
+    if(legacy&&(!saved.get('overflow')||boundedSummary(summary)))writeSummary(tx,ref,summary);
+    const {ids:_,bankOpening,...rest}=view;
+    return {...rest,section,period,query,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null};
   });
-  return {rows,names};
+}
+export async function accountStatement(id:string,category:string,period:string){
+  await requireAdmin();
+  if(!valid(id)||!['','Member subs','Wine bill'].includes(category)||period&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw Error('Invalid statement');
+  const {db}=services(),docs=await db.collection('clubLedger').where(new FieldPath('shares',id),'!=',null).get();
+  return statement(docs.docs.map(entry),id,category,period);
 }
 
 export async function postEntry(d:Draft){
@@ -34,6 +68,8 @@ export async function postEntry(d:Draft){
       if(existing.get('by')!==admin.uid||existing.get('signature')!==signature)return false;
       return {id:key,created:Number(existing.get('created')),day:d.day,kind:d.kind,category:d.category,note:String(existing.get('note')),names:existing.get('names')||{},voided:!!existing.get('voidedAt'),...values} satisfies Entry;
     }
+    const summaryRef=db.doc(summaryPath),summary=getSummary(await tx.get(summaryRef));
+    if(d.kind==='Opening balance'&&summary&&Object.values(summary.index).some(r=>!r.voided&&r.kind==='Opening balance'&&r.category===d.category&&(d.category==='Bank'||Object.hasOwn(r.names,d.players[0]))))return false;
     const names:Record<string,string>={};
     if(d.players.length){
       const people=await tx.getAll(...d.players.map(id=>db.doc('players/'+id)));
@@ -43,8 +79,10 @@ export async function postEntry(d:Draft){
       }
     }
     const entry={created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.category==='Other'?d.note.trim():d.kind,names,...values};
+    const result={id:key,voided:false,...entry} satisfies Entry;
+    if(summary){try{writeSummary(tx,summaryRef,adjustLedgerSummary(summary,result,1))}catch{tx.delete(summaryRef)}}
     tx.create(ref,{signature,by:admin.uid,...entry});
-    return {id:key,voided:false,...entry} satisfies Entry;
+    return result;
   });
 }
 export async function deleteEntry(id:string,created:number){
@@ -55,6 +93,8 @@ export async function deleteEntry(id:string,created:number){
     const doc=await tx.get(ref);
     if(!doc.exists)return true;
     if(doc.get('created')!==created)return false;
+    const summaryRef=db.doc(summaryPath),summary=getSummary(await tx.get(summaryRef));
+    if(summary){try{writeSummary(tx,summaryRef,adjustLedgerSummary(summary,entry(doc),-1))}catch{tx.delete(summaryRef)}}
     tx.delete(ref);
     return true;
   });

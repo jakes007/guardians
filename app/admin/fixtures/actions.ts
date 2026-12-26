@@ -230,9 +230,12 @@ export async function reviseCompleted(id:string,revision:number,index:number,cha
 
 export async function liveBoards(){
   await requireAdmin();
-  return (await boardFeed(true)).map(event=>({...event,boards:event.boards.map(
+  const read=async()=>(await boardFeed(true)).map(event=>({...event,boards:event.boards.map(
     ({board,online,players,left,legs,detail})=>({board,online,players,left,legs,paused:!!detail?.paused})
   )}));
+  if(!process.env.GUARDIANS_SERVER_CREDENTIAL)return read();
+  const {sharedLiveProjection}=await import('@/lib/live-projection');
+  return sharedLiveProjection('admin-boards',8000,read);
 }
 
 function checkSchedule(before:Round,after:Round,s:State,boards:number[]){
