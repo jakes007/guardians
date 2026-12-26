@@ -13,9 +13,9 @@ import {ClubCalendar} from './calendar';
 import {Control} from './control';
 import {DialogSkeleton} from '../modal-skeleton';
 
-const pages = {Overview:House, Fixtures:CalendarDays, 'Live boards':Radio, Players:Users, Teams:Shield, Rankings:Trophy, Finance:Wallet, Settings};
+const pages = {Overview:House, Fixtures:CalendarDays, 'Live boards':Radio, Players:Users, Teams:Shield, Rankings:Trophy, Finance:Wallet, Notifications:Bell, Settings};
 type Page = keyof typeof pages;
-type Panel = Page | 'More' | 'Search' | 'Notifications' | 'Account' | 'Calendar' | '';
+type Panel = Page | 'More' | 'Search' | 'Account' | 'Calendar' | '';
 
 const navigation = Object.keys(pages) as Page[];
 
@@ -24,7 +24,7 @@ function SignOutForm(){
   const [pending,setPending]=useState(false);
   return <form action={logout} onSubmit={()=>setPending(true)}><button aria-label="Sign out" disabled={pending}><LogOut/><span>{pending?'Signing out…':'Sign out'}</span></button></form>
 }
-export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false}:{finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode}) {
+export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false,notifications=false}:{notifications?:boolean;finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode}) {
   const [fold,setFold]=useState(false);
   useEffect(()=>{try{setFold(sessionStorage.getItem('clubRail')==='closed')}catch{}},[]);
   const [panel,setPanel]=useState<Panel>('');
@@ -86,8 +86,9 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     const Icon=pages[page];
     if(page==='Finance'||page==='Rankings')return <Link key={page} href={page==='Finance'?'/admin/finance/bank':'/rankings'} className={finance&&page==='Finance'?'nav-page-link selected':'nav-page-link'} aria-label={page} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
     if(page==='Fixtures')return <Link key={page} href="/admin/fixtures" aria-current={fixtures?'page':undefined} aria-label={page} className={inFixtures?'nav-page-link selected':'nav-page-link'} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
+    if(page==='Notifications')return <Link key={page} href="/admin/notifications" prefetch={false} aria-current={notifications?'page':undefined} aria-label={page} className={notifications?'nav-page-link selected':'nav-page-link'} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
     if(page==='Teams')return <Link key={page} href="/admin/teams" aria-current={teams?'page':undefined} aria-label={page} className={teams?'nav-page-link selected':'nav-page-link'} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
-    if(page==='Players') return <Link onClick={()=>setPanel('')} key={page} href="/admin/players" aria-label={page} className={children&&!inFixtures&&!finance&&!teams?"nav-page-link selected":"nav-page-link"}><Icon/><span>{page}</span><ChevronRight/></Link>;
+    if(page==='Players') return <Link onClick={()=>setPanel('')} key={page} href="/admin/players" aria-label={page} className={children&&!inFixtures&&!finance&&!teams&&!notifications?"nav-page-link selected":"nav-page-link"}><Icon/><span>{page}</span><ChevronRight/></Link>;
     if(page==='Overview'&&children)return <Link key={page} href="/admin" aria-label="Overview" className="nav-page-link"><House/><span>Overview</span></Link>;
     return <button key={page} aria-label={page} className={!children&&page==='Overview'?'selected':''} onClick={()=>{setPanel(page==='Overview'?'':page)}}>
       <Icon/><span>{page}</span>{page!=='Overview'&&<ChevronRight/>}
@@ -147,11 +148,10 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     </aside>
     <main>
       <header className="line">
-        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<><Link href="/admin/fixtures">Fixtures</Link>{eventName&&' | '+eventName}</>:finance?'Finance':teams?'Teams':children?'Players':'Overview'}</strong></div>
+        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<><Link href="/admin/fixtures">Fixtures</Link>{eventName&&' | '+eventName}</>:finance?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         <button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>
         <Link className="home-link" href="/home" aria-label="Home"><House/></Link>
-        <button aria-label="Notifications" onClick={()=>setPanel('Notifications')}><Bell/></button>
         <button aria-label="Account menu" onClick={()=>setPanel('Account')}><CircleUserRound/></button>
       </header>
       {children||<>
@@ -169,7 +169,6 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         {!data&&!error&&<DialogSkeleton label="Loading fixtures" rows={3}/>}
         {data?.events.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())).map(e=><Link className="nav-page-link" key={e.id} href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>{e.name}<ChevronRight/></Link>)}{newEvent}</>}
       {panel==='Live boards'&&boards}
-      {panel==='Notifications'&&<p>No notifications</p>}
 
       {(panel==='Account'||panel==='Settings')&&<><p>{name} | Administrator</p>{panel==='Settings'&&<><form noValidate onSubmit={async e=>{
         e.preventDefault();
