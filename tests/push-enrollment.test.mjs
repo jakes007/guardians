@@ -23,7 +23,7 @@ test('Push endpoint registration accepts supported browsers, rejects arbitrary h
 });
 test('Installation mode and notification enrollment use real platform states',()=>{
   const read=p=>readFileSync(p,'utf8');
-  assert.match(read('app/manifest.ts'),/display: 'fullscreen'/);
+  assert.match(read('app/manifest.ts'),/display: 'standalone'/);
   const install=read('app/install-prompt.tsx');
   assert.doesNotMatch(install,/sessionStorage|guardians-install-dismissed/);
   assert.match(install,/rememberOffer\(false\)/);
@@ -31,8 +31,9 @@ test('Installation mode and notification enrollment use real platform states',()
   assert.match(install,/appinstalled/);
   const prompt=read('app/notification-prompt.tsx');
   assert.match(prompt,/Notification.requestPermission/);
-  assert.match(prompt,/pushManager.subscribe/);
-  assert.match(prompt,/subscriptionMarker\(owner,subscription\)/);
+  const enrollment=read('app/device-push.ts');
+  assert.match(enrollment,/pushManager.subscribe/);
+  assert.match(enrollment,/subscriptionMarker\(owner,subscription\)/);
   const route=read('app/api/push-subscription/route.ts');
   assert.match(route,/await sameOrigin\(\)/);
   assert.match(route,/await currentAdmin\(\)/);

@@ -8,6 +8,7 @@ import {House,Radio,CalendarDays,ChevronRight,ChevronLeft,RefreshCw,Wine,Wallet,
 import {clubStatement} from './club';
 import {MemberSignOut} from './sign-out';
 import {NotificationBell} from './notification-bell';
+import {PlayerSettings} from './settings';
 import {useLiveFixtures,WatchBoardPicker} from './watch-board-picker';
 import type {Personal} from './data';
 
@@ -106,7 +107,7 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
   </article>;
 }
 
-export function Dashboard({data,preview=false,initialUnread=0,openInbox=false}:{data:Personal;preview?:boolean;initialUnread?:number;openInbox?:boolean}){
+export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pushOwner}:{data:Personal;preview?:boolean;initialUnread?:number;openInbox?:boolean;pushOwner?:string}){
   const {events,entries,name}=data;
   const router=useRouter(),[pending,start]=useTransition();
   const [tab,choose]=useState(0),[night,setNight]=useState(-1),[account,select]=useState(''),[game,inspect]=useState<Game>();
@@ -173,7 +174,7 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false}:{
     <header><Link href="/home" aria-label="Guardians home"><img src="/brand/guardians-dart-club.webp" alt="Guardians"/></Link>
       <nav>{[LayoutDashboard,ChartNoAxesColumn,Wallet].map((Icon,i)=><button key={i} aria-pressed={tab===i} onClick={()=>go(i)}><Icon/>{['Overview','My game','Statement'][i]}</button>)}</nav>
       <button aria-label="Refresh dashboard" disabled={pending||loading} onClick={()=>{if(club){setCash(undefined);openClub(true)}else start(()=>router.refresh())}}><RefreshCw className={pending||loading?'spin':''}/></button>
-      {!preview&&<NotificationBell initialUnread={initialUnread} openInbox={openInbox}/>}<Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut onSignOut={()=>{signingOut.current=true}}/>}
+      {!preview&&<NotificationBell initialUnread={initialUnread} openInbox={openInbox}/>} {!preview&&pushOwner&&<PlayerSettings owner={pushOwner} onSessionEnding={value=>{signingOut.current=value}}/>}<Link href="/home" aria-label="Home"><House/></Link>{!preview&&<MemberSignOut onSignOut={()=>{signingOut.current=true}}/>}
     </header>
   </div><div className="shell">
     {tab===0&&<>

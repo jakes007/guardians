@@ -23,7 +23,7 @@ export async function POST(request:Request){
   if(!await sameOrigin())return new Response(null,{status:403,headers});
   if(Number(request.headers.get('content-length'))>4096)return new Response(null,{status:400,headers});
   const body=await request.json().catch(()=>null);
-  if(body?.action!=='key'&&body?.action!=='subscribe')return new Response(null,{status:400,headers});
+  if(body?.action!=='key'&&body?.action!=='subscribe'&&body?.action!=='unsubscribe')return new Response(null,{status:400,headers});
   if(body.role!=='admin'&&body.role!=='player')return new Response(null,{status:400,headers});
   const admin=body.role==='admin'?await currentAdmin():null,player=body.role==='player'?await currentPlayer():null;
   if(!admin&&!player)return new Response(null,{status:401,headers});
@@ -31,6 +31,20 @@ export async function POST(request:Request){
   if(body.owner!==digest('push:'+role+':'+uid))return new Response(null,{status:401,headers});
   try{
     if(body.action==='key')return Response.json({publicKey:await publicKey()},{headers});
+    if(body.action==='unsubscribe'){
+      const hashes=body.endpointHashes;
+      if(!Array.isArray(hashes)||hashes.length<1||hashes.length>2||hashes.some(v=>typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v)))return new Response(null,{status:400,headers});
+      if(!await allowAttempt('web-push-optout:'+uid,12))return new Response(null,{status:429,headers});
+      const {db}=services();
+      await db.runTransaction(async tx=>{
+        const refs=[...new Set<string>(hashes)].map(hash=>db.doc('pushSubscriptions/'+hash));
+        const records=await tx.getAll(...refs,{fieldMask:['uid','role','playerId']});
+        for(const record of records){
+          if(record.exists&&record.get('uid')===uid&&record.get('role')===role&&(!player||record.get('playerId')===player.playerId))tx.delete(record.ref);
+        }
+      });
+      return new Response(null,{status:204,headers});
+    }
     const subscription=parsePushSubscription(body.subscription);
     if(!subscription)return new Response(null,{status:400,headers});
     if(!await allowAttempt('web-push:'+uid,12))return new Response(null,{status:429,headers});

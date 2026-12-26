@@ -6,7 +6,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {notificationDestination} from './notification-navigation';
-import {findMemberGrant,memberIdleDeadline,parseMemberCookie} from './member-session-policy';
+import {activeMemberGrants,findMemberGrant,memberIdleDeadline,parseMemberCookie} from './member-session-policy';
 
 export const cookieName = '__Host-guardians';
 export const memberCookieName = '__Host-guardians-member';
@@ -63,7 +63,7 @@ export async function currentPlayer(){
     if(!grant||typeof playerId!=='string')return null;
     const player=await db.doc('players/'+playerId).get();
     if(!player.exists||player.get('authUid')!==identity.uid||player.get('emailNormalized')!==identity.email)return null;
-    return {...identity,playerId,name:[player.get('firstName'),player.get('surname')].filter(Boolean).join(' '),sessionIdleExpiresAt:memberIdleDeadline(grant),sessionExpiresAt:grant.expiresAt};
+    return {...identity,playerId,name:[player.get('firstName'),player.get('surname')].filter(Boolean).join(' '),sessionIdleExpiresAt:memberIdleDeadline(grant),sessionExpiresAt:grant.expiresAt,cellphone:String(player.get('cellphone')||''),activeSessions:activeMemberGrants(authIndex.get('sessions'),Date.now()).map(session=>({current:session.hash===identity.sessionHash,createdAt:session.createdAt,lastActiveAt:session.lastActiveAt}))};
   }catch{return null}
 }
 export async function requirePlayer(openInbox=false){

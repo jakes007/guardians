@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/mona-sans';
 import '@fontsource/anton/400.css';
 import './globals.css';
+import {RestoreDisplayPreference} from './device-display';
 import {MemberActivity} from './member-activity';
 import { InstallPrompt } from './install-prompt';
 import { PageTransition } from './page-transition';
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PageTransition>{children}</PageTransition>
         <InstallPrompt />
         <MemberActivity />
+        <RestoreDisplayPreference />
       </body>
     </html>
   );

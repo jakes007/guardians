@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { AuthExperience } from './auth-experience';
 import {notificationDestination,notificationRequested} from '@/lib/notification-navigation';
 
-type AuthPageProps = { searchParams: Promise<{ mode?: string; error?: string; verified?: string; google?: string; notification?: string|string[] }> };
+type AuthPageProps = { searchParams: Promise<{ mode?: string; error?: string; verified?: string; passwordChanged?: string; google?: string; notification?: string|string[] }> };
 
 export default async function AuthPage({ searchParams }: AuthPageProps) {
   const params = await searchParams;
@@ -23,5 +23,5 @@ export default async function AuthPage({ searchParams }: AuthPageProps) {
         ? 'Google sign-in could not be completed. Please try again.'
         : undefined;
   // A setup cookie refresh can change the server mode after pushState. Keep the active form mounted.
-  return <AuthExperience codesEnabled={setupMailReady()} initialMode={mode} googleEmail={verifiedPlayer?.email} initialError={initialError} initialNotice={verifiedPlayer ? 'Google confirmed. Enter your password twice to finish.' : params.verified === '1' ? 'Return to your setup screen or sign in here.' : undefined} />;
+  return <AuthExperience codesEnabled={setupMailReady()} initialMode={mode} googleEmail={verifiedPlayer?.email} initialError={initialError} initialNotice={verifiedPlayer ? 'Google confirmed. Enter your password twice to finish.' : params.passwordChanged === '1' ? 'Password saved. Sign in with your new password.' : params.verified === '1' ? 'Return to your setup screen or sign in here.' : undefined} />;
 }

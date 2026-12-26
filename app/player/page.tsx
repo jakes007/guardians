@@ -12,5 +12,5 @@ export default async function Player({searchParams}:{searchParams:Promise<{notif
   const openInbox=notificationRequested((await searchParams).notification);
   const {pushOwner,data}=await playerDashboardData(openInbox);
   const unread=await unreadNotifications(pushOwner).catch(()=>0);
-  return <><Dashboard data={data} initialUnread={unread} openInbox={openInbox}/><NotificationPrompt role="player" owner={pushOwner} deferPrompt={openInbox}/></>;
+  return <><Dashboard data={data} initialUnread={unread} openInbox={openInbox} pushOwner={pushOwner}/><NotificationPrompt role="player" owner={pushOwner} deferPrompt={openInbox}/></>;
 }
