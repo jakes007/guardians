@@ -143,3 +143,9 @@
 .guardian-admin .member-status[data-linked=false]{color:#ffb677}
 .guardian-admin .member-status[data-linked=true]{color:#77efc5}
 .guardian-admin .member-status[data-linked] svg{stroke-width:2.5}
+
+/* Notification enrollment uses the same unboxed contact row and account-link success tone. */
+.guardian-admin .directory .member-push-status{display:flex;align-items:center;gap:12px;min-width:0;color:#a9b6cf;font-weight:var(--weight-control)}
+.guardian-admin .directory .member-push-status svg{color:inherit;flex:none}
+.guardian-admin .directory .member-push-status[data-push=enabled]{color:#77efc5}
+.guardian-admin .directory .member-push-status[data-push=unknown]{color:#ffb677}

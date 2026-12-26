@@ -2,7 +2,7 @@
 
 
 import { useEffect, useMemo, useState } from 'react';
-import { Clock3, LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
+import { Bell, BellOff, Clock3, LayoutDashboard, ShieldCheck, Unlink, Phone, Mail, Pencil, Plus, Search, Trash2, UserRoundX, Users, X } from 'lucide-react';
 import { createPlayer, deletePlayer, readPlayers, unlinkPlayer, updatePlayer } from '../actions';
 
 import type { PlayerRecord } from '@/lib/players';
@@ -57,7 +57,7 @@ export default function PlayersDirectory({
         const linked=new Set<string>(JSON.parse(event.data));
         setPlayers(rows=>rows.map(row=>{
           const active=linked.has(row.id);
-          return active===row.linked ? row : {...row,linked:active,lastLoginAt:undefined,resetPending:active?false:row.resetPending};
+          return active===row.linked ? row : {...row,linked:active,lastLoginAt:undefined,pushEnabled:undefined,resetPending:active?false:row.resetPending};
         }));
       };
       source.addEventListener('login-notice',event=>{
@@ -143,7 +143,7 @@ export default function PlayersDirectory({
       }
       const id=confirm.player.id;
       setPlayers(rows=>confirm.type==='unlink'
-        ? rows.map(row=>row.id===id?{...row,linked:false,lastLoginAt:undefined,resetPending:false}:row)
+        ? rows.map(row=>row.id===id?{...row,linked:false,lastLoginAt:undefined,pushEnabled:undefined,resetPending:false}:row)
         : rows.filter(row=>row.id!==id));
       setConfirm(null);
     } catch {
@@ -186,6 +186,7 @@ export default function PlayersDirectory({
             <div className="member-grid">
               {filtered.map(player=>{
                 const name=player.firstName+' '+player.surname;
+                const pushState=!player.linked?'disabled':player.pushEnabled===true?'enabled':player.pushEnabled===false?'disabled':'unknown';
                 return <article key={player.id} className="player-surface member-card" aria-label={name}>
                   <div className="member-head">
                     <div className="member-initials" aria-hidden="true">{player.firstName.charAt(0)}{player.surname.charAt(0)}</div>
@@ -199,6 +200,7 @@ export default function PlayersDirectory({
                     <a href={'tel:'+player.cellphone}><Phone/><span className="numeric-data">{player.cellphone}</span></a>
                     <a href={'mailto:'+player.email}><Mail/><span>{player.email}</span></a>
                     {player.linked&&<div className="member-login"><Clock3 aria-hidden="true"/><div><span className="member-login-label">Last login</span>{validLoginTime(player.lastLoginAt)?<time className="numeric-data" dateTime={new Date(player.lastLoginAt).toISOString()}>{formatPlayerLogin(player.lastLoginAt)}</time>:<span>Not recorded</span>}</div></div>}
+                    <div className="member-push-status" data-push={pushState} title={pushState==='enabled'?'At least one registered notification device. Delivery depends on device settings.':pushState==='unknown'?'Refresh the page to check notification registration.':'No registered notification device for the linked account.'}>{pushState==='disabled'?<BellOff aria-hidden="true"/>:<Bell aria-hidden="true"/>}<span>{pushState==='enabled'?'Notifications enabled':pushState==='disabled'?'Notifications not enabled':'Notification status unavailable'}</span></div>
                   </div>
                   <a className="preview-player" href={'/admin/players/'+player.id}><LayoutDashboard/>View dashboard</a>
                   <div className="member-controls">

@@ -13,12 +13,14 @@ export type PlayerRecord = {
   email: string;
   linked: boolean;
   lastLoginAt?: number;
+  /** At least one registered push device for the current linked account; undefined means unknown. */
+  pushEnabled?: boolean;
   resetPending?: boolean;
   createdAt: number;
   updatedAt: number;
 };
 
-type PlayerData = Omit<PlayerRecord, 'id' | 'linked' | 'lastLoginAt' | 'createdAt' | 'updatedAt'> & {
+type PlayerData = Omit<PlayerRecord, 'id' | 'linked' | 'lastLoginAt' | 'pushEnabled' | 'createdAt' | 'updatedAt'> & {
   emailNormalized: string;
   authUid?: string | null;
   linkedAt?: number | null;
@@ -64,6 +66,20 @@ export async function listPlayers() {
   const {db,auth}=services();
   const snapshot=await db.collection('players').orderBy('surname').limit(500).get();
   const players=snapshot.docs.map(doc=>toPlayer(doc.id,doc.data()));
+  // Read only subscription identity fields, in bounded batches for linked rows.
+  // No device endpoint/keys, writes, or recurring status polling. A failed batch stays unknown.
+  const linked=snapshot.docs.flatMap((doc,i)=>players[i].linked?[{uid:String(doc.get('authUid')),row:players[i]}]:[]);
+  for(let offset=0;offset<linked.length;offset+=30){
+    const chunk=linked.slice(offset,offset+30),targets=new Map(chunk.map(v=>[v.row.id,v.uid]));
+    try{
+      const devices=await db.collection('pushSubscriptions').where('playerId','in',[...targets.keys()]).select('playerId','uid','role').get();
+      const enrolled=new Set(devices.docs.flatMap(device=>{
+        const id=device.get('playerId');
+        return device.get('role')==='player'&&targets.has(id)&&targets.get(id)===device.get('uid')?[id]:[];
+      }));
+      for(const {row} of chunk)row.pushEnabled=enrolled.has(row.id);
+    }catch{/* Do not report a failed read as disabled. */}
+  }
   // Older linked accounts have no recorded timestamp yet. Firebase Auth already
   // has it; batch only missing linked UIDs (100 per request), no backfill writes.
   const missing=snapshot.docs.flatMap((doc,i)=>players[i].linked&&!players[i].lastLoginAt?[{uid:String(doc.get('authUid')),row:players[i]}]:[]);

@@ -48,3 +48,51 @@ test('verified subsequent sign-ins update only the timestamp; same or older logi
   await linkVerifiedPlayer('uid',email,time+1000);assert.equal(rows.players.lastLoginAt,time+1000);assert.equal(writes.length,2);
   await assert.rejects(linkVerifiedPlayer('uid','wrong@example.test'));
 });
+
+test('registry push status batches projected linked accounts and handles stale devices and failures', async()=> {
+  const data=Array.from({length:65},(_,i)=>({id:'p'+i,authUid:'uid'+i,lastLoginAt:time,email:'example'+i+'@example.test'}));
+  data.push({id:'unlinked',email:'unlinked@example.test'});
+  const docs=data.map(({id,...row})=>({id,data:()=>row,get:key=>row[key]}));
+  const devices=[
+    {playerId:'p0',uid:'uid0',role:'player',subscription:'SECRET'},
+    {playerId:'p0',uid:'uid0',role:'player'},
+    {playerId:'p1',uid:'old-uid',role:'player'},
+    {playerId:'p2',uid:'uid2',role:'admin'},
+    {playerId:'p64',uid:'uid64',role:'player'},
+    {playerId:'unlinked',uid:'old-uid',role:'player'},
+  ];
+  const queries=[];
+  globalThis.lastLoginMock={db:{collection:name=>{
+    if(name==='players')return {orderBy:()=>({limit:()=>({get:async()=>({docs})})})};
+    assert.equal(name,'pushSubscriptions');
+    return {where:(field,op,ids)=>{
+      assert.deepEqual([field,op],['playerId','in']);
+      queries.push(ids);
+      assert.ok(ids.length<=30);
+      assert.ok(!ids.includes('unlinked'));
+      return {select:(...fields)=>{
+        assert.deepEqual(fields,['playerId','uid','role']);
+        return {get:async()=>{
+          if(ids.includes('p30'))throw Error('unavailable');
+          return {docs:devices.filter(device=>ids.includes(device.playerId)).map(device=>({get:key=>{assert.ok(fields.includes(key));return device[key]}}))};
+        }};
+      }};
+    }};
+  }}};
+  const rows=await listPlayers();
+  const status=id=>rows.find(row=>row.id===id).pushEnabled;
+  assert.deepEqual(queries.map(ids=>ids.length),[30,30,5]);
+  assert.equal(status('p0'),true);
+  assert.equal(status('p1'),false);
+  assert.equal(status('p2'),false);
+  assert.equal(status('p3'),false);
+  assert.equal(status('p30'),undefined);
+  assert.equal(status('p64'),true);
+  assert.equal(status('unlinked'),undefined);
+  assert.ok(!JSON.stringify(rows).includes('SECRET'));
+  assert.ok(!JSON.stringify(rows).includes('uid0'));
+  docs.splice(0,65);
+  queries.length=0;
+  await listPlayers();
+  assert.deepEqual(queries,[]);
+});
