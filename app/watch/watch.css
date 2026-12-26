@@ -290,7 +290,7 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
 .following .watch-signal-wrap .viewer-count,.following .watch-signal-wrap .viewer-count span{white-space:nowrap;overflow:visible}
 
 .watch .watch-grid>button{box-shadow:0 12px 36px #02051570,inset 0 1px #ffffff12;transition:box-shadow .3s,border-color .3s,transform .25s}
-.watch .watch-grid .watch-line.throwing{background:#2f6bff24;box-shadow:inset 3px 0 #ff7a1a;border-radius:6px}
+.watch .watch-grid .watch-line.throwing{background:#2f6bff24;padding-inline:12px;margin-inline:-12px;border-radius:6px}
 .watch .watch-grid .watch-line.throwing strong{color:#ff982f}
 .watch .watch-grid>button[data-final=true]{border-color:#63d4b478}
 @media(prefers-reduced-motion:no-preference){
