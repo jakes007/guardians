@@ -160,7 +160,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
   }
   if(review){const {live,assigned,match}=review;return <Scorer key={'review-'+assigned.token} version={assigned.version} game={assigned.game} match={match} round={live.r} names={live.names} board={live.board} lineups={live.lineups??undefined} statsEvent={{id,roundIndex:live.index,gameId:live.roundId+match.key,revision:live.revision}} review onReviewExit={exitReview} send={async()=>false} busy={false} message="" recovery={null}/>}
   if(!data)return <main className="board-lobby"><section>
-    <header><Link href={'/board/'+id+'/fixtures'} aria-label="Live fixtures"><ArrowLeft/></Link><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></header>
+    <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><Link href={'/board/'+id+'/fixtures'} aria-label="Live fixtures"><ArrowLeft/></Link></header>
     <h1>{info?.name||'Join board'}</h1>
     {recovery}
     {message&&<p role="status">{message}</p>}

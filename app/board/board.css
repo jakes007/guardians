@@ -115,6 +115,11 @@ main.board-lobby.schedule::after{content:"";position:fixed;inset:0;z-index:-1;po
 .guardian-admin.fx.board-page :is(.fixture,.ko-match header) button[data-opening=true]>:not(.fixture-opening-spinner){visibility:hidden}
 .guardian-admin.fx.board-page .fixture-opening-spinner{position:absolute;left:50%;top:50%;translate:-50% -50%;width:22px;height:22px;color:var(--midnight);border-color:#090a1040;border-top-color:var(--midnight)}
 @media(prefers-reduced-motion:reduce){.board-page .loading-ring{animation:none}}
+/* A continuously turning pending indicator is intentional on keyboard-first desktops.
+   Keep this narrow exception for board resume and match opening, not decorative motion. */
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .guardian-admin.fx.board-page :is(.resume-game,.fixture,.ko-match header) .loading-ring{animation:club-spin .8s linear infinite}
+}
 
 .resume-game[aria-busy=true] .resume-label{visibility:hidden}
 .resume-game .resume-pending{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}

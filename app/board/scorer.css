@@ -661,3 +661,15 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 .club-scorer.match-scorer .quick-scores{align-self:center;height:clamp(44px,4.7dvh,58px);max-height:100%}
 .club-scorer.match-scorer .quick-scores button{height:100%;min-height:0;padding:4px 5px}
 @media((max-width:959px) or (pointer:coarse)) and (orientation:landscape){.club-scorer.match-scorer .quick-scores{height:clamp(38px,7.4dvh,50px)}}
+
+/* Desktop match scoring uses the physical keypad exclusively. Leave all touch
+   controls and the public spectator / practice layouts unchanged. */
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .club-scorer.match-scorer:not([data-review]){grid-template-rows:clamp(52px,8dvh,92px) minmax(0,60fr) minmax(0,40fr)}
+ .club-scorer.match-scorer[data-doubles]:not([data-review]){grid-template-rows:clamp(52px,8dvh,92px) minmax(0,64fr) minmax(0,36fr)}
+ .club-scorer.match-scorer :is(.quick-entry,.quick-scores,.keyboard-enter,.pad,.foot){display:none}
+ .club-scorer.match-scorer .players>.match-leg-strip{min-height:clamp(44px,6dvh,64px)}
+ .club-scorer.match-scorer .match-leg-strip .legs-center b{font-size:clamp(30px,5dvh,52px);gap:clamp(10px,1vw,16px)}
+ .club-scorer.match-scorer[data-doubles] .match-leg-strip .leg-side{max-width:calc(100% - clamp(96px,10vw,160px))}
+ .club-scorer.match-scorer[data-doubles] .match-leg-strip .leg-team{font-size:clamp(24px,min(3.4vw,4.5dvh),44px);line-height:1.05}
+}

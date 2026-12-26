@@ -13,3 +13,19 @@ test('keyboard-first scorer applies to desktop only and retains touch controls a
  assert.ok(css.includes('.match-scorer .pad{display:none}'));assert.ok(practice.includes('& .keys{display:none}'));assert.ok(practice.includes('& .hero{align-items:flex-end;text-align:right}'));assert.ok(practice.includes('right:auto;left:3%'));
  assert.ok(!css.includes('.club-scorer.following .pad{display:none}'));
 });
+
+test('desktop match scorer hides mouse-oriented score controls while preserving keyboard edits',()=>{
+ const css=readFileSync('app/board/scorer.css','utf8'),scorer=readFileSync('app/board/scorer.tsx','utf8');
+ const desktop=css.slice(css.lastIndexOf('@media (min-width:960px) and (any-pointer:fine)'));
+ assert.match(desktop,/\.club-scorer\.match-scorer :is\(\.quick-entry,\.quick-scores,\.keyboard-enter,\.pad,\.foot\)\{display:none\}/);
+ assert.match(desktop,/grid-template-rows:clamp\(52px,8dvh,92px\) minmax\(0,60fr\) minmax\(0,40fr\)/);
+ assert.match(desktop,/legs-center b\{font-size:clamp\(30px,5dvh,52px\)/);
+ assert.match(desktop,/leg-team\{font-size:clamp\(24px,min\(3.4vw,4.5dvh\),44px\)/);
+ assert.match(scorer,/e\.key\.toLowerCase\(\)==='z'/);assert.match(scorer,/onClick=\{\(\)=>correct\(i\)\}/);
+ assert.match(scorer,/submit\(Number\(digits\)\)/);assert.match(scorer,/enter 0 for a bust/);
+});
+test('Join board header follows the logo-first pattern and desktop loading rings stay animated',()=>{
+ const page=readFileSync('app/board/[eventId]/page.tsx','utf8'),css=readFileSync('app/board/board.css','utf8');
+ assert.match(page,/<header><img src="\/brand\/guardians-dart-club\.webp" alt="Guardians Dart Club"\/><Link[^>]*aria-label="Live fixtures"><ArrowLeft\/><\/Link><\/header>/);
+ assert.match(css,/\.board-page :is\(\.resume-game,\.fixture,\.ko-match header\) \.loading-ring\{animation:club-spin \.8s linear infinite\}/);
+});

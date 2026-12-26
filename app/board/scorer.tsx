@@ -70,7 +70,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     if(busy||sending.current||result||setup)return;
     if(value===remaining&&!darts){
       if(index<rows.length-1)return warn('Undo later visits before checking out.');
-      if(!hint)return warn('No double checkout. Correct the score or tap Bust.');
+      if(!hint)return warn('No double checkout. Correct the score or enter 0 for a bust.');
       show('checkout');return;
     }
     const action:Command={type:'visit',index,value,darts};
@@ -97,7 +97,12 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   }
   useEffect(()=>{
     function pressed(e:KeyboardEvent){
-      if(review||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+      if(review||e.altKey||e.repeat)return;
+      // Preserve a genuine undo for keyboard-first use without a footer button.
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!panel&&!result&&!orderPanel&&!busy){
+        e.preventDefault();if(digits||editing!==null)clear();else if(rows.length)void execute({type:'undo'});return;
+      }
+      if(e.ctrlKey||e.metaKey)return;
       if(panel||result||orderPanel){
         if(panel==='checkout'&&/^[123]$/.test(e.key)){e.preventDefault();key(e.key)}
         return;
