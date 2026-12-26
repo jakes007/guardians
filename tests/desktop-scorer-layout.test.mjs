@@ -16,7 +16,7 @@ test('keyboard-first scorer applies to desktop only and retains touch controls a
 
 test('desktop match scorer hides mouse-oriented score controls while preserving keyboard edits',()=>{
  const css=readFileSync('app/board/scorer.css','utf8'),scorer=readFileSync('app/board/scorer.tsx','utf8');
- const desktop=css.slice(css.lastIndexOf('@media (min-width:960px) and (any-pointer:fine)'));
+ const desktop=css.slice(css.indexOf('/* Desktop match scoring uses the physical keypad exclusively.'));
  assert.match(desktop,/\.club-scorer\.match-scorer :is\(\.quick-entry,\.quick-scores,\.keyboard-enter,\.pad,\.foot\)\{display:none\}/);
  assert.match(desktop,/grid-template-rows:clamp\(52px,8dvh,92px\) minmax\(0,60fr\) minmax\(0,40fr\)/);
  assert.match(desktop,/legs-center b\{font-size:clamp\(30px,5dvh,52px\)/);

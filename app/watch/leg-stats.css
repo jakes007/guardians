@@ -25,3 +25,6 @@
 
 .stats-modal-content,.stats-visits,.stats-scope{min-width:0;max-width:100%}
 .stats-visits table{table-layout:fixed;width:100%}.stats-visits th:first-child{width:52%}.stats-visits :is(th,td){white-space:normal;overflow-wrap:anywhere}
+
+/* Team identity is never split into first name and surname. Natural wrapping is only for long team names. */
+.leg-stats.shared-leg-stats .fixture-team-name{display:block;white-space:normal;overflow-wrap:anywhere}

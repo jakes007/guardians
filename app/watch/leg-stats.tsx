@@ -6,17 +6,18 @@ import './leg-stats.css';
 import {DialogSkeleton} from '../modal-skeleton';
 import {IndividualStats} from './individual-stats';
 
-function StackedName({name,parts}:{name:string;parts?:PlayerNameParts|null}){
+function StackedName({name,parts,team=false}:{name:string;parts?:PlayerNameParts|null;team?:boolean}){
+  if(team)return <strong className="fixture-player-name fixture-team-name"><span>{name}</span></strong>;
   const [first,...rest]=name.trim().split(/\s+/);
   const firstName=parts?.firstName??first,surname=parts?.surname??rest.join(' ');
   return <strong className="fixture-player-name"><span>{firstName}</span>{surname&&<span>{surname}</span>}</strong>;
 }
 
-export function FixtureLegHeader({players,legs,playerNames}:{players:string[];legs:number[];playerNames?:(PlayerNameParts|null)[]}){
+export function FixtureLegHeader({players,legs,playerNames,teams=false}:{players:string[];legs:number[];playerNames?:(PlayerNameParts|null)[];teams?:boolean}){
   return <div className="fixture-leg-header">
-    <StackedName name={players[0]} parts={playerNames?.[0]}/>
+    <StackedName name={players[0]} parts={playerNames?.[0]} team={teams}/>
     <div className="fixture-leg-score" role="group" aria-label={players[0]+' '+legs[0]+' legs, '+players[1]+' '+legs[1]+' legs'}><b>{legs[0]}</b><span>Legs</span><b>{legs[1]}</b></div>
-    <StackedName name={players[1]} parts={playerNames?.[1]}/>
+    <StackedName name={players[1]} parts={playerNames?.[1]} team={teams}/>
   </div>;
 }
 
@@ -74,7 +75,7 @@ export function LegStats({board:b,eventId,roundIndex,gameId,completed=false,revi
     {winner&&<p className="stats-result" role="status">{winner} | Winner</p>}
     {completed&&legs[0]===legs[1]&&<p className="stats-result">Draw</p>}
     <div className="leg-stats shared-leg-stats" aria-busy={loading&&!frame}>
-      <FixtureLegHeader players={players} legs={legs} playerNames={playerNames}/>
+      <FixtureLegHeader players={players} legs={legs} playerNames={playerNames} teams={!!members}/>
       {labels.map((label,i)=><div key={label}><b>{values[0][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b><span>{label}</span><b>{values[1][i]??(loading?<i className="modal-value-placeholder" aria-hidden/>:'-')}</b></div>)}
     </div>
     {members&&frame&&<IndividualStats members={members} teams={players} stats={frame.members}/>}

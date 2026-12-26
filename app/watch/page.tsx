@@ -8,7 +8,7 @@ import {ArrowLeft,ArrowRight,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,C
 import type {Feed} from '@/lib/live-boards';
 import {scoreboardWinner} from '@/lib/scoring';
 import '../board/board.css';
-import {PairIdentity} from '../board/pair-members';
+import {MatchLegStrip,PairIdentity} from '../board/pair-members';
 import {DartCount} from '../board/dart-count';
 import '../board/scorer.css';
 import './watch.css';
@@ -201,7 +201,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
       const waiting=status==='Live'&&d.turn===p?<span role="status" aria-label={'Waiting for '+b.players[p]}><i className="throw-wait"/></span>:<span/>;
       return p?<><span/>{waiting}</>:<>{waiting}<span/></>;
     }
-    const scored=<span title={row.member!=null?b.members?.[p]?.[row.member]:undefined} className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.member!=null&&b.members&&<small className="visit-member" title={b.members[p][row.member]}>{b.members[p][row.member]}</small>}{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
+    const scored=<span title={row.member!=null?b.members?.[p]?.[row.member]:undefined} className={row.value===180?'max':row.value>=140?'high-ton':row.value>=100?'ton':''}>{row.value}{row.remaining===0&&' ×'+d.checkout}</span>;
     return p?<><span>{row.remaining}</span>{scored}</>:<>{scored}<span>{row.remaining}</span></>;
   }
   if(display)return <ScoreDisplay viewerCount={viewerCount} board={b} status={status} close={()=>setDisplay(false)}/>;
@@ -222,7 +222,7 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
     }}>
     <main className="club-scorer following" data-slide={direction} data-doubles={!!b.members||undefined}>
     <header>
-      <button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button>
+      <div className="follow-board-heading"><button onClick={close} aria-label="All boards"><ArrowLeft/>Board {b.board}</button><div className="watch-signal-wrap"><strong className="match-signal" data-live={status==='Live'} role="status"><Radio aria-hidden/>{status}</strong><ViewerCount count={viewerCount}/></div></div>
       <div className="meta">{d.game} | {d.best?'Best of ':'First to '}{d.limit}</div>
       <div className="air-actions">{eventId&&<Link className="join-watch" aria-label="Back to fixtures" title="Back to fixtures" href={'/board/'+eventId+'/fixtures'}><Table2 size={18}/><span>Back to fixtures</span></Link>}<button className="scores-only" aria-label="Stats" onClick={()=>{
         const dialog=stats.current!;
@@ -236,19 +236,18 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
     </header>
     <section className="players" data-outcome={outcome?.kind}>
       {b.players.map((name,i)=><div key={i} className={'player'+(outcome?.player===i?(outcome.kind==='match'?' won':' leg-won'):d.turn===i&&status==='Live'?' active':'')}>
-        {b.members?<div className="score-name"><PairIdentity team={name} members={b.members[i]} primary={displayedMember(b,i)} active={d.turn===i&&status==='Live'}/></div>:<div className="name">{name}</div>}
-        {b.members?<div className="pair-score-area"><div key={b.left[i]} className={'score'+(b.left[i]>=1000?' long':'')}>{b.left[i]}</div></div>:<div key={b.left[i]} className={'score'+(b.left[i]>=1000?' long':'')}>{b.left[i]}</div>}
+        {b.members?<div className="score-name"><PairIdentity team={name} members={b.members[i]} primary={displayedMember(b,i)} showTeam={false} active={d.turn===i&&status==='Live'}/></div>:<div className="name">{name}</div>}
+        <div className="remaining-score-area"><div key={b.left[i]} className={'score'+(b.left[i]>=1000?' long':'')}>{b.left[i]}</div></div>
         <div className="avg">{d.averages[i].toFixed(2)} <small>avg</small></div>
         <div className="turn">{outcome?.player===i?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
-      <div className="legs"><small>Legs</small><b>{b.legs[0]}<i/>{b.legs[1]}</b></div>
+      <MatchLegStrip players={b.players} legs={b.legs} teams={!!b.members}/>
     </section>
     <div className="ticker">
       <div key={d.rows.length}><small>Last visit</small>
         {latest?<span>{latest.member!=null?b.members?.[latest.player]?.[latest.member]??b.players[latest.player]:b.players[latest.player]} <b>{latest.value}</b></span>:<span>Waiting for throw</span>}
       </div>
-      <div className="watch-signal-wrap"><strong className="match-signal" data-live={status==='Live'} role="status"><Radio aria-hidden/>{status}</strong><ViewerCount count={viewerCount}/></div>
-      {checkout?<div><small>Checkout</small><b>{checkout}</b></div>:
+      {checkout?<div className="ticker-checkout"><b aria-label={'Checkout '+checkout}>{checkout}</b></div>:
         <div><small>Best visit this leg</small><b>{latest?Math.max(...d.rows.map(row=>row.value)):'—'}</b></div>}
     </div>
     <section id="history" ref={history}>

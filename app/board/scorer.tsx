@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,LogOut,Trophy,Undo2} from 'lucide-react';
 import type {Round,Names,Match} from '@/lib/fixtures';
 import {applyCommand,routes,tally,scoreboardWinner,validThrowOrder,memberFor,type Game,type Command} from '@/lib/scoring';
-import {PairIdentity} from './pair-members';
+import {MatchLegStrip,PairIdentity} from './pair-members';
 import {DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
 import {reviewFrames} from './connection';
@@ -129,7 +129,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     if(!row){
       const current=!result&&i===rows.length&&editing===null;
       const waiting=current?<span className={digits?'pending-score':'pending-visit'} role="status" aria-label={digits?throwName(p,i)+' entered '+digits:'Waiting for '+throwName(p,i)}>{digits||<i className="throw-wait"/>}</span>:<span/>;
-      const info=current&&(hint||round.doubleIn&&remaining===round.game)?<span className="pending-hint">{hint?<><small>Checkout</small><b>{hint.join(' > ')}</b></>:'Double in'}</span>:<span/>;
+      const info=current&&(hint||round.doubleIn&&remaining===round.game)?<span className="pending-hint" data-checkout={!!hint||undefined}>{hint?<b aria-label={'Checkout '+hint.join(', ')}>{hint.join(' › ')}</b>:'Double in'}</span>:<span/>;
       return p?<>{info}{waiting}</>:<>{waiting}{info}</>;
     }
     const button=<button disabled={busy||review} onClick={()=>correct(i)}
@@ -156,11 +156,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         <div className="avg">{score.averages[p].toFixed(2)} <small>avg</small></div>
         <div className="turn">{outcome?.player===p?<><span>{outcome.kind==='match'?'Winner':'Leg winner'}</span><Trophy aria-hidden="true"/></>:<>To throw<svg viewBox="0 0 24 24"><path d="M5 3 21 12 5 21Z"/></svg></>}</div>
       </div>)}
-      <div className="legs match-leg-strip" aria-label={`Legs: ${players[0]} ${legs[0]}, ${players[1]} ${legs[1]}`}>
-        <span className="leg-side">{members&&<span className="leg-team" title={players[0]}>{players[0]}</span>}</span>
-        <span className="legs-center"><b>{legs[0]}<i/>{legs[1]}</b></span>
-        <span className="leg-side">{members&&<span className="leg-team" title={players[1]}>{players[1]}</span>}</span>
-      </div>
+      <MatchLegStrip players={players} legs={legs} teams={!!members}/>
     </section>
     <section id="history" ref={history}>
       <div className="row head"><span>Scored</span><span>Left</span><span>Darts</span><span>Left</span><span>Scored</span></div>

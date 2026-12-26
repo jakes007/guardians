@@ -297,3 +297,38 @@ html:has(.broadcast),body:has(.broadcast){overscroll-behavior-x:none}
  .watch .watch-grid .final-row{animation:result-arrive .42s ease-out both}
  @keyframes result-arrive{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:none}}
 }
+
+/* The combination itself is the signal; no redundant Checkout heading. */
+.following .ticker>.ticker-checkout{align-self:center;min-width:0;max-width:100%;font-size:clamp(16px,min(3vw,3.5dvh),39px);line-height:1.05;text-wrap:balance;overflow-wrap:normal;justify-self:stretch;text-align:right}
+@media(max-width:600px){.following .ticker>.ticker-checkout{font-size:clamp(13px,3.9vw,19px)}}
+
+/* Detailed public game only: fixed top leg/team strip and header status. */
+.club-scorer.following{grid-template-rows:10% 45% 10% minmax(0,1fr)}
+.club-scorer.following[data-doubles]{grid-template-rows:10% 48% 10% minmax(0,1fr)}
+.following .follow-board-heading{display:grid;gap:2px;align-content:center;justify-items:start;min-width:0}
+.following .follow-board-heading>button{min-height:32px;padding:0;justify-content:flex-start}
+.following .follow-board-heading .watch-signal-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:5px 10px;min-width:0}
+.following .follow-board-heading .match-signal{color:var(--orange);display:inline-flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:4px;max-width:none;min-width:0;text-align:left;font-size:clamp(11px,1.5vw,16px);line-height:1.15}
+.following .follow-board-heading .watch-signal-wrap svg{width:13px;height:13px;flex:none}
+.following .follow-board-heading .viewer-count{font-size:clamp(11px,1.5vw,15px);line-height:1.15;gap:4px}
+.following .follow-board-heading .viewer-count svg{color:#a9bbf4}
+.following .ticker{grid-template-columns:repeat(2,minmax(0,1fr))}
+.following .ticker>div:last-child{justify-self:stretch;text-align:right}
+.following #history .row.visit{font-size:clamp(22px,min(4.1vw,4.5dvh),42px);padding-bottom:clamp(4px,.65dvh,8px);line-height:1.1}
+.following #history .visit>span{white-space:nowrap}
+@media(orientation:portrait){
+ .club-scorer.following{grid-template-rows:10% 28% 10% minmax(0,1fr)}
+ .club-scorer.following[data-doubles]{grid-template-rows:10% 32% 10% minmax(0,1fr)}
+ .following header{grid-template-columns:minmax(0,1fr) auto auto}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .club-scorer.following{grid-template-rows:14% 44% 10% minmax(0,1fr)}
+ .club-scorer.following[data-doubles]{grid-template-rows:14% 48% 10% minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .following .follow-board-heading .watch-signal-wrap{gap:3px 6px}
+ .following .follow-board-heading .viewer-count,.following .follow-board-heading .match-signal{font-size:10px}
+ .following .follow-board-heading .watch-signal-wrap svg{width:12px;height:12px}
+ .following .ticker>div{overflow:hidden}
+ .following .ticker>.ticker-checkout{font-size:clamp(14px,4.2vw,20px)}
+}

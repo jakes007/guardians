@@ -500,24 +500,24 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 
 /* Match scorer: the legs strip has its own row, never intruding into either score.
    Give the history room and keep touch keys large enough to use reliably. */
-.club-scorer.match-scorer .players{grid-template-rows:auto minmax(0,1fr);row-gap:clamp(3px,.5dvh,7px)}
-.club-scorer.match-scorer .players>.legs{position:static;grid-area:1/1/2/3;justify-self:center;translate:none;display:flex;flex-direction:row;align-items:center;gap:10px;background:#151725;border:1px solid var(--line);padding:3px 14px;border-radius:10px;box-shadow:none;z-index:auto}
-.club-scorer.match-scorer .legs small{font-size:clamp(11px,1.65dvh,16px);line-height:1}
-.club-scorer.match-scorer .legs b{font-size:clamp(15px,2.35dvh,24px);line-height:1.1;gap:9px}
-.club-scorer.match-scorer .legs i{height:.8em}
-.club-scorer.match-scorer .players>.player{grid-row:2;height:auto;min-height:0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;align-items:center;column-gap:4px;row-gap:clamp(2px,.4dvh,6px);padding:clamp(6px,1.2dvh,18px) clamp(8px,1.7vw,30px)}
-.club-scorer.match-scorer .players>.player:first-child{grid-column:1}
-.club-scorer.match-scorer .players>.player:nth-child(2){grid-column:2}
-.club-scorer.match-scorer .player>:is(.name,.score-name){grid-area:1/1/2/3;min-width:0;align-self:start}
-.club-scorer.match-scorer .remaining-score-area{grid-area:2/1/3/3;align-self:stretch;min-width:0;min-height:0;display:flex;align-items:center;container-type:size}
-.club-scorer.match-scorer .player .remaining-score-area .score{font-size:min(104cqh,57cqw,340px);line-height:.95;white-space:nowrap;margin:0}
-.club-scorer.match-scorer .player .remaining-score-area .score.long{font-size:min(100cqh,42cqw,285px)}
-.club-scorer.match-scorer .player .avg,.club-scorer.match-scorer .player .turn{position:static;inset:auto;height:auto;min-width:0;line-height:1.2;white-space:nowrap;margin:0;align-self:center}
-.club-scorer.match-scorer .player .avg{grid-area:3/1/4/2;justify-self:start}
-.club-scorer.match-scorer .player .turn{grid-area:3/2/4/3;justify-self:end;gap:3px}
-.club-scorer.match-scorer .player:nth-child(2) .avg{grid-area:3/2/4/3;justify-self:end}
-.club-scorer.match-scorer .player:nth-child(2) .turn{grid-area:3/1/4/2;justify-self:start}
-.club-scorer.match-scorer .player .turn svg{width:.9em;height:1em;flex:none}
+.club-scorer:is(.match-scorer,.following) .players{grid-template-rows:auto minmax(0,1fr);row-gap:clamp(3px,.5dvh,7px)}
+.club-scorer:is(.match-scorer,.following) .players>.legs{position:static;grid-area:1/1/2/3;justify-self:center;translate:none;display:flex;flex-direction:row;align-items:center;gap:10px;background:#151725;border:1px solid var(--line);padding:3px 14px;border-radius:10px;box-shadow:none;z-index:auto}
+.club-scorer:is(.match-scorer,.following) .legs small{font-size:clamp(11px,1.65dvh,16px);line-height:1}
+.club-scorer:is(.match-scorer,.following) .legs b{font-size:clamp(15px,2.35dvh,24px);line-height:1.1;gap:9px}
+.club-scorer:is(.match-scorer,.following) .legs i{height:.8em}
+.club-scorer:is(.match-scorer,.following) .players>.player{grid-row:2;height:auto;min-height:0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;align-items:center;column-gap:4px;row-gap:clamp(2px,.4dvh,6px);padding:clamp(6px,1.2dvh,18px) clamp(8px,1.7vw,30px)}
+.club-scorer:is(.match-scorer,.following) .players>.player:first-child{grid-column:1}
+.club-scorer:is(.match-scorer,.following) .players>.player:nth-child(2){grid-column:2}
+.club-scorer:is(.match-scorer,.following) .player>:is(.name,.score-name){grid-area:1/1/2/3;min-width:0;align-self:start}
+.club-scorer:is(.match-scorer,.following) .remaining-score-area{grid-area:2/1/3/3;align-self:stretch;min-width:0;min-height:0;display:flex;align-items:center;container-type:size}
+.club-scorer:is(.match-scorer,.following) .player .remaining-score-area .score{font-size:min(104cqh,57cqw,340px);line-height:.95;white-space:nowrap;margin:0}
+.club-scorer:is(.match-scorer,.following) .player .remaining-score-area .score.long{font-size:min(100cqh,42cqw,285px)}
+.club-scorer:is(.match-scorer,.following) .player .avg,.club-scorer:is(.match-scorer,.following) .player .turn{position:static;inset:auto;height:auto;min-width:0;line-height:1.2;white-space:nowrap;margin:0;align-self:center}
+.club-scorer:is(.match-scorer,.following) .player .avg{grid-area:3/1/4/2;justify-self:start}
+.club-scorer:is(.match-scorer,.following) .player .turn{grid-area:3/2/4/3;justify-self:end;gap:3px}
+.club-scorer:is(.match-scorer,.following) .player:nth-child(2) .avg{grid-area:3/2/4/3;justify-self:end}
+.club-scorer:is(.match-scorer,.following) .player:nth-child(2) .turn{grid-area:3/1/4/2;justify-self:start}
+.club-scorer:is(.match-scorer,.following) .player .turn svg{width:.9em;height:1em;flex:none}
 .club-scorer.match-scorer #history .row.visit{height:clamp(42px,5.7dvh,72px);padding-bottom:clamp(4px,.65dvh,8px);font-size:clamp(22px,min(4.1vw,3.6dvh),40px);line-height:1.16}
 .club-scorer.match-scorer #history .row.visit button{line-height:1.16;min-width:0;white-space:nowrap}
 .club-scorer.match-scorer #history .row.visit>span:nth-child(3){font-size:clamp(14px,min(2.6vw,2.5dvh),24px)}
@@ -526,9 +526,9 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 .club-scorer.match-scorer .pad{grid-template-rows:repeat(4,minmax(44px,1fr));gap:clamp(5px,.8dvh,10px);padding-bottom:0}
 .club-scorer.match-scorer .entry{margin:clamp(3px,.6dvh,8px) 0;min-height:0}
 @media(max-width:600px){
- .club-scorer.match-scorer .player .avg{font-size:clamp(11px,3.4vw,16px)}
- .club-scorer.match-scorer .player .avg small{font-size:.65em}
- .club-scorer.match-scorer .player .turn{font-size:clamp(9px,2.55vw,13px)}
+ .club-scorer:is(.match-scorer,.following) .player .avg{font-size:clamp(11px,3.4vw,16px)}
+ .club-scorer:is(.match-scorer,.following) .player .avg small{font-size:.65em}
+ .club-scorer:is(.match-scorer,.following) .player .turn{font-size:clamp(9px,2.55vw,13px)}
  .club-scorer.match-scorer #history .row.visit{font-size:clamp(20px,5.5vw,27px)}
  .club-scorer.match-scorer #history .row.visit>span:nth-child(3){font-size:clamp(12px,3.5vw,17px)}
 }
@@ -553,35 +553,35 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 }
 
 /* Read the average and active-turn indicator from across the room. */
-.club-scorer.match-scorer .players>.player .avg{font-size:clamp(16px,min(3.65vw,3.6dvh),36px)}
-.club-scorer.match-scorer .players>.player .avg small{font-size:.65em}
-.club-scorer.match-scorer .players>.player .turn{font-size:clamp(12px,min(2.85vw,3.1dvh),28px)}
+.club-scorer:is(.match-scorer,.following) .players>.player .avg{font-size:clamp(16px,min(3.65vw,3.6dvh),36px)}
+.club-scorer:is(.match-scorer,.following) .players>.player .avg small{font-size:.65em}
+.club-scorer:is(.match-scorer,.following) .players>.player .turn{font-size:clamp(12px,min(2.85vw,3.1dvh),28px)}
 @media(max-width:600px){
- .club-scorer.match-scorer .players>.player .avg{font-size:clamp(13px,3.85vw,19px)}
- .club-scorer.match-scorer .players>.player .turn{font-size:clamp(10px,3vw,15px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .avg{font-size:clamp(13px,3.85vw,19px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .turn{font-size:clamp(10px,3vw,15px)}
 }
 @media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
- .club-scorer.match-scorer .players>.player .avg{font-size:clamp(23px,4.25dvh,40px)}
- .club-scorer.match-scorer .players>.player .turn{font-size:clamp(16px,3.2dvh,30px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .avg{font-size:clamp(23px,4.25dvh,40px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .turn{font-size:clamp(16px,3.2dvh,30px)}
 }
 
 /* A dedicated, mirrored caption over each scorecard: team name and its leg count. */
-.club-scorer.match-scorer .players>.match-leg-strip{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:inherit;justify-self:stretch;width:100%;background:transparent;border:0;border-radius:0;padding:2px 0 3px;min-width:0}
-.club-scorer.match-scorer .match-leg-strip .leg-side{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,13px);min-width:0;max-width:calc(100% - 36px);justify-self:center;line-height:1.1}
-.club-scorer.match-scorer .match-leg-strip .leg-side:last-child{flex-direction:row-reverse}
-.club-scorer.match-scorer .match-leg-strip .leg-team{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,min(2.7vw,2.1dvh),23px);font-weight:720;color:var(--white)}
-.club-scorer.match-scorer .match-leg-strip b{flex:none;font-size:clamp(18px,2.7dvh,30px);line-height:1;font-weight:800}
-.club-scorer.match-scorer .match-leg-strip .legs-label{position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:clamp(11px,1.65dvh,16px);color:#b9bed4}
-.club-scorer.match-scorer .players>.player .avg{font-size:clamp(17px,min(4vw,4dvh),40px)}
-.club-scorer.match-scorer .players>.player .turn{font-size:clamp(12px,min(3.2vw,3.35dvh),30px)}
+.club-scorer:is(.match-scorer,.following) .players>.match-leg-strip{position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:inherit;justify-self:stretch;width:100%;background:transparent;border:0;border-radius:0;padding:2px 0 3px;min-width:0}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-side{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,13px);min-width:0;max-width:calc(100% - 36px);justify-self:center;line-height:1.1}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-side:last-child{flex-direction:row-reverse}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-team{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,min(2.7vw,2.1dvh),23px);font-weight:720;color:var(--white)}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip b{flex:none;font-size:clamp(18px,2.7dvh,30px);line-height:1;font-weight:800}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .legs-label{position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:clamp(11px,1.65dvh,16px);color:#b9bed4}
+.club-scorer:is(.match-scorer,.following) .players>.player .avg{font-size:clamp(17px,min(4vw,4dvh),40px)}
+.club-scorer:is(.match-scorer,.following) .players>.player .turn{font-size:clamp(12px,min(3.2vw,3.35dvh),30px)}
 @media(max-width:600px){
- .club-scorer.match-scorer .players>.player .avg{font-size:clamp(13px,4.1vw,20px)}
- .club-scorer.match-scorer .players>.player .turn{font-size:clamp(10px,3.15vw,15px)}
- .club-scorer.match-scorer .match-leg-strip .leg-side{max-width:calc(100% - 30px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .avg{font-size:clamp(13px,4.1vw,20px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .turn{font-size:clamp(10px,3.15vw,15px)}
+ .club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-side{max-width:calc(100% - 30px)}
 }
 @media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
- .club-scorer.match-scorer .players>.player .avg{font-size:clamp(24px,4.6dvh,44px)}
- .club-scorer.match-scorer .players>.player .turn{font-size:clamp(17px,3.5dvh,34px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .avg{font-size:clamp(24px,4.6dvh,44px)}
+ .club-scorer:is(.match-scorer,.following) .players>.player .turn{font-size:clamp(17px,3.5dvh,34px)}
 }
 
 /* Larger throw history, still with clearance at the bottom divider. */
@@ -596,16 +596,16 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 @media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){.club-scorer.match-scorer #history .row.visit{font-size:clamp(28px,4.55dvh,46px)}}
 
 /* Keep the leg tally together at the center of the above-card strip. */
-.club-scorer.match-scorer .players>.match-leg-strip{min-height:clamp(27px,3.4dvh,42px)}
-.club-scorer.match-scorer .match-leg-strip .leg-side{max-width:calc(100% - clamp(84px,12vw,132px))}
-.club-scorer.match-scorer .match-leg-strip .legs-center{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;align-items:center;gap:clamp(5px,.8vw,10px);white-space:nowrap}
-.club-scorer.match-scorer .match-leg-strip .legs-label{position:static;translate:none}
-.club-scorer.match-scorer .match-leg-strip .legs-center b{display:flex;align-items:center;gap:clamp(5px,.75vw,10px)}
-.club-scorer.match-scorer .match-leg-strip .legs-center i{height:.8em}
+.club-scorer:is(.match-scorer,.following) .players>.match-leg-strip{min-height:clamp(27px,3.4dvh,42px)}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-side{max-width:calc(100% - clamp(84px,12vw,132px))}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .legs-center{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;align-items:center;gap:clamp(5px,.8vw,10px);white-space:nowrap}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .legs-label{position:static;translate:none}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .legs-center b{display:flex;align-items:center;gap:clamp(5px,.75vw,10px)}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .legs-center i{height:.8em}
 
 /* The left knight has more transparent space in its artwork; compensate only on tablet. */
 @media (min-width:601px) and (max-width:959px), (min-width:601px) and (pointer:coarse){
- .club-scorer.match-scorer .player:first-child::before{background-size:min(90%,50dvh,340px) auto;background-position:right 4% top 0}
+ .club-scorer:is(.match-scorer,.following) .player:first-child::before{background-size:min(90%,50dvh,340px) auto;background-position:right 4% top 0}
 }
 
 /* Quick-entry match controls. The live score cell is the draft; only Enter or quick-score confirms. */
@@ -620,11 +620,11 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
 .club-scorer.match-scorer #history .pending-hint small{font-size:.8em;color:#a9aebd}
 .club-scorer.match-scorer #history .pending-hint b{font-weight:700;color:var(--orange)}
 .club-scorer.match-scorer .foot .win-visit:enabled{color:var(--orange)}
-.club-scorer.match-scorer .match-leg-strip .legs-center b{color:var(--orange)}
-.club-scorer.match-scorer .match-leg-strip .leg-side{max-width:calc(100% - clamp(32px,5vw,64px));padding-inline:clamp(8px,1.7vw,30px);box-sizing:border-box}
-.club-scorer.match-scorer .match-leg-strip .leg-side:first-child{justify-self:start;justify-content:flex-start;text-align:left}
-.club-scorer.match-scorer .match-leg-strip .leg-side:last-child{justify-self:end;justify-content:flex-end;text-align:right}
-.club-scorer.match-scorer .match-leg-strip .leg-team{text-transform:uppercase}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .legs-center b{color:var(--orange)}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-side{max-width:calc(100% - clamp(32px,5vw,64px));padding-inline:clamp(8px,1.7vw,30px);box-sizing:border-box}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-side:first-child{justify-self:start;justify-content:flex-start;text-align:left}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-side:last-child{justify-self:end;justify-content:flex-end;text-align:right}
+.club-scorer:is(.match-scorer,.following) .match-leg-strip .leg-team{text-transform:uppercase}
 @media((max-width:959px) or (pointer:coarse)) and (orientation:landscape){
  .club-scorer.match-scorer .quick-scores{gap:4px}
  .club-scorer.match-scorer .quick-scores button{font-size:clamp(12px,2vw,21px);min-height:0}
@@ -668,8 +668,40 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
  .club-scorer.match-scorer:not([data-review]){grid-template-rows:clamp(52px,8dvh,92px) minmax(0,60fr) minmax(0,40fr)}
  .club-scorer.match-scorer[data-doubles]:not([data-review]){grid-template-rows:clamp(52px,8dvh,92px) minmax(0,64fr) minmax(0,36fr)}
  .club-scorer.match-scorer :is(.quick-entry,.quick-scores,.keyboard-enter,.pad,.foot){display:none}
- .club-scorer.match-scorer .players>.match-leg-strip{min-height:clamp(44px,6dvh,64px)}
- .club-scorer.match-scorer .match-leg-strip .legs-center b{font-size:clamp(30px,5dvh,52px);gap:clamp(10px,1vw,16px)}
- .club-scorer.match-scorer[data-doubles] .match-leg-strip .leg-side{max-width:calc(100% - clamp(96px,10vw,160px))}
- .club-scorer.match-scorer[data-doubles] .match-leg-strip .leg-team{font-size:clamp(24px,min(3.4vw,4.5dvh),44px);line-height:1.05}
+ .club-scorer:is(.match-scorer,.following) .players>.match-leg-strip{min-height:clamp(44px,6dvh,64px)}
+ .club-scorer:is(.match-scorer,.following) .match-leg-strip .legs-center b{font-size:clamp(30px,5dvh,52px);gap:clamp(10px,1vw,16px)}
+ .club-scorer:is(.match-scorer,.following)[data-doubles] .match-leg-strip .leg-side{max-width:calc(100% - clamp(96px,10vw,160px))}
+ .club-scorer:is(.match-scorer,.following)[data-doubles] .match-leg-strip .leg-team{font-size:clamp(24px,min(3.4vw,4.5dvh),44px);line-height:1.05}
 }
+
+/* No separate Checkout heading: larger route inside the existing visit cell. */
+.club-scorer.match-scorer #history .pending-hint[data-checkout]{font-size:clamp(14px,min(3.1vw,3.1dvh),34px)}
+.club-scorer.match-scorer #history .pending-hint[data-checkout] b{line-height:1.05;white-space:normal;overflow-wrap:normal;text-wrap:balance}
+@media(max-width:600px){.club-scorer.match-scorer #history .pending-hint[data-checkout]{font-size:clamp(12px,3.8vw,17px)}}
+@media((max-width:959px) or (pointer:coarse)) and (orientation:landscape){.club-scorer.match-scorer #history .pending-hint[data-checkout]{font-size:clamp(13px,min(3.1vw,2.65dvh),28px)}}
+/* Preserve the existing two-line header footprint. Only the names change
+   position; no score, average, leg strip or history geometry depends on turn. */
+.pair-name-rows{display:contents}
+@media (min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none){
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows{
+  --pair-primary-size:clamp(14px,min(3.8vw,3dvh),34px);--pair-primary-line:calc(var(--pair-primary-size) * 1.12);
+  --pair-partner-size:clamp(16px,2.55dvh,27px);--pair-name-height:calc(var(--pair-primary-line) + var(--pair-partner-size) * 1.15 + 2px);
+  --pair-active-size:clamp(26px,4.8dvh,48px);
+  display:block;position:relative;min-width:0;height:var(--pair-name-height);overflow:hidden;
+ }
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows{--pair-primary-size:clamp(20px,3.6dvh,36px);--pair-primary-line:calc(var(--pair-primary-size) * 1.2)}
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows>:is(.pair-primary,.pair-partner){position:absolute;left:0;right:auto;min-height:0;max-width:100%;width:max-content;text-align:left;top:0;transform:translateX(0);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .club-scorer.match-scorer[data-doubles] .player:nth-child(2) .pair-name-rows>:is(.pair-primary,.pair-partner){left:auto;right:0;text-align:right}
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows>.pair-partner{top:calc(var(--pair-primary-line) + 2px);font-size:var(--pair-partner-size);line-height:1.15}
+ .club-scorer.match-scorer[data-doubles] .pair-name-rows[data-active]>.pair-partner{top:0;max-width:37%;opacity:.85}
+ .club-scorer.match-scorer[data-doubles] .pair-identity .pair-name-rows[data-active]>.pair-primary{
+  left:100%;right:auto;transform:translateX(-100%);max-width:61%;text-align:right;top:calc(var(--pair-name-height) - min(var(--pair-active-size),var(--pair-name-height)));font-size:min(var(--pair-active-size),var(--pair-name-height));line-height:1;font-weight:800;text-shadow:0 2px 5px #090a105e;
+ }
+ .club-scorer.match-scorer[data-doubles] .player:nth-child(2) .pair-identity .pair-name-rows[data-active]>.pair-primary{left:auto;right:100%;transform:translateX(100%);text-align:left}
+ @media(prefers-reduced-motion:no-preference){
+  .club-scorer.match-scorer[data-doubles] .pair-name-rows>:is(.pair-primary,.pair-partner){transition:top .22s ease, left .22s ease, right .22s ease, transform .22s ease, font-size .22s ease, max-width .22s ease, opacity .18s ease}
+ }
+}
+
+.club-scorer.following .remaining-score-area>.score{width:100%;text-align:inherit}
+.club-scorer.following[data-doubles] .pair-primary{min-height:0}
