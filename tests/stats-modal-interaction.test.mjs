@@ -24,7 +24,8 @@ test('Modal tabs retain visible borders, stationary names align and live status 
  const stats=read('app/watch/leg-stats.css'),watch=read('app/watch/watch.css'),scorer=read('app/board/scorer.css');
  assert.match(stats,/dialog\.stats-data-modal \.stats-scope>button\{border:1px solid #7186b5/);
  assert.match(watch,/follow-board-heading \.match-signal\[data-live=true\]\{color:var\(--broadcast-red\)/);
- assert.match(watch,/\.following header \.meta\{grid-area:1\/2\/2\/3/);
+ assert.match(watch,/\.following header\{display:grid;grid-template-columns:auto minmax\(0,1fr\) auto;grid-template-rows:32px auto/);
+ assert.match(watch,/\.following header \.meta\{grid-area:1\/2\/3\/3;place-self:center/);
  assert.match(scorer,/\.pair-name-rows\{display:contents\}/);
  assert.doesNotMatch(scorer,/following\[data-doubles\] \.pair-name-rows\{display:grid/);
  assert.match(scorer,/pair-name-rows\[data-active\]>\.pair-partner\{top:calc\(var\(--pair-active-center\) - var\(--pair-partner-size\) \* \.575\)/);
