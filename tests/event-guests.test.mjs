@@ -8,7 +8,7 @@ const hooks=registerHooks({resolve(name,ctx,next){
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const requireAdmin=async()=>({uid:"sample-admin"});export const services=()=>globalThis.guestTestServices'};
   if(name==='@/lib/admin-security')return {shortCircuit:true,url:'data:text/javascript,export const sameOrigin=async()=>true;export const allowAttempt=async()=>true;export const digest=()=>"sample-event"'};
   if(name.startsWith('@/lib/'))return next(new URL('../lib/'+name.slice(6)+'.ts',import.meta.url).href,ctx);
-  if(['./fixtures','./event-guests','./scoring'].includes(name))return next(name+'.ts',ctx);
+  if(['./fixtures','./event-guests','./scoring','./cost-trace','./live-change-policy'].includes(name))return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
 const {parseGuestNames,validGuestNames,initialFixturePlan}=await import('../lib/event-guests.ts');

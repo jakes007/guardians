@@ -1,5 +1,5 @@
 'use client';
-import {LiveReadGate} from '@/app/live-read-gate';
+import {LiveReadGate,samplePresenceChange} from '@/app/live-read-gate';
 
 import {useEffect,useRef,useState} from 'react';
 import {ArrowUpRight,Radio,X} from 'lucide-react';
@@ -15,7 +15,7 @@ export function useLiveFixtures(enabled:boolean){
     if(!enabled)return;
     const controller=new AbortController();
     let pending=false;
-    const gate=new LiveReadGate();
+    const gate=new LiveReadGate(samplePresenceChange);
     async function check(){
       if(document.hidden||pending)return;
       pending=true;

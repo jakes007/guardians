@@ -1,5 +1,5 @@
 'use client';
-import {LiveReadGate} from '@/app/live-read-gate';
+import {LiveReadGate,samplePresenceChange} from '@/app/live-read-gate';
 
 import {ExitPrompt} from './exit';
 import Image from 'next/image';
@@ -34,7 +34,7 @@ export default function PublicLanding() {
   useEffect(()=>{
     const controller=new AbortController();
     let pending=false;
-    const gate=new LiveReadGate();
+    const gate=new LiveReadGate(samplePresenceChange);
     async function poll(){
       if(document.hidden||pending)return;
       pending=true;

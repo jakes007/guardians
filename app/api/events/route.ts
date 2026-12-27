@@ -1,5 +1,5 @@
 import {isPublicFixture} from '@/lib/public-visibility';
-import {hasConnectedBoard} from '@/lib/live-boards';
+import {hasConnectedBoard,hasPublicLiveFixture} from '@/lib/live-boards';
 import {services} from '@/lib/guardians';
 import {clubDay} from '@/lib/ledger';
 import {isSinglesEvent} from '@/lib/fixtures';
@@ -10,8 +10,7 @@ export async function GET(request:Request){
   const headers={'Cache-Control':'no-store','Vercel-CDN-Cache-Control':'public, s-maxage=15'};
   if(live)return Response.json(await hasConnectedBoard(),{headers:{...headers,'Vercel-CDN-Cache-Control':'public, s-maxage=5'}});
   if(new URL(request.url).searchParams.has('fixtures-live')){
-    const docs=await events.where('status','==','Live').select('status','publicHidden','deleting').get();
-    return Response.json(docs.docs.some(isPublicFixture),{headers});
+    return Response.json(await hasPublicLiveFixture(),{headers});
   }
   const archive=new URL(request.url).searchParams.has('archive');
   const today=clubDay(Date.now());

@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module';
 const hook=registerHooks({resolve(name,ctx,next){
  if(name==='server-only')return {shortCircuit:true,url:'data:text/javascript,export{}'};
  if(name==='@/lib/guardians'||name==='./guardians')return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.pageServices;export const requireAdmin=async()=>{if(!globalThis.pageAdmin)throw Error("denied");return {uid:"admin"}}'};
- if(['./player-login','./member-session-policy','./event-guests','./fixtures'].includes(name))return next(name+'.ts',ctx);
+ if(['./player-login','./member-session-policy','./event-guests','./fixtures','./cost-trace'].includes(name))return next(name+'.ts',ctx);
  return next(name,ctx)
 }});
 const {listPlayersPage}=await import('../lib/players.ts');

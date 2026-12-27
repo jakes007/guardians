@@ -1,19 +1,23 @@
 // Per-tab shared, tiny RTDB change check. Never cache private snapshots here.
+import {clientLiveVersions} from '../lib/live-change-policy';
 export type ReadTicket={version:string|null};
 type Sample=()=>Promise<string|null>;
-let recent:{version:string|null;until:number}|undefined,pending:Promise<string|null>|undefined;
-export function sampleLiveChange():Promise<string|null>{
-  if(recent&&recent.until>Date.now())return Promise.resolve(recent.version);
+type Versions=ReturnType<typeof clientLiveVersions>;
+let recent:{value:Versions;until:number}|undefined,pending:Promise<Versions>|undefined;
+function sampleVersions():Promise<Versions>{
+  if(recent&&recent.until>Date.now())return Promise.resolve(recent.value);
   if(!pending)pending=(async()=>{
     try{
       const response=await fetch('/api/live-change',{signal:AbortSignal.timeout(1500)});
       if(!response.ok)throw Error();
-      const {version}=await response.json();
-      return typeof version==='string'&&(version==='initial'||/^[a-f0-9-]{36}$/.test(version))?version:null;
+      return clientLiveVersions(await response.json());
     }catch{return null}
-  })().then(version=>{recent={version,until:Date.now()+(version===null?5000:750)};return version}).finally(()=>{pending=undefined});
+  })().then(value=>{recent={value,until:Date.now()+(value===null?5000:750)};return value}).finally(()=>{pending=undefined});
   return pending;
 }
+export async function sampleLiveChange(){return (await sampleVersions())?.version??null}
+export async function samplePresenceChange(){return (await sampleVersions())?.presenceVersion??null}
+
 // Always load initially, on explicit refresh, or after a bounded reconciliation window.
 // A signal commits only after an authoritative read succeeds; a changed signal during
 // that read will therefore be observed on the following tick. Errors back off.

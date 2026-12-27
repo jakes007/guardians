@@ -5,10 +5,11 @@ import {createHash,scryptSync} from 'node:crypto';
 const base=new URL('../',import.meta.url);
 const id='f'.repeat(64),uuid=n=>String(n).padStart(8,'0')+'-1111-4111-8111-'+String(n).padStart(12,'0');
 const hash=v=>createHash('sha256').update(v).digest('hex');
-let jar=new Map(),sameOrigin=true;
+let jar=new Map(),sameOrigin=true;globalThis.boardSignalEvents=[];
 globalThis.doublesMocks={services:()=>({db:globalThis.doublesDb}),requireAdmin:async()=>({uid:'mock',name:'Admin'}),allowAttempt:async()=>true,digest:hash,secureCookie:{},sameOrigin:async()=>sameOrigin,headers:async()=>({get:()=>null}),cookies:async()=>{const requestJar=jar;return {get:k=>requestJar.has(k)?{value:requestJar.get(k)}:undefined,set:(k,v)=>requestJar.set(k,v)}},encrypt:v=>v,decrypt:v=>v};
 const hook=registerHooks({resolve(name,ctx,next){
  if(['@/lib/guardians','@/lib/admin-security','next/headers','server-only'].includes(name))return {shortCircuit:true,url:'data:text/javascript,export const {services,requireAdmin,allowAttempt,digest,secureCookie,sameOrigin,headers,cookies,encrypt,decrypt}=globalThis.doublesMocks'};
+ if(name==='@/lib/live-change')return {shortCircuit:true,url:'data:text/javascript,export const notifyLiveChange=async(records=false,presence=false)=>{globalThis.boardSignalEvents.push({records,presence})};export const afterLiveMutation=async(work,changed,history=true)=>{const result=await work;if(changed(result))await notifyLiveChange(history,history);return result}'};
  if(name.startsWith('@/lib/'))return next(new URL('lib/'+name.slice(6)+'.ts',base).href,ctx);
  if(name.startsWith('.')&&!name.endsWith('.ts')&&ctx.parentURL?.endsWith('.ts'))return next(name+'.ts',ctx);
  return next(name,ctx);
@@ -141,4 +142,25 @@ test('Three independent stations share a round read and write without merging th
  assert.deepEqual(games.map(({key})=>rows.get(roundPath).claims[key].game.visits),[[180],[140],[100]]);
  assert.equal(await submit(0),false);
  assert.equal(writes.length,4);
+});
+
+test('board heartbeat or visit returning after idle invalidates presence without additional Firestore operations',async()=>{
+ const r=makeRound(['a','b']),key=matches(r)[0].key;
+ const {root,rows,reads,writes}=setup({status:'Live',active:0,revision:1,boards:[1],secret:{salt:'test'},plan:{name:'Synthetic',guests:{a:'Test A',b:'Test B'},boards:[1],rounds:[r]}});
+ const raw='1.'+'a'.repeat(64),station=root+'/stations/1',roundPath=root+'/rounds/0',token='sample';
+ rows.set(station,{owner:hash(raw),salt:'test',seen:Date.now()-46000,expires:Date.now()+600000});
+ rows.set(roundPath,{started:1,claims:{[key]:{board:1,token,version:0,game:newGame()}},results:{},manual:{}});
+ jar=new Map([['__Host-board-'+id,raw]]);
+ assert.equal(await hasConnectedBoard(),false);reads.length=0;writes.length=0;globalThis.boardSignalEvents.length=0;
+ const state=await liveRound(id,1);assert.equal(state.board,1);
+ assert.equal(reads.length,3);assert.deepEqual(writes,[station]);assert.deepEqual(globalThis.boardSignalEvents,[{records:false,presence:true}]);
+ assert.equal(await hasConnectedBoard(),true);
+ reads.length=0;writes.length=0;globalThis.boardSignalEvents.length=0;
+ await liveRound(id,1);assert.equal(reads.length,3);assert.deepEqual(writes,[]);assert.deepEqual(globalThis.boardSignalEvents,[]);
+ rows.get(station).seen=Date.now()-46000;reads.length=0;writes.length=0;globalThis.boardSignalEvents.length=0;
+ assert.equal(await record(id,0,key,token,0,{type:'visit',index:0,value:60,darts:0}),true);
+ assert.equal(reads.length,3);assert.equal(writes.length,3);assert.deepEqual(globalThis.boardSignalEvents,[{records:false,presence:true}]);
+ reads.length=0;writes.length=0;globalThis.boardSignalEvents.length=0;
+ assert.equal(await record(id,0,key,token,1,{type:'visit',index:1,value:60,darts:0}),true);
+ assert.equal(reads.length,3);assert.equal(writes.length,2);assert.deepEqual(globalThis.boardSignalEvents,[{records:false,presence:false}]);
 });

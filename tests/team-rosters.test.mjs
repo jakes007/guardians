@@ -5,7 +5,7 @@ const hook=registerHooks({resolve(name,ctx,next){
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const requireAdmin=async()=>{if(!globalThis.rosterTestAdmin)throw Error("unauthorized");return {uid:"example-admin"}};export const services=()=>({db:globalThis.rosterTestDb})'};
   if(name==='@/lib/admin-security')return {shortCircuit:true,url:'data:text/javascript,export const sameOrigin=async()=>globalThis.rosterTestOrigin;export const allowAttempt=async()=>true'};
   if(name.startsWith('@/lib/'))return next(new URL('../lib/'+name.slice(6)+'.ts',import.meta.url).href,ctx);
-  if(['./fixtures','./event-guests','./team-rosters','./guest-registry'].includes(name))return next(name+'.ts',ctx);
+  if(['./fixtures','./event-guests','./team-rosters','./guest-registry','./cost-trace'].includes(name))return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
 const {validRosterDraft,validRosterQuery,rosterSortKey,listTeamRosters,snapshotTeamLineup}=await import('../lib/team-rosters.ts');

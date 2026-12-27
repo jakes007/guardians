@@ -2,14 +2,16 @@ import {registerHooks} from 'node:module';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRound} from '../lib/fixtures.ts';
+import {readSharedProjection} from '../lib/shared-projection.ts';
 
 registerHooks({resolve(name,ctx,next){
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const services=()=>globalThis.testServices'};
-  if(ctx.parentURL?.includes('/lib/')&&['./fixtures','./scoring','./match-stats','./team-fixtures','./team-rosters','./event-guests','./public-visibility'].includes(name))return next(name+'.ts',ctx);
+  if(name==='./live-projection'&&ctx.parentURL?.endsWith('/lib/live-boards.ts'))return {shortCircuit:true,url:'data:text/javascript,export const sharedLiveProjection=(...args)=>globalThis.testSharedProjection(...args)'};
+  if(ctx.parentURL?.includes('/lib/')&&['./fixtures','./scoring','./match-stats','./team-fixtures','./team-rosters','./event-guests','./public-visibility','./cost-trace','./live-change-policy'].includes(name))return next(name+'.ts',ctx);
   if(ctx.parentURL?.endsWith('match-stats.ts')&&name==='./scoring')return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
-const {publicRound,spectatorFeed,boardFeed,publicMatchHistory,roundPrefix}=await import('../lib/live-boards.ts');
+const {publicRound,spectatorFeed,boardFeed,publicMatchHistory,roundPrefix,hasPublicLiveFixture}=await import('../lib/live-boards.ts');
 test('Public event retains completed rounds, skips drafts and reuses history until revision changes',async()=>{
   const order=['privateA','privateB'];
   const plan={name:'Test',guests:{privateA:'Alpha',privateB:'Bravo'},rounds:[makeRound(order),makeRound(order),makeRound(order,'Knockout')]};
@@ -90,4 +92,30 @@ test('on-demand public match history reads no game log for the first leg and onl
   meta.publicHidden=true;assert.equal(await publicMatchHistory(id,index,gameId),null);assert.equal(logReads,2);meta.publicHidden=false;
   privateLog=false;const manual=await publicMatchHistory(id,index,gameId);assert.equal(manual.frames,null);assert.deepEqual(manual.averages,[75.75,40]);
   meta.status='Draft';const blocked=await publicMatchHistory(id,index,gameId);assert.equal(blocked,null);assert.equal(logReads,3);
+});
+
+test('public fixture presence shares only the minimal boolean and rejects hidden/deleting events',async()=>{
+ const meta=[{status:'Live',publicHidden:true},{status:'Live',deleting:true},{status:'Live'}];let queries=0;
+ globalThis.testServices={db:{collection:name=>{assert.equal(name,'events');return {where:(...args)=>{assert.deepEqual(args,['status','==','Live']);return {select:(...fields)=>{assert.deepEqual(fields,['status','publicHidden','deleting']);return {get:async()=>{queries++;return {docs:meta.map(v=>({get:k=>v[k]}))}}}}}}}}}};
+ assert.equal(await hasPublicLiveFixture(),true);meta[2].publicHidden=true;assert.equal(await hasPublicLiveFixture(),false);assert.equal(queries,2);
+});
+
+test('production-path history wrapper shares private cache entries by exact match and invalidates hidden or corrected results',async()=>{
+ const id='c'.repeat(64),index=0,started=456,round=makeRound(['a','b']),game=roundPrefix(id,index,started)+'0-0';
+ const meta={status:'Live',active:0,plan:{guests:{a:'Fiction A',b:'Fiction B'},rounds:[round]}};
+ const row={exists:true,get:k=>({started,claims:{'0-0':{board:1,token:'private-token'}},results:{},manual:{}}[k])};
+ let reads=0,queries=0,version='first',rev=0,time=100,value=null;const keys=[];
+ globalThis.testServices={db:{doc:()=>({get:async()=>{reads++;return {exists:true,get:k=>meta[k]}},collection:()=>({doc:()=>({get:async()=>{queries++;return row}})})})}};
+ const store={version:async()=>version,get:async()=>({value:structuredClone(value),etag:String(rev)}),put:async(_slot,etag,next)=>{if(etag!==String(rev))return false;value=structuredClone(next);rev++;return true}};
+ globalThis.testSharedProjection=async(key,ttl,source)=>{keys.push(key);assert.equal(ttl,5000);return readSharedProjection(store,'mock-slot',key,ttl,source,{now:()=>time})};
+ const old=process.env.GUARDIANS_SERVER_CREDENTIAL;
+ process.env.GUARDIANS_SERVER_CREDENTIAL='mock-only-do-not-use-network';
+ try{
+  const a=await publicMatchHistory(id,index,game);assert.deepEqual(a.players,['Fiction A','Fiction B']);assert.deepEqual(a.frames,[]);
+  assert.deepEqual(await publicMatchHistory(id,index,game),a);assert.equal(reads,1);assert.equal(queries,1);assert(keys.every(k=>k==='match-history:'+id+':'+index+':'+game));assert.doesNotMatch(value.payload,/private-token/);
+  meta.publicHidden=true;version='hidden';assert.equal(await publicMatchHistory(id,index,game),null);assert.equal(reads,2);assert.equal(queries,1);assert.equal(await publicMatchHistory(id,index,game),null);assert.equal(reads,2);
+  // Missed update signals are bounded by the same TTL, never indefinite.
+  meta.publicHidden=false;time+=5100;assert.deepEqual(await publicMatchHistory(id,index,game),a);assert.equal(reads,3);assert.equal(queries,2);
+  assert.equal(await publicMatchHistory('invalid',index,game),null);assert.equal(reads,3);
+ }finally{if(old===undefined)delete process.env.GUARDIANS_SERVER_CREDENTIAL;else process.env.GUARDIANS_SERVER_CREDENTIAL=old;delete globalThis.testSharedProjection}
 });

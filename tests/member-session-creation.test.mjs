@@ -12,7 +12,7 @@ globalThis.memberMocks={
 };
 registerHooks({resolve(name,ctx,next){
  if(ctx.parentURL?.endsWith('/lib/admin-security.ts')){
-  if(name==='./member-session-policy')return next(name+'.ts',ctx);
+  if(name==='./member-session-policy'||name==='./cost-trace')return next(name+'.ts',ctx);
   if(['server-only','next/headers','firebase-admin/firestore','./guardians','./players'].includes(name))return {shortCircuit:true,url:'data:text/javascript,export const {headers,cookies,Timestamp,isAdmin,memberCookieName,services,linkVerifiedPlayer}=globalThis.memberMocks'};
  }
  return next(name,ctx);

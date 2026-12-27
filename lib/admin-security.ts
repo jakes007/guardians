@@ -5,6 +5,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { isAdmin,memberCookieName,services } from './guardians';
 import {linkVerifiedPlayer} from './players';
 import {memberSessionLifetimeMs,parseMemberCookie} from './member-session-policy';
+import {traceCost} from './cost-trace';
 
 export const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 export const secureCookie = { httpOnly: true, secure: true, sameSite: 'lax', path: '/' } as const;
@@ -16,19 +17,19 @@ export async function sameOrigin() {
     (process.env.NODE_ENV !== 'production' || origin.startsWith('https://'));
 }
 
-export async function allowAttempt(key: string, limit: number) {
+export async function allowAttempt(key: string, limit: number) {return traceCost('rate-limit',async cost=>{
   const { db } = services();
   const ref = db.collection('loginLimits').doc(digest(key));
   return db.runTransaction(async transaction => {
-    const record = await transaction.get(ref);
+    cost.attempt();cost.read();const record = await transaction.get(ref);
     const now = Date.now();
     const resetAt = record.get('resetAt') || 0;
     const count = resetAt > now ? record.get('count') : 0;
     if (count >= limit) return false;
-    transaction.set(ref, { count: count + 1, resetAt: resetAt > now ? resetAt : now + 600000 });
+    cost.write();transaction.set(ref, { count: count + 1, resetAt: resetAt > now ? resetAt : now + 600000 });
     return true;
   });
-}
+})}
 
 export async function firebaseRequest(method: string, body: object) {
   const apiKey = process.env.GUARDIANS_AUTH_KEY;

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LiveReadGate} from '../app/live-read-gate.ts';
+import {registerHooks} from 'node:module';
+const hook=registerHooks({resolve(name,ctx,next){if(name==='../lib/live-change-policy')return next(name+'.ts',ctx);return next(name,ctx)}});
+const {LiveReadGate}=await import('../app/live-read-gate.ts');
+hook.deregister();
 
 test('an unchanged two-second spectator feed reconciles only once per 15 seconds',async()=>{
  let time=0,reads=0;const gate=new LiveReadGate(async()=> 'initial',()=>time);

@@ -32,3 +32,16 @@ test('staggered spectators share rebuilds rather than multiplying Firestore read
   for(const g of gates)if(s%4===g.tick&&(g.version!==changed||s-g.last>=15)){requests++;g.last=s;g.version=changed;await readSharedProjection(m.store,'watch','watch',8000,m.source,{now:m.now})}}
  assert(m.reads()<requests/5);console.log({spectatorAuthoritativeWithoutShared:requests,withShared:m.reads()});
 });
+
+test('shared public match history preserves null, revalidates visibility and reports cache outcomes without extra store calls',async()=>{
+ const m=mock(),outcomes=[];let source=0,gets=0,puts=0,versions=0,payload={completed:false,frames:[{visits:[100]}]};
+ const wrapped={version:async()=>{versions++;return m.store.version()},get:async slot=>{gets++;return m.store.get(slot)},put:async(...args)=>{puts++;return m.store.put(...args)}};
+ const read=()=>readSharedProjection(wrapped,'bucket-1','match-history:event:round:match',5000,async()=>{source++;return payload},{now:m.now,onOutcome:o=>outcomes.push(o)});
+ const initial=await read();assert.deepEqual(initial,payload);assert.equal(source,1);
+ const ops={gets,puts,versions};assert.deepEqual(await read(),payload);assert.equal(source,1);
+ assert.equal(gets-ops.gets,1);assert.equal(puts-ops.puts,0);assert.equal(versions-ops.versions,2);
+ m.change('finished');payload={completed:true,frames:[{visits:[100]},{visits:[40]}]};assert.deepEqual(await read(),payload);
+ m.change('hidden');payload=null;assert.equal(await read(),null);assert.equal(await read(),null);assert.equal(source,3);
+ m.advance(5100);assert.equal(await read(),null);assert.equal(source,4);
+ assert.deepEqual(outcomes,['rebuild','hit','rebuild','rebuild','hit','rebuild']);
+});

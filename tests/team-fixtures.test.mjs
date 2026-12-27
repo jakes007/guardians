@@ -8,7 +8,7 @@ const hook=registerHooks({resolve(name,ctx,next){
   if(name==='@/lib/guardians')return {shortCircuit:true,url:'data:text/javascript,export const requireAdmin=async()=>({uid:"mock-admin",name:"Mock Admin"});export const services=()=>({db:globalThis.teamFixtureDb})'};
   if(name==='@/lib/admin-security')return {shortCircuit:true,url:'data:text/javascript,export const allowAttempt=async()=>true;export const sameOrigin=async()=>true;export const digest=()=>"' + id + '";export const encrypt=v=>Buffer.from(v).toString("base64url");export const decrypt=v=>Buffer.from(v,"base64url").toString("utf8")'};
   if(name.startsWith('@/lib/'))return next(new URL('lib/'+name.slice(6)+'.ts',root).href,ctx);
-  if(['./fixtures','./event-guests','./team-rosters','./team-fixtures','./guest-registry','./team-fixture-store','./scoring','./match-stats','./public-visibility'].includes(name))return next(name+'.ts',ctx);
+  if(['./fixtures','./event-guests','./team-rosters','./team-fixtures','./guest-registry','./team-fixture-store','./scoring','./match-stats','./public-visibility','./cost-trace','./live-change-policy'].includes(name))return next(name+'.ts',ctx);
   return next(name,ctx);
 }});
 const {defaultTeamSettings,validTeamSettings,makeTeamDraftRounds,isTeamType,lineupIssue,defaultTeamRoundRule,normalizeTeamRoundRules}=await import('../lib/team-fixtures.ts');

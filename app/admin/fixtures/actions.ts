@@ -1,5 +1,6 @@
 'use server';
 import {afterLiveMutation} from '@/lib/live-change';
+import {traceCost} from '@/lib/cost-trace';
 import {isPublicFixture,visibilityFields} from '@/lib/public-visibility';
 import {deleteFixtureData} from '@/lib/delete-fixture';
 import {isSinglesEvent,teamFixtureFromDoc} from '@/lib/team-fixtures';
@@ -62,21 +63,21 @@ async function projectSinglesEditor(ref:FirebaseFirestore.DocumentReference,doc:
     history:Object.fromEntries(history.docs.map(d=>[d.id,state(d)])) as Record<string,State>};
 }
 // Refresh just the live sheet. A plan revision or round change requires a full snapshot.
-export async function editorPulse(id:string,revision:number,index:number){
+export async function editorPulse(id:string,revision:number,index:number){return traceCost('admin.editor-pulse',async cost=>{
   await requireAdmin();
   const ref=event(id);
-  const doc=await ref.get();
+  cost.read();const doc=await ref.get();
   if(!doc.exists||!isScoringEvent(doc.get('participantType'))||doc.get('participantType')==='Doubles'&&!doc.get('plan'))return null;
   if(doc.get('revision')!==revision||doc.get('active')!==index||index<0)return {reload:true as const};
-  const [row,stations]=await Promise.all([
+  cost.read();const [row,stations]=await Promise.all([
     ref.collection('rounds').doc(String(index)).get(),
     ref.collection('stations').select('seen','expires','salt').get()
-  ]);
+  ]);cost.query(stations.docs.length);
   if(!row.exists||row.get('finished'))return {reload:true as const};
   const connected=stations.docs.filter(d=>d.get('seen')>Date.now()-45000&&d.get('expires')>Date.now()&&
     d.get('salt')===doc.get('secret')?.salt).map(d=>Number(d.id));
   return {reload:false as const,sheet:state(row),connected,publicVisible:isPublicFixture(doc)};
-}
+})}
 
 export async function saveEditor(id:string,revision:number,plan:Plan,ids:string[],password:string,start:number){
   const admin=await requireAdmin();

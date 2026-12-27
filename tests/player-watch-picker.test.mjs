@@ -12,9 +12,12 @@ test('public live presence excludes hidden or deleting competitions',()=>{
 });
 test('player Watch Live uses a minimal presence read and existing exact-game route',()=>{
   const read=p=>readFileSync(p,'utf8');
-  const endpoint=read('app/api/events/route.ts'),picker=read('app/player/watch-board-picker.tsx'),dashboard=read('app/player/dashboard.tsx'),watch=read('app/watch/page.tsx');
-  assert.match(endpoint,/where\('status','==','Live'\)\.select\('status','publicHidden','deleting'\)/);
-  assert.match(endpoint,/docs\.docs\.some\(isPublicFixture\)/);
+  const endpoint=read('app/api/events/route.ts'),presence=read('lib/live-boards.ts'),picker=read('app/player/watch-board-picker.tsx'),dashboard=read('app/player/dashboard.tsx'),watch=read('app/watch/page.tsx');
+  assert.match(endpoint,/hasPublicLiveFixture\(\)/);
+  assert.match(presence,/where\('status','==','Live'\)\.select\('status','publicHidden','deleting'\)/);
+  assert.match(presence,/docs\.docs\.some\(isPublicFixture\)/);
+  assert.match(presence,/sharedLiveProjection\('fixtures-presence',15000,readPublicLiveFixture\)/);
+  assert.match(picker,/new LiveReadGate\(samplePresenceChange\)/);
   assert.match(picker,/setInterval\(check,30000\)/);
   assert.match(picker,/fetch\('\/api\/watch'/);
   assert.match(picker,/href=\{'\/watch\?game='\+encodeURIComponent\(detail.id\)\}/);
