@@ -8,6 +8,7 @@ import {CheckoutVisit,DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
 import {useStatsDismiss} from '../watch/stats-dismiss';
 import {reviewFrames} from './connection';
+import {OpenScoreDisplay} from '../score-display/open-display';
 import './scorer.css';
 
 type Props={
@@ -148,6 +149,10 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <button className="scorer-exit" aria-label="Exit" onClick={()=>review?onReviewExit?.():show('menu')} disabled={busy&&!review}><LogOut aria-hidden="true"/><span>Exit</span></button>
       <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}{review?'Final | ':''}Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
       <div className="tools">
+        <OpenScoreDisplay scope={statsEvent?statsEvent.id+':'+statsEvent.roundIndex+':'+statsEvent.gameId:'board:'+board+':'+match.key} snapshot={{kind:'match',title:'Board '+board,format:round.game+' | '+(rule.best?'Best of ':'First to ')+rule.legs,status:review?'Final':recovery?'Reconnecting':busy?'Saving score':score.draw?'Draw':finished?'Match won':result?'Leg won':setup?'Setting throwing order':recovery?'Reconnecting':'Live',sides:players.map((name,p)=>{
+          const member=displayedMember(p)??0,pair=members?.[p],last=rows.slice().reverse().find(row=>row.player===p);
+          return {name,...(pair?{member:pair[member],partner:pair[1-member]}:{}),left:left[p],legs:legs[p],average:score.averages[p].toFixed(2),last:last?String(last.value)+(last.remaining===0?' ×'+game.checkout:''):'',checkout:p===nextSide&&!result&&!setup?Object.values(routes(left[p],round.doubleIn&&left[p]===round.game))[0]??[]:[],state:outcome?.player===p?(outcome.kind==='match'?'winner':'leg'):!result&&!setup&&!recovery&&p===nextSide?'throw':'idle'};
+        })}}/><i/>
         <button aria-label="Leg stats" onClick={()=>show('stats')}><ChartNoAxesColumn/></button>{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
       </div>
     </header>

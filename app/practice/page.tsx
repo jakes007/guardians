@@ -7,6 +7,7 @@ import {routes} from '@/lib/scoring';
 import {remaining,startTarget,step,reachable,checkVisit,practiceTargets,type Race,type Visit} from '@/lib/practice';
 import {practiceKeyboardDesktop,readPracticeScoreSide,savePracticeScoreSide,swapPracticeScoreSide,type PracticeScoreSide} from './hero-layout';
 import './practice.css';
+import {OpenScoreDisplay} from '../score-display/open-display';
 
 type Session={board:number;code:string;token:string;backend?:'realtime'};
 type Panel=''|'group'|'checkout'|'stats'|'restart'|'leave'|'over'|'target';
@@ -189,6 +190,7 @@ export default function Practice(){
   return <main className="nine"><div className="practice-shell">
     <header><button aria-label="Home" onClick={()=>{leaving(true);room?open('leave'):(beginRouteHandoff('/home'),router.push('/home'))}}><House/></button><h1>Niners</h1>
       <button onClick={()=>open('group')}><Users/>{room?'Board '+room.board:players===1?'Solo':'Group '+players}</button>
+      <OpenScoreDisplay scope='practice' snapshot={{kind:'practice',title:room?'Niners | Board '+room.board:'Niners',status:offline?'Reconnecting':!target?'Ladder complete':done?'Attempt complete':'Practice',target,left,attempt:attempts,darts:Math.max(0,9-3*visits.length),closed:room&&race?race.wins[room.board-1]:wins.length,player:players>1?'Player '+turn:'Solo',visits:[0,1,2].map(i=>visits[i]?.points??null),checkout:done?[]:route??[]}}/>
       <button aria-label="Session stats" onClick={()=>open('stats')}><ChartNoAxesColumn/></button>
       {fullscreen&&<button aria-label="Full screen" onClick={()=>void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>error('Full screen unavailable.'))}>{full?<Minimize/>:<Maximize/>}</button>}
     </header>

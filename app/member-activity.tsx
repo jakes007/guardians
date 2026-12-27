@@ -11,7 +11,7 @@ export function MemberActivity(){
   const path=usePathname();
   useEffect(()=>{
     const current=marker();
-    if(!current||path.startsWith('/admin'))return;
+    if(!current||path.startsWith('/admin')||path==='/score-display')return;
     const id:string=current;
     let disposed=false,stopped=false,pending=false,idleTimer=0,touchTimer=0;
     let clock:Clock={marker:id,at:Date.now(),sent:Date.now()};
