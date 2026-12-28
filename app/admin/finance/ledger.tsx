@@ -9,6 +9,7 @@ import {DateCalendar} from '../date-calendar';
 import {capitalizeFinanceDescription} from '@/lib/finance-description';
 import {TransactionRow,TransactionDetails,money,date} from './transaction-row';
 import {WineSplitOptions} from './wine-rounding';
+import {MemberBalanceSummary,MemberBalances} from './member-balances';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
 type Data=Awaited<ReturnType<typeof accountsData>>;
@@ -83,7 +84,6 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const filtered=ready?members.filter(p=>matches(p.name)):[];
   const additional=draft?.kind==='Additional charge';
   const split=draft&&allocation(additional?draft:{...draft,note:'preview'});
-  const additionalCharged=members.reduce((s,p)=>s+(p.additionalCharged||0),0);
   const wineOptions=draft?.kind==='Wine split'?wineRoundingOptions(draft.amount,draft.players.length):null;
   const customWine=draft?.kind==='Wine split'?wineCustomPerMemberOption(draft.amount,draft.players.length,draft.wineCustomPerMember):null;
   const opening=draft?.kind==='Opening balance';
@@ -129,13 +129,14 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     {notice&&<p role="status">{notice}</p>}
     {loadError&&<p role="alert">{loadError} <button onClick={()=>void refresh()}>Retry</button></p>}
     {loading&&<p role="status">Loading records…</p>}
-    <div aria-busy={loading} className={bank?'book-summary bank-summary':wine?'book-summary':'book-summary subs-summary'}>{(bank?['Opening balance','Money in','Money out',period?'Closing balance':'Ledger balance']:wine?['Charged','Paid','Outstanding']:['Subscriptions','Additional charges','Paid','Outstanding']).map((label,i)=>
-      <div key={label}><span>{label}</span><strong>{ready?money((totals??[...(!bank&&!wine?[members.reduce((s,p)=>s+p.charged,0)-additionalCharged,additionalCharged]:[members.reduce((s,p)=>s+p.charged,0)]),members.reduce((s,p)=>s+p.paid,0),debt])[i]):'—'}</strong></div>)}</div>
-    <div className={bank?'books bank':'books'}>
-      {!bank&&<article className="glass"><h2>Member balances</h2>
-        {!filtered.length?<p>{ready?'No members found':'Loading member balances.'}</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th>{wine?<th>Charged</th>:<><th>Subs</th><th>Additional</th></>}<th>Paid</th><th>Due</th></tr></thead>
+    {!bank&&!wine?<MemberBalanceSummary members={members} ready={ready} loading={loading}/>:<div aria-busy={loading} className={bank?'book-summary bank-summary':'book-summary'}>{(bank?['Opening balance','Money in','Money out',period?'Closing balance':'Ledger balance']:['Charged','Paid','Outstanding']).map((label,i)=>
+      <div key={label}><span>{label}</span><strong>{ready?money((totals??[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i]):'-'}</strong></div>)}</div>}
+    <div className={bank?'books bank':wine?'books':'books subs-books'}>
+      {!bank&&!wine&&<MemberBalances members={filtered} ready={ready} onStatement={showStatement}/>}
+      {wine&&<article className="glass"><h2>Member balances</h2>
+        {!filtered.length?<p>{ready?'No members found':'Loading member balances.'}</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
           <tbody>{filtered.map(p=><tr key={p.id}><th><button onClick={()=>showStatement(p.id)}>{p.name}</button></th>
-            <td>{money(p.opening)}</td><td>{money(p.charged-(wine?0:p.additionalCharged||0))}</td>{!wine&&<td>{money(p.additionalCharged||0)}</td>}<td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
+            <td>{money(p.opening)}</td><td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
       </article>}
       <article className="glass"><h2>{bank?'Transactions':'Activity'}</h2>
         {!list.length&&!loading&&ready&&<p>No entries found</p>}
