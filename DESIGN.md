@@ -181,3 +181,5 @@ Use native Tab/Shift+Tab plus directional arrows (nearest row/column); Enter/Spa
 - The member My statement transaction list uses the dedicated statement grid, not the generic dashboard flex row; verify the actual player dashboard at narrow and desktop widths as well as admin.
 
 - On phones (650px or below), finance navigation and the Finance card spell the Bank transactions destination as Bank; tablet/desktop and accessible labels remain Bank transactions.
+
+- Both admin header logout controls retain recessed press feedback until navigation. Sign-in after logout or session expiry fits the usable viewport with notice and all actions visible, with local measurement and compact spacing only when needed. Notice dismissal clamps the original top anchor to the available viewport. Only a genuinely too-small viewport or open keyboard can require accessible temporary scrolling.

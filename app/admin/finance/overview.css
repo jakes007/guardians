@@ -135,3 +135,11 @@
  border-color:#667da68c;border-left:3px solid #6692ff;border-top-color:#8aa2ce9c;
  box-shadow:inset 0 1px 1px #d5e2ff40,inset 0 -3px 2px #05070d80,0 4px 0 #080b15,0 6px 0 -1px #28354f,0 12px 19px -5px #000b,0 18px 35px -14px #02040be8;
 }
+/* Retain tactile feedback while the server is completing a sign-out. */
+.command header .header-logout button:is(:active,[aria-busy=true]){
+  background:#090e1d;
+  border-color:#7596f088;
+  box-shadow:var(--press-inset),inset 0 0 0 1px #bacaff19;
+  transform:translateY(1px) scale(.96);
+}
+@media(prefers-reduced-motion:reduce){.command header .header-logout button[aria-busy=true]{transform:none}}

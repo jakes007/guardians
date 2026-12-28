@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createMemberAccount, login, requestPasswordReset } from '../admin/actions';
 import {CircleAlert, MailCheck, X, Eye, EyeOff} from 'lucide-react';
 import {CodeSetup} from './code-setup';
@@ -96,12 +96,40 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
     return () => { document.removeEventListener('visibilitychange', resume); window.clearTimeout(expiry); };
   }, [waiting, signIn, busy]);
 
-  // On a portrait device keep the card's top anchored when a notice is dismissed.
-  // A resize/keyboard change returns to the normal responsive layout.
-  useEffect(()=>{
-    const reset=()=>{const screen=document.querySelector<HTMLElement>('.auth-screen');if(screen){delete screen.dataset.feedbackDismissed;screen.style.removeProperty('--auth-dismiss-top')}};
-    window.addEventListener('resize',reset);return()=>window.removeEventListener('resize',reset);
-  },[]);
+  // Measure the real card (including notices and translated/wrapped text), not
+  // a guessed viewport. Compact only when it cannot fit. A keyboard or very
+  // short viewport may still need an accessible temporary scroll fallback.
+  useLayoutEffect(()=>{
+    const screen=document.querySelector<HTMLElement>('.auth-screen');
+    const panel=screen?.querySelector<HTMLElement>('.auth-panel');
+    if(!screen||!panel)return;
+    const fit=()=>{
+      const anchored=screen.dataset.feedbackDismissed==='true'&&!error&&!notice;
+      screen.dataset.feedbackDismissed='false';
+      delete screen.dataset.authCompact;delete screen.dataset.authOverflow;
+      const available=()=>{
+        const css=getComputedStyle(screen);
+        return screen.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+      };
+      if(signIn&&!recover&&panel.offsetHeight>available())screen.dataset.authCompact='true';
+      if(panel.offsetHeight>available())screen.dataset.authOverflow='true';
+      screen.style.setProperty('--auth-panel-height',panel.offsetHeight+'px');
+      if(anchored&&!screen.dataset.authOverflow){
+        const css=getComputedStyle(screen);
+        const highestTop=Math.max(parseFloat(css.paddingTop),screen.clientHeight-parseFloat(css.paddingBottom)-panel.offsetHeight);
+        const previousTop=parseFloat(screen.style.getPropertyValue('--auth-dismiss-top'))||0;
+        screen.style.setProperty('--auth-dismiss-top',Math.min(previousTop,highestTop)+'px');
+        screen.dataset.feedbackDismissed='true';
+      }
+      screen.scrollTop=0;
+    };
+    fit();
+    const resize=()=>{delete screen.dataset.feedbackDismissed;screen.style.removeProperty('--auth-dismiss-top');fit()};
+    window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);
+    // Font metrics can settle after initial mount; measure once they are ready.
+    let active=true;void document.fonts.ready.then(()=>{if(active)fit()});
+    return()=>{active=false;window.removeEventListener('resize',resize);window.visualViewport?.removeEventListener('resize',resize)};
+  },[mode,recover,waiting,useCode,error,notice,signIn]);
 
   const sceneState = (sceneMode: Mode) => {
     if (mode === sceneMode) return outgoingMode ? 'auth-scene--arriving' : 'auth-scene--active';
@@ -238,7 +266,7 @@ export function AuthExperience({ initialMode, initialError, initialNotice, googl
           {(error || notice) && <div className={'auth-feedback'+(error?' auth-feedback--error':'')} role={error?'alert':'status'}>
             {error ? <CircleAlert aria-hidden/> : <MailCheck aria-hidden/>}
             <span>{error || notice}</span>
-            <button type="button" aria-label="Dismiss message" onClick={event=>{const screen=event.currentTarget.closest<HTMLElement>('.auth-screen'),panel=event.currentTarget.closest<HTMLElement>('.auth-panel');if(screen&&panel){screen.style.setProperty('--auth-dismiss-top',Math.max(0,panel.getBoundingClientRect().top)+'px');screen.dataset.feedbackDismissed='true'}event.currentTarget.blur();setNotice('');setError('');requestAnimationFrame(()=>{if(screen)screen.scrollTop=0;window.scrollTo(0,0)})}}><X/></button>
+            <button type="button" aria-label="Dismiss message" onClick={event=>{const screen=event.currentTarget.closest<HTMLElement>('.auth-screen'),panel=event.currentTarget.closest<HTMLElement>('.auth-panel');if(screen&&panel){screen.style.setProperty('--auth-dismiss-top',Math.max(0,panel.offsetTop)+'px');screen.dataset.feedbackDismissed='true'}event.currentTarget.blur();setNotice('');setError('');requestAnimationFrame(()=>{if(screen)screen.scrollTop=0;window.scrollTo(0,0)})}}><X/></button>
           </div>}
           <button ref={submitButton} className="primary-action fill-action" data-fill-state={busy&&signIn&&!recover&&!waiting?'pending':undefined} form="credentials" type="submit" aria-busy={busy} disabled={busy||googlePending}>{recover ? (busy ? 'Sending link…' : 'Send reset link') : waiting ? (busy ? 'Checking…' : 'Continue') : busy ? signIn ? <ActionFillLabel text="Signing in…"/> : 'Setting up password…' : signIn ? 'Sign in' : 'Set up password'}</button>
           {waiting && <button type="button" className="edit-setup" disabled={busy} onClick={()=>{setWaiting(false);setNotice('');setError('')}}>Edit details</button>
