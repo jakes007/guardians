@@ -140,7 +140,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":editing?'Edit '+draft.kind.toLowerCase():draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
       <div className="line"><h2>{member?'Player statement':editing?'Edit '+draft.kind.toLowerCase():draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
       {draft&&<form noValidate onSubmit={e=>{e.preventDefault();void save()}}>
-        {bank&&!opening&&!editing&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
+        {bank&&!opening&&!editing&&<div className="book-options entry-categories" role="group" aria-label="Transaction category">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
         {draft.category==='Other'&&<label>Description (visible to members)<input placeholder="Reference or description" autoCapitalize="sentences" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})} onBlur={e=>patch({note:capitalizeFinanceDescription(e.currentTarget.value)})}/></label>}
         <div className="book-fields"><div className="day-field"><label>Date<input inputMode="numeric" placeholder="DD/MM/YYYY" value={dateText} onChange={e=>{
           const digits=e.target.value.replace(/\D/g,'').slice(0,8);

@@ -172,3 +172,6 @@
 .guardian-admin .ledger .book-title .bank-expense:hover{background:#ad303d;color:#fff}
 .guardian-admin .ledger .bank-summary>div:nth-child(2)>strong{color:#72dfbb}
 .guardian-admin .ledger .bank-summary>div:nth-child(3)>strong{color:#ff8b91}
+.guardian-admin .ledger dialog .book-options.entry-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px;align-items:stretch}
+.guardian-admin .ledger dialog .entry-categories>button{width:100%;min-width:0;min-height:44px;text-align:center;justify-content:center;white-space:normal;line-height:1.2;padding:8px 5px}
+@media(max-width:420px){.guardian-admin .ledger dialog .book-options.entry-categories{gap:6px}.guardian-admin .ledger dialog .entry-categories>button{font-size:clamp(11px,3.3vw,13px);padding-inline:3px}}
