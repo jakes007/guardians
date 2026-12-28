@@ -1,5 +1,5 @@
 'use client';
-import type {WineRoundingMode,wineRoundingOptions,wineCustomOption} from '@/lib/ledger';
+import type {WineRoundingMode,wineRoundingOptions,wineCustomPerMemberOption} from '@/lib/ledger';
 import {money} from './transaction-row';
 
 function Difference({value}:{value:number}){
@@ -9,7 +9,7 @@ function Difference({value}:{value:number}){
   </span>;
 }
 
-export function WineSplitOptions({options,selected,onSelect,custom,customTotal,onCustomTotal,busy=false}:{options:ReturnType<typeof wineRoundingOptions>;selected?:WineRoundingMode;onSelect:(mode:WineRoundingMode|undefined)=>void;custom:ReturnType<typeof wineCustomOption>;customTotal:string;onCustomTotal:(value:string)=>void;busy?:boolean}){
+export function WineSplitOptions({options,selected,onSelect,custom,customAmount,onCustomAmount,busy=false}:{options:ReturnType<typeof wineRoundingOptions>;selected?:WineRoundingMode;onSelect:(mode:WineRoundingMode|undefined)=>void;custom:ReturnType<typeof wineCustomPerMemberOption>;customAmount:string;onCustomAmount:(value:string)=>void;busy?:boolean}){
   if(!options)return <p className="wine-rounding-help">Enter the original bill and choose drinking members to compare split options.</p>;
   const choices=options.exact?[options.choices[1]]:options.choices;
   const toggle=(mode:WineRoundingMode)=>onSelect(selected===mode?undefined:mode);
@@ -26,17 +26,16 @@ export function WineSplitOptions({options,selected,onSelect,custom,customTotal,o
       </button>
     )}</div>
     <div className="wine-custom">
-      <label>Custom total to collect (R)
-        <input inputMode="decimal" placeholder="0.00" value={customTotal} disabled={busy} aria-invalid={!!customTotal&&!custom} aria-describedby="wine-custom-help" onChange={e=>onCustomTotal(e.target.value.replace(',','.'))}/>
+      <label>Custom amount per member (R)
+        <input inputMode="decimal" placeholder="0.00" value={customAmount} disabled={busy} aria-invalid={!!customAmount&&!custom} aria-describedby="wine-custom-help" onChange={e=>onCustomAmount(e.target.value.replace(',','.'))}/>
       </label>
-      <small id="wine-custom-help">{customTotal&&!custom?'Enter a valid positive total covering at least one cent for each member.':'Enter your own combined amount for all selected members.'}</small>
+      <small id="wine-custom-help">{customAmount&&!custom?'Enter a valid positive amount per member within the total charge limit.':'Enter how much each selected member should pay.'}</small>
       <div className="wine-custom-preview" aria-live="polite">
-        <span className="wine-rounding-total"><span>Per member</span><b>{custom?(custom.remainder?money(custom.perPerson)+' – '+money(custom.perPerson+1):money(custom.perPerson)):'—'}</b></span>
+        <span className="wine-rounding-total"><span>Per member</span><b>{custom?money(custom.perPerson):"-"}</b></span>
         <span className="wine-rounding-total"><span>Total charges</span><b>{custom?money(custom.charged):'—'}</b></span>
         {custom?<Difference value={custom.difference}/>:<span className="wine-rounding-difference"><span>Difference</span><b>—</b></span>}
-        {custom?.remainder? <small>Any remaining cents are distributed across members. Individual amounts are shown above when selected.</small>:null}
       </div>
-      <button type="button" aria-pressed={selected==='custom'} disabled={busy||!custom} onClick={()=>toggle('custom')}>{selected==='custom'?'Custom total selected':'Use custom total'}</button>
+      <button type="button" aria-pressed={selected==='custom-per-member'} disabled={busy||!custom} onClick={()=>toggle('custom-per-member')}>{selected==='custom-per-member'?'Custom amount selected':'Use custom amount'}</button>
     </div>
     <small>The actual supplier bill and any club bank expense remain unchanged.</small>
   </section>

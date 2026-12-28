@@ -1,9 +1,9 @@
 export const accounts=['Member subs','Wine bill','Other'] as const;
 export const operations=['Opening balance','Payment','Expense','Subscription','Wine split'] as const;
 export type Operation=typeof operations[number];
-export type WineRoundingMode='previous'|'next'|'custom'|'original';
+export type WineRoundingMode='previous'|'next'|'custom'|'original'|'custom-per-member';
 export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean;wineBillCents?:number;wineRounding?:WineRoundingMode};
-export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];credit?:boolean;paidByClub:boolean;wineRounding?:WineRoundingMode;wineCustomTotal?:string};
+export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];credit?:boolean;paidByClub:boolean;wineRounding?:WineRoundingMode;wineCustomTotal?:string;wineCustomPerMember?:string};
 export function clubDay(time:number){
   return new Date(time+7200000).toISOString().slice(0,10);
 }
@@ -13,7 +13,7 @@ export function amountCents(value:unknown):number|null{
   const [rands,cents='']=value.split('.');
   return Number(rands)*100+Number(cents.padEnd(2,'0'));
 }
-export const wineRoundingModes=['previous','next','custom','original'] as const;
+export const wineRoundingModes=['previous','next','custom','original','custom-per-member'] as const;
 export type WineRoundingChoice={mode:WineRoundingMode;perPerson:number;charged:number;difference:number;enabled:boolean};
 /** Round the equal rational share itself, before any cent remainder is allocated.
  * The previous and next multiples of R10 are equal for an exact share. */
@@ -40,6 +40,15 @@ export function wineCustomOption(amount:unknown,members:number,customTotal:unkno
   if(!source||charged===null||charged<members)return null;
   return {perPerson:Math.floor(charged/members),remainder:charged%members,charged,difference:charged-source.supplierCents};
 }
+/** New custom entry is a per-member charge; the old custom-total mode remains
+ * distinct so historic records and a stale client's retries cannot change meaning. */
+export function wineCustomPerMemberOption(amount:unknown,members:number,value:unknown){
+  const source=wineRoundingOptions(amount,members),perPerson=amountCents(value);
+  if(!source||perPerson===null||perPerson<=0)return null;
+  const charged=perPerson*members;
+  if(charged>999999999)return null;
+  return {perPerson,charged,difference:charged-source.supplierCents};
+}
 export function wineEntryAmounts(row:Pick<Entry,'kind'|'shares'|'cents'|'wineBillCents'|'wineRounding'>){
   if(row.kind!=='Wine split')return null;
   const charged=Object.values(row.shares).reduce((sum,value)=>sum+value,0);
@@ -65,6 +74,12 @@ export function allocation(d:Draft){
   }
   if(d.kind==='Wine split'){
     if(!n||total<n||d.category!=='Wine bill'||typeof d.paidByClub!=='boolean')return null;
+    if(d.wineRounding==='custom-per-member'){
+      const custom=wineCustomPerMemberOption(d.amount,n,d.wineCustomPerMember);
+      if(!custom)return null;
+      [...d.players].sort().forEach(id=>shares[id]=custom.perPerson);
+      return {shares,cents:d.paidByClub?-total:0,wineBillCents:total,wineRounding:d.wineRounding};
+    }
     if(d.wineRounding==='custom'||d.wineRounding==='original'){
       const custom=wineCustomOption(d.amount,n,d.wineRounding==='original'?d.amount:d.wineCustomTotal);
       if(!custom)return null;

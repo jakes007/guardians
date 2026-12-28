@@ -153,3 +153,6 @@
 .guardian-admin .ledger .wine-rounding-choices>button:disabled{opacity:.6;cursor:not-allowed}
 .guardian-admin .ledger .wine-rounding-difference[data-difference="-1"]{color:#ffaca0}
 .guardian-admin .ledger .wine-rounding-difference[data-difference="1"]{color:#72dfbb}
+
+.guardian-admin .ledger .wine-member-count{display:inline-block;margin-left:8px;color:#afcaff;font-size:.85em;white-space:nowrap;font-weight:600}
+@media(max-width:420px){.guardian-admin .ledger .wine-member-count{display:block;margin-left:0;margin-top:3px}}

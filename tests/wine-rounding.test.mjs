@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocation,amountCents,roundWineShare,wineRoundingOptions,wineCustomOption,wineEntryAmounts,bankTotals,balances,statement} from '../lib/ledger.ts';
+import {allocation,amountCents,roundWineShare,wineRoundingOptions,wineCustomOption,wineCustomPerMemberOption,wineEntryAmounts,bankTotals,balances,statement} from '../lib/ledger.ts';
 import {emptySummary,adjustLedgerSummary,ledgerView} from '../lib/ledger-summary.ts';
 const players=['a','b','c'].map(x=>x.repeat(36)),names=Object.fromEntries(players.map((id,i)=>[id,'Member '+(i+1)]));
 const draft={id:'x',kind:'Wine split',category:'Wine bill',day:'2026-12-01',note:'',amount:'222.90',players,paidByClub:true};
@@ -92,4 +92,24 @@ test('default original split preserves exact cents; changing or removing an alte
  assert.deepEqual(Object.values(original.shares),[7431,7430,7430]);
  assert.equal(wineEntryAmounts({...draft,...original}).difference,0);
  assert.deepEqual(allocation({...draft,amount:'222.91',players:[...players].reverse(),wineRounding:'original'}),original);
+});
+test('R580 divided across 15 members: R50 custom EACH collects R750 with R170 club surplus',()=>{
+ const fifteen=Array.from({length:15},(_,i)=>i.toString(16).padStart(36,'0'));
+ const bill={...draft,amount:'580',players:fifteen};
+ assert.deepEqual(wineCustomPerMemberOption('580',15,'50'),{perPerson:5000,charged:75000,difference:17000});
+ assert.deepEqual(wineCustomPerMemberOption('580',15,'30'),{perPerson:3000,charged:45000,difference:-13000});
+ assert.equal(wineCustomPerMemberOption('580',15,'40').difference,2000);
+ const original=allocation({...bill,wineRounding:'original'});
+ assert.equal(Object.values(original.shares).reduce((a,b)=>a+b,0),58000);
+ assert.equal(Object.values(original.shares).filter(c=>c===3867).length,10);
+ const mode={...bill,wineRounding:'custom-per-member',wineCustomPerMember:'50'};
+ const a=allocation(mode);
+ assert.deepEqual(Object.values(a.shares),Array(15).fill(5000));
+ assert.equal(a.cents,-58000);assert.equal(a.wineBillCents,58000);
+ assert.equal(wineEntryAmounts({...mode,...a}).difference,17000);
+ assert.deepEqual(allocation({...mode,players:[...fifteen].reverse()}),a);
+ assert.equal(allocation({...mode,paidByClub:false}).cents,0);
+ for(const value of [undefined,'','0','-2','1.001','10000000','9999999','Infinity',50])assert.equal(allocation({...mode,wineCustomPerMember:value}),null);
+ // Old combined-total mode remains distinct so a stale form never silently changes charges.
+ assert.equal(wineEntryAmounts({...bill,...allocation({...bill,wineRounding:'custom',wineCustomTotal:'50'})}).difference,-53000);
 });

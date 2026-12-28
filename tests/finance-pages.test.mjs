@@ -100,6 +100,17 @@ test('new wine splits retain supplier cents and chosen mode through the actual l
  assert.equal(Object.values(original.shares).reduce((a,b)=>a+b,0),22291);
  assert.equal((await accountsData('wine')).rows.find(r=>r.id===original.id).wineRounding,'original');
  assert(await deleteEntry(original.id,original.created));assert.equal((await accountsData('bank')).bankTotals[2],0);
+ const perMemberDraft={...base,id:id(3005),wineRounding:'custom-per-member',wineCustomPerMember:'50'};
+ writes.length=0;
+ const perMember=await postEntry(perMemberDraft);
+ assert.equal(perMember.cents,-22290);assert.equal(perMember.wineBillCents,22290);
+ assert.deepEqual(Object.values(perMember.shares),[5000,5000,5000]);
+ assert.deepEqual(writes.sort(),['clubLedger/'+perMember.id,ledgerSummaryPath].sort());
+ const persistedPerMember=(await accountsData('wine')).rows.find(r=>r.id===perMember.id);
+ assert.equal(persistedPerMember.wineRounding,'custom-per-member');assert.deepEqual(persistedPerMember.shares,perMember.shares);
+ assert(await postEntry({...perMemberDraft,players:[...players].reverse()}));
+ assert.equal(await postEntry({...perMemberDraft,wineCustomPerMember:'60'}),false);
+ assert(await deleteEntry(perMember.id,perMember.created));assert.equal((await accountsData('bank')).bankTotals[2],0);
 });
 
 test('new finance descriptions capitalize conservatively and old signed retries never rewrite history',async()=>{
