@@ -118,7 +118,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       <button className={bank?"bank-expense":"orange"} onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
       {!bank&&!wine&&<button className="additional-charge-button" onClick={()=>open('Additional charge')}><Plus/>Additional charge</button>}
     </div></div>
-    <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
+    <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-label={titles[i]} aria-current={s===section?'page':undefined} key={s}><Icon/>{s==='bank'?<><span className="bank-label-wide">Bank transactions</span><span className="bank-label-mobile">Bank</span></>:titles[i]}</Link>})}</nav>
     <div className="book-filter"><div>
       <button aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft/></button>
       <button aria-label={period?"Show all dates":"Show current month"} onClick={()=>{setPage(0);month(period?'':clubDay(Date.now()).slice(0,7))}}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}{period&&<X aria-hidden='true'/>}</button>

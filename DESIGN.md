@@ -179,3 +179,5 @@ Use native Tab/Shift+Tab plus directional arrows (nearest row/column); Enter/Spa
 - Statement rows for additional member charges use the standalone heading Additional charge, never Member subs | Additional charge; the existing internal account and balance calculation remain unchanged.
 
 - The member My statement transaction list uses the dedicated statement grid, not the generic dashboard flex row; verify the actual player dashboard at narrow and desktop widths as well as admin.
+
+- On phones (650px or below), finance navigation and the Finance card spell the Bank transactions destination as Bank; tablet/desktop and accessible labels remain Bank transactions.

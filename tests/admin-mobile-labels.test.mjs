@@ -87,3 +87,12 @@ test('Record payment retains the shared green style on every finance ledger sect
  assert.ok(overview.includes('className="bank-payment"'));
  assert.match(css,/\.bank-payment\{background:#176348/);
 });
+test('bank navigation abbreviates only on phones and retains the full accessible name',()=>{
+ const control=readFileSync('app/admin/control.tsx','utf8');
+ const ledger=readFileSync('app/admin/finance/ledger.tsx','utf8');
+ for(const source of [control,ledger]){
+   assert.match(source,/<span className="bank-label-wide">Bank transactions<\/span><span className="bank-label-mobile">Bank<\/span>/);
+ }
+ assert.match(ledger,/aria-label=\{titles\[i\]\}/);
+ assert.match(readFileSync('app/admin/control.css','utf8'),/@media\(max-width:650px\)\{\s*\.guardian-admin \.bank-label-wide\{display:none\}/);
+});

@@ -274,3 +274,9 @@
 .guardian-admin .date-calendar-today{justify-content:center;min-height:44px;color:var(--orange)}
 @media(hover:hover){.guardian-admin .guardian-date-calendar .date-calendar-grid button[aria-pressed=false]:hover{background:#2f6bff26;border-color:#6895ff}}
 @media(max-width:375px){.guardian-admin .date-calendar-grid{gap:1px}.guardian-admin .guardian-date-calendar .date-calendar-grid button,.guardian-admin .date-calendar-grid>span{min-height:40px;height:40px}}
+/* Keep complete bank navigation label for larger screens and assistive technology. */
+.guardian-admin .bank-label-mobile{display:none}
+@media(max-width:650px){
+  .guardian-admin .bank-label-wide{display:none}
+  .guardian-admin .bank-label-mobile{display:inline;white-space:nowrap}
+}

@@ -103,7 +103,7 @@ export function Control(){
     </article>
     <article className="glass tools" id="finance"><h2>Finance<Wallet/></h2>
       <div className="pair"><button onClick={()=>navigateDocument('/admin/finance/bank?action=payment')}><Plus/><span>Record payment</span></button><button onClick={()=>navigateDocument('/admin/finance/bank?action=expense')}><Minus/><span>Add expense</span></button></div>
-      {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link key={v} href={'/admin/finance/'+['subs','wine','bank'][i]}><Icon/>{v}<ChevronRight/></Link>})}
+      {['Member subs','Wine bill','Bank transactions'].map((v,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link key={v} aria-label={v} href={'/admin/finance/'+['subs','wine','bank'][i]}><Icon/>{i===2?<><span className="bank-label-wide">Bank transactions</span><span className="bank-label-mobile">Bank</span></>:v}<ChevronRight/></Link>})}
     </article>
     <dialog ref={dialog} className={mode==='Select players'?'data-loading-modal roster-data-modal fixture-picker-modal':undefined} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
       <div className="line"><h2>{mode}</h2><button onClick={()=>open('')}>Close</button></div>
