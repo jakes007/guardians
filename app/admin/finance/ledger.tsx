@@ -181,7 +181,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {report.items.map(({entry:r,value,balance})=>{
           const description=r.note&&r.note!==r.kind?r.note:'';
           const wineDetail=r.kind==='Wine split';
-          const heading=r.category+' | '+(r.kind==='Additional charge'?'Additional charge':value<0?'Payment':'Charge');
+          const heading=r.kind==='Additional charge'?'Additional charge':r.category+' | '+(value<0?'Payment':'Charge');
           return <div className="statement-line statement-entry" key={r.id}>
             <small className="statement-date">{date(r.day)}</small>
             {(description||wineDetail)&&<strong className="statement-heading">{heading}</strong>}

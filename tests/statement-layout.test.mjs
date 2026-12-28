@@ -12,3 +12,9 @@ test('admin and player statements align charges with descriptions and balances b
   assert.match(css,/\.statement-charge-row\{display:grid;grid-template-columns:minmax\(0,1fr\) auto;align-items:center/);
   assert.match(css,/\.statement-balance\{display:block;margin:0;text-align:right/);
 });
+test('additional charges are labeled independently of subscription assessments in each player statement',()=>{
+  const admin=readFileSync('app/admin/finance/ledger.tsx','utf8');
+  const player=readFileSync('app/player/dashboard.tsx','utf8');
+  assert.ok(admin.includes("const heading=r.kind==='Additional charge'?'Additional charge':r.category"));
+  assert.ok(player.includes("const heading=description?'Additional charge':r.category"));
+});

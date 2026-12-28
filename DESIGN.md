@@ -175,3 +175,5 @@ Use native Tab/Shift+Tab plus directional arrows (nearest row/column); Enter/Spa
 - Member subs supports described Additional charges (e.g. oche fees), assessed uniformly in exact cents to selected members. Use a separate charge action and show separate subscription/additional subtotals, combined outstanding and labelled statement entries. Show count and total before saving; no bank movement until payment. Keep the original transaction and summary atomic correction/deletion flow, zero new queries or polling, and no retrospective reassessment.
 
 - Player statements (admin and member) align the signed charge/payment next to the description, or category when there is no description; the running balance or credit sits on its own line at the bottom. Preserve date, category, long descriptions, semantic colours and exact amounts.
+
+- Statement rows for additional member charges use the standalone heading Additional charge, never Member subs | Additional charge; the existing internal account and balance calculation remain unchanged.
