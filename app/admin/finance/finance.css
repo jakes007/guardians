@@ -132,3 +132,15 @@
 }
 
 .ledger .ledger-pages{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 0;color:#c1cae2;font-size:14px}.ledger .ledger-pages button{min-width:44px;min-height:44px;border-radius:10px}.ledger .ledger-pages button:disabled{opacity:.45;cursor:default}
+
+/* Explicit wine-split accounting choice, with signed differences before save. */
+.guardian-admin .ledger .wine-rounding{display:grid;gap:10px;border:1px solid var(--edge);border-radius:12px;padding:12px;min-width:0}
+.guardian-admin .ledger .wine-rounding :is(p,small){margin:0;color:var(--soft);line-height:1.35}
+.guardian-admin .ledger .wine-rounding-original{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.guardian-admin .ledger .wine-rounding-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
+.guardian-admin .ledger .wine-rounding-choices>button{display:grid;justify-items:start;text-align:left;gap:6px;padding:10px;min-width:0;white-space:normal;line-height:1.3}
+.guardian-admin .ledger .wine-rounding-choices>button strong{font-size:clamp(16px,3vw,21px);color:var(--orange)}
+.guardian-admin .ledger .wine-rounding-choices>button[aria-pressed=true]{border-color:var(--blue);background:#20376b}
+.guardian-admin .ledger .wine-rounding-choices>button:disabled{opacity:.6;cursor:not-allowed}
+.guardian-admin .ledger .wine-rounding-difference[data-difference="-1"]{color:#ffaca0}
+.guardian-admin .ledger .wine-rounding-difference[data-difference="1"]{color:#72dfbb}

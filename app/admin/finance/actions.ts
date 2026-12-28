@@ -11,7 +11,7 @@ const summaryPath=ledgerSummaryPath;
 function entry(doc:FirebaseFirestore.DocumentSnapshot):Entry{
   const r=doc.data()!;
   return {id:doc.id,created:r.created,day:r.day||clubDay(r.created),kind:r.kind||(r.cents<0?'Expense':'Payment'),
-    note:r.note,category:r.category,cents:r.cents,shares:r.shares||{},names:r.names||{},voided:!!r.voidedAt};
+    note:r.note,category:r.category,cents:r.cents,shares:r.shares||{},names:r.names||{},voided:!!r.voidedAt,...(r.kind==='Wine split'&&Number.isSafeInteger(r.wineBillCents)&&r.wineBillCents>0&&(r.wineRounding==='previous'||r.wineRounding==='next')?{wineBillCents:r.wineBillCents,wineRounding:r.wineRounding}:{})};
 }
 function getSummary(doc:FirebaseFirestore.DocumentSnapshot):LedgerSummary|undefined{
   return decodeLedgerSummary(doc.data());

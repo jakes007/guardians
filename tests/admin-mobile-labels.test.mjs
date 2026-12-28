@@ -25,7 +25,9 @@ test('finance transaction heading includes a semantic date and a vertical divide
   assert.ok(ledger.includes('className="book-row-heading"'));
   assert.ok(ledger.includes('<time dateTime={r.day} className="book-row-date numeric-data">'));
   assert.ok(ledger.indexOf('className="book-row-heading"')<ledger.indexOf('className="book-row-details"'));
-  assert.ok(css.includes('.book-row-date{border-inline-start:1px solid var(--line)'));
+  assert.ok(ledger.indexOf('className="book-row-date numeric-data"')<ledger.indexOf('className="book-row-name"'));
+  assert.ok(css.includes('.book-row-name{border-inline-start:1px solid var(--line)'));
+  assert.ok(css.includes('text-overflow:ellipsis'));
   assert.ok(css.includes('.book-row-details{grid-area:2 / 2 / 3 / 3'));
   assert.ok(css.includes('.book-row>svg:first-child{grid-area:1 / 1 / 2 / 2'));
   assert.ok(css.includes('.book-row>svg:last-child{grid-area:2 / 4 / 3 / 5'));

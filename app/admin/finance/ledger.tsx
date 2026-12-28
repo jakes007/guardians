@@ -2,10 +2,11 @@
 import {useEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
 import {ArrowDownLeft,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
-import {accounts,allocation,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
+import {accounts,allocation,clubDay,wineRoundingOptions,wineEntryAmounts,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,deleteEntry,accountStatement} from './actions';
 import {DialogSkeleton} from '@/app/modal-skeleton';
-import {TransactionRow,TransactionDetails,money,date,amount} from './transaction-row';
+import {TransactionRow,TransactionDetails,money,date} from './transaction-row';
+import {WineSplitOptions} from './wine-rounding';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
 type Data=Awaited<ReturnType<typeof accountsData>>;
@@ -60,7 +61,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     else dialog.current?.close();
   },[!!draft,!!detail,!!member]);
   function close(){if(!busy){view('');change(undefined);inspect(undefined);fail('');ask(false)}}
-  function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value})}}
+  function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value,...(draft.kind==='Wine split'&&('amount' in value||'players' in value)?{wineRounding:undefined}:{})})}}
   const ready=data.period===period&&data.query===query;
   const bankOpening=bank?data.bankOpening:undefined;
   const totals=bank?data.bankTotals:null;
@@ -70,6 +71,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const list=ready?data.rows:[];
   const filtered=ready?members.filter(p=>matches(p.name)):[];
   const split=draft&&allocation({...draft,note:'preview'});
+  const wineOptions=draft?.kind==='Wine split'?wineRoundingOptions(draft.amount,draft.players.length):null;
   const opening=draft?.kind==='Opening balance';
   const single=opening||draft?.kind==='Payment';
   const needsPlayer=draft&&((opening&&!bank)||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment');
@@ -78,6 +80,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     if(opening&&!bank&&data.openingMembers[draft.players[0]]){
       fail('This player already has an opening balance. Delete the existing entry before replacing it.');return;
     }
+    if(draft?.kind==='Wine split'&&!draft.wineRounding){fail('Choose a rounding option before splitting the bill.');return}
     if(draft&&!allocation(draft)){fail(draft.category==='Bank'?'Enter a valid date and positive amount.':draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
     wait(true);fail('');say('');
     try{
@@ -148,8 +151,9 @@ export default function Ledger({section,action,initial}:{section:string;action?:
             return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:single?(checked?[]:[id]):checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
               <Check aria-hidden="true"/><span>{data.names[id]}</span>{checked&&split&&<b>{money(Math.abs(split.shares[id]??split.cents))}</b>}</button>;
           })}</div></>}
+        {draft.kind==='Wine split'&&<WineSplitOptions options={wineOptions} selected={draft.wineRounding} onSelect={mode=>patch({wineRounding:mode})} busy={busy}/>}
         {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
-        <button disabled={busy} className="orange">{busy?'Saving…':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
+        <button disabled={busy||(draft.kind==='Wine split'&&!split)} className="orange">{busy?'Saving…':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
       </form>}
       {member&&!report&&!error&&<DialogSkeleton label="Loading statement" rows={7} tabs/>}
       {member&&report&&<>
@@ -160,7 +164,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {!report.items.length&&!report.opening&&<p>No entries for this period.</p>}
         {report.items.map(({entry:r,value,balance})=><div className="statement-line" key={r.id}>
           <div><small>{date(r.day)}</small><strong>{r.category} | {value<0?'Payment':'Charge'}</strong>
-          {r.kind==='Wine split'&&<small>{money(amount(r))} shared by {Object.keys(r.shares).length} members</small>}
+          {r.kind==='Wine split'&&<small>Supplier bill {money(wineEntryAmounts(r)!.supplierCents)} | {money(wineEntryAmounts(r)!.charged)} charged to {Object.keys(r.shares).length} members</small>}
           {r.note&&r.note!==r.kind&&<small>{r.note}</small>}</div>
           <div><strong className={value<0?'paid':'due'}>{value<0?'−':'+'}{money(Math.abs(value))}</strong><small>{balance<0?'Credit':'Balance'} {money(Math.abs(balance))}</small></div>
         </div>)}

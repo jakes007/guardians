@@ -16,9 +16,9 @@
 .guardian-admin .book-row:not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius);box-shadow:var(--press-inset)}
 /* Semantic date, category/member and amount share the same grid everywhere. */
 .guardian-admin :is(.ledger,.finance-recent) .book-row>svg:first-child{grid-area:1 / 1 / 2 / 2;align-self:start}
-.guardian-admin :is(.ledger,.finance-recent) .book-row-heading{grid-area:1 / 2 / 2 / 5;display:grid;grid-template-columns:minmax(0,max-content) max-content;align-items:start;gap:8px;min-width:0;text-align:left;line-height:1.3}
-.guardian-admin :is(.ledger,.finance-recent) .book-row-name{min-width:0;overflow-wrap:anywhere}
-.guardian-admin :is(.ledger,.finance-recent) .book-row-date{border-inline-start:1px solid var(--line);padding-inline-start:8px;color:var(--soft);font-size:.86em;font-weight:500;white-space:nowrap;align-self:start}
+.guardian-admin :is(.ledger,.finance-recent) .book-row-heading{grid-area:1 / 2 / 2 / 5;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:8px;min-width:0;text-align:left;line-height:1.3}
+.guardian-admin :is(.ledger,.finance-recent) .book-row-name{border-inline-start:1px solid var(--line);padding-inline-start:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.guardian-admin :is(.ledger,.finance-recent) .book-row-date{color:var(--soft);font-size:.86em;font-weight:500;white-space:nowrap;align-self:start}
 .guardian-admin :is(.ledger,.finance-recent) .book-row-details{grid-area:2 / 2 / 3 / 3;min-width:0;margin-top:0;overflow-wrap:anywhere}
 .guardian-admin :is(.ledger,.finance-recent) .book-row>b{grid-area:2 / 3 / 3 / 4;white-space:nowrap;justify-self:end;align-self:center}
 .guardian-admin :is(.ledger,.finance-recent) .book-row>svg:last-child{grid-area:2 / 4 / 3 / 5;align-self:center}
@@ -28,5 +28,6 @@
 }
 @media(max-width:650px){
  .guardian-admin :is(.ledger,.finance-recent) .book-row-heading{gap:6px}
- .guardian-admin :is(.ledger,.finance-recent) .book-row-date{padding-inline-start:6px;font-size:12px}
+ .guardian-admin :is(.ledger,.finance-recent) .book-row-date{font-size:12px}
+ .guardian-admin :is(.ledger,.finance-recent) .book-row-name{padding-inline-start:6px}
 }

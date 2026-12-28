@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allocation,bankTotals,balances,statement} from '../lib/ledger.ts';
 const players=['a','b','c'].map(x=>x.repeat(36));
-const draft={players,amount:'100.00',day:'2026-12-01',category:'Wine bill',kind:'Wine split',note:'Practice',paidByClub:false};
-test('wine split totals exactly to cents and only club spending affects the bank',()=>{
+const draft={players,amount:'100.00',day:'2026-12-01',category:'Wine bill',kind:'Wine split',note:'Practice',paidByClub:false,wineRounding:'next'};
+test('wine split rounds member charges while only the original club spending affects the bank',()=>{
   const split=allocation(draft);
-  assert.deepEqual(Object.values(split.shares),[3334,3333,3333]);
+  assert.deepEqual(Object.values(split.shares),[4000,4000,4000]);
   assert.equal(split.cents,0);
   assert.equal(allocation({...draft,paidByClub:true}).cents,-10000);
   assert.equal(allocation({...draft,players:[players[0],players[0]]}),null);

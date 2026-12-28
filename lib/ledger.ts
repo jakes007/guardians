@@ -1,10 +1,43 @@
 export const accounts=['Member subs','Wine bill','Other'] as const;
 export const operations=['Opening balance','Payment','Expense','Subscription','Wine split'] as const;
 export type Operation=typeof operations[number];
-export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean};
-export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];credit?:boolean;paidByClub:boolean};
+export type WineRoundingMode='previous'|'next';
+export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean;wineBillCents?:number;wineRounding?:WineRoundingMode};
+export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];credit?:boolean;paidByClub:boolean;wineRounding?:WineRoundingMode};
 export function clubDay(time:number){
   return new Date(time+7200000).toISOString().slice(0,10);
+}
+/** Exact cents; no floating-point conversion of decimal money. */
+export function amountCents(value:unknown):number|null{
+  if(typeof value!=='string'||!/^\d{1,7}(\.\d{1,2})?$/.test(value))return null;
+  const [rands,cents='']=value.split('.');
+  return Number(rands)*100+Number(cents.padEnd(2,'0'));
+}
+export const wineRoundingModes=['previous','next'] as const;
+export type WineRoundingChoice={mode:WineRoundingMode;perPerson:number;charged:number;difference:number;enabled:boolean};
+/** Round the equal rational share itself, before any cent remainder is allocated.
+ * The previous and next multiples of R10 are equal for an exact share. */
+export function roundWineShare(totalCents:number,members:number,mode:WineRoundingMode):number|null{
+  if(!Number.isSafeInteger(totalCents)||totalCents<0||totalCents>999999999||!Number.isInteger(members)||members<1||members>200||!wineRoundingModes.includes(mode))return null;
+  const batch=members*1000,previous=Math.floor(totalCents/batch);
+  return 1000*(mode==='next'&&totalCents%batch!==0?previous+1:previous);
+}
+export function wineRoundingOptions(amount:unknown,members:number){
+  const supplierCents=amountCents(amount);
+  if(supplierCents===null||supplierCents<=0||supplierCents<members||!Number.isInteger(members)||members<1||members>200)return null;
+  const choices:WineRoundingChoice[]=wineRoundingModes.map(mode=>{
+    const perPerson=roundWineShare(supplierCents,members,mode)!;
+    const charged=perPerson*members;
+    return {mode,perPerson,charged,difference:charged-supplierCents,enabled:perPerson>0};
+  });
+  return {supplierCents,exact:choices[0].perPerson===choices[1].perPerson,choices};
+}
+export function wineEntryAmounts(row:Pick<Entry,'kind'|'shares'|'cents'|'wineBillCents'|'wineRounding'>){
+  if(row.kind!=='Wine split')return null;
+  const charged=Object.values(row.shares).reduce((sum,value)=>sum+value,0);
+  const recorded=Number.isSafeInteger(row.wineBillCents)&&row.wineBillCents!>0&&wineRoundingModes.includes(row.wineRounding!);
+  const supplierCents=recorded?row.wineBillCents!:(row.cents<0?-row.cents:charged);
+  return {supplierCents,charged,difference:charged-supplierCents,mode:recorded?row.wineRounding:undefined};
 }
 export function allocation(d:Draft){
   if(!operations.includes(d.kind)||!(accounts.some(x=>x===d.category)||(d.kind==='Opening balance'&&d.category==='Bank'))||!Array.isArray(d.players)||
@@ -14,7 +47,7 @@ export function allocation(d:Draft){
     typeof d.note!=='string'||d.note.length>100||d.category==='Other'&&!d.note.trim()||
     !/^\d{4}-\d{2}-\d{2}$/.test(d.day)||!Number.isFinite(Date.parse(d.day))||
     new Date(d.day).toISOString().slice(0,10)!==d.day)return null;
-  const n=d.players.length,total=Math.round(Number(d.amount)*100),shares:Record<string,number>={};
+  const n=d.players.length,total=amountCents(d.amount)!,shares:Record<string,number>={};
   if(total<=0)return null;
   if(d.kind==='Opening balance'){
     if(d.category==='Bank')return n===0&&typeof d.credit==='boolean'?{shares,cents:d.credit?-total:total}:null;
@@ -24,8 +57,10 @@ export function allocation(d:Draft){
   }
   if(d.kind==='Wine split'){
     if(!n||total<n||d.category!=='Wine bill'||typeof d.paidByClub!=='boolean')return null;
-    d.players.forEach((id,i)=>shares[id]=Math.floor(total/n)+Number(i<total%n));
-    return {shares,cents:d.paidByClub?-total:0};
+    const selected=wineRoundingOptions(d.amount,n)?.choices.find(option=>option.mode===d.wineRounding);
+    if(!selected?.enabled)return null;
+    d.players.forEach(id=>shares[id]=selected.perPerson);
+    return {shares,cents:d.paidByClub?-total:0,wineBillCents:total,wineRounding:selected.mode};
   }
   if(d.kind==='Subscription'){
     if(!n||d.category!=='Member subs')return null;

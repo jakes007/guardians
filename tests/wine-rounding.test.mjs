@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {allocation,amountCents,roundWineShare,wineRoundingOptions,wineEntryAmounts,bankTotals,balances,statement} from '../lib/ledger.ts';
+import {emptySummary,adjustLedgerSummary,ledgerView} from '../lib/ledger-summary.ts';
+const players=['a','b','c'].map(x=>x.repeat(36)),names=Object.fromEntries(players.map((id,i)=>[id,'Member '+(i+1)]));
+const draft={id:'x',kind:'Wine split',category:'Wine bill',day:'2026-12-01',note:'',amount:'222.90',players,paidByClub:true};
+const option=(amount,count,mode)=>wineRoundingOptions(amount,count).choices.find(c=>c.mode===mode);
+test('previous or next R10 derives from exact rational share, including no cents or single rand',()=>{
+ assert.equal(amountCents('74.30'),7430);
+ assert.equal(amountCents('80'),8000);
+ assert.equal(roundWineShare(7430,1,'previous'),7000);
+ assert.equal(roundWineShare(7430,1,'next'),8000);
+ assert.equal(roundWineShare(8000,1,'previous'),8000);
+ assert.equal(roundWineShare(8000,1,'next'),8000);
+ assert.deepEqual(option('222.90',3,'previous'),{mode:'previous',perPerson:7000,charged:21000,difference:-1290,enabled:true});
+ assert.deepEqual(option('222.90',3,'next'),{mode:'next',perPerson:8000,charged:24000,difference:1710,enabled:true});
+ assert.equal(wineRoundingOptions('240.00',3).exact,true);
+ assert.equal(option('20.01',2,'previous').perPerson,1000);
+ assert.equal(option('20.01',2,'next').perPerson,2000);
+ assert.equal(option('20.00',2,'next').perPerson,1000);
+ // Independent nonuniform shares, not a new weighted split UI.
+ assert.deepEqual([7430,8000,8001].map(c=>roundWineShare(c,1,'next')),[8000,8000,9000]);
+ assert.deepEqual([7430,8000,8001].map(c=>roundWineShare(c,1,'previous')),[7000,8000,8000]);
+});
+test('explicit mode required, exact mode equality, disabled-zero choice and number bounds',()=>{
+ assert.equal(allocation(draft),null);
+ assert.equal(allocation({...draft,wineRounding:'tampered'}),null);
+ assert.equal(allocation({...draft,wineRounding:'previous',amount:'9.00'}),null);
+ assert.equal(option('9.00',3,'previous').enabled,false);
+ assert.equal(option('9.00',3,'next').enabled,true);
+ assert.deepEqual(Object.values(allocation({...draft,wineRounding:'next',amount:'9.00'}).shares),[1000,1000,1000]);
+ assert.equal(wineRoundingOptions('0',3),null);
+ assert.equal(wineRoundingOptions('0.01',3),null);
+ assert.equal(wineRoundingOptions('12.345',3),null);
+ assert.equal(wineRoundingOptions('10000000',1),null);
+ assert.equal(wineRoundingOptions('800',201),null);
+ assert.equal(roundWineShare(Number.MAX_SAFE_INTEGER,1,'next'),null);
+ assert.equal(roundWineShare(-1,1,'next'),null);
+ assert.equal(roundWineShare(1000,0,'next'),null);
+ assert.equal(roundWineShare(1000,1.5,'next'),null);
+ assert.equal(option('9999999.99',200,'next').charged,1000000000);
+ assert.deepEqual(allocation({...draft,amount:'240',wineRounding:'previous'}).shares,allocation({...draft,amount:'240',wineRounding:'next'}).shares);
+});
+test('server allocation recomputes amounts and preserves supplier expense, rounded charges and chosen mode',()=>{
+ for(const [mode,each] of [['previous',7000],['next',8000]]){
+  const a=allocation({...draft,wineRounding:mode,wineBillCents:1,shares:{[players[0]]:1},cents:1});
+  assert.deepEqual(a,{shares:Object.fromEntries(players.map(p=>[p,each])),cents:-22290,wineBillCents:22290,wineRounding:mode});
+  const other=allocation({...draft,wineRounding:mode,paidByClub:false});
+  assert.equal(other.cents,0);assert.equal(other.wineBillCents,22290);
+  const row={...draft,...a,names,created:1,voided:false};
+  assert.deepEqual(bankTotals([row],''),[0,0,22290,-22290]);
+  assert.deepEqual(balances([row],names).map(p=>p.charged),[each,each,each]);
+  assert.equal(statement([row],players[0],'Wine bill','').closing,each);
+  assert.equal(wineEntryAmounts(row).difference,each*3-22290);
+  const summary=adjustLedgerSummary(emptySummary(),row,1);
+  assert.deepEqual(ledgerView(summary,'bank','','',0,names).bankTotals,[0,0,22290,-22290]);
+  assert.deepEqual(ledgerView(summary,'wine','','',0,names).members.map(p=>p.charged),[each,each,each]);
+  adjustLedgerSummary(summary,row,-1);
+  assert.deepEqual(ledgerView(summary,'bank','','',0,names).bankTotals,[0,0,0,0]);
+  assert.deepEqual(ledgerView(summary,'wine','','',0,names).members.map(p=>p.charged),[0,0,0]);
+ }
+});
+test('manual amounts and historic exact splits retain unchanged stored accounting',()=>{
+ for(const kind of ['Payment','Subscription','Expense','Opening balance']){
+   const category=kind==='Expense'?'Other':'Member subs',d={...draft,category,kind,players:kind==='Expense'?[]:[players[0]],amount:'74.30',credit:false,note:'Manual',wineRounding:'next'};
+   const a=allocation(d);
+   assert.equal(a.wineBillCents,undefined);assert.equal(a.wineRounding,undefined);
+   assert.equal(kind==='Payment'?a.cents:kind==='Expense'?-a.cents:a.shares[players[0]],7430);
+ }
+ const legacy={...draft,shares:{[players[0]]:7430,[players[1]]:7430,[players[2]]:7430},cents:-22290};
+ assert.deepEqual(wineEntryAmounts(legacy),{supplierCents:22290,charged:22290,difference:0,mode:undefined});
+ assert.deepEqual(wineEntryAmounts({...legacy,cents:0}),{supplierCents:22290,charged:22290,difference:0,mode:undefined});
+});

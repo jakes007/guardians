@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
@@ -48,4 +49,36 @@ test('finance overview uses the same warm summary and bounds bank document reads
  assert.equal(reads.filter(s=>s===ledgerSummaryPath).length,1);assert.equal(reads.filter(s=>s==='count:clubLedger').length,1);
  assert(!reads.includes('scan:clubLedger'));assert(!reads.includes('scan:players'));assert.equal(writes.length,0);
  globalThis.financeAdmin=false;reads.length=0;await assert.rejects(financeDashboardData(),/denied/);assert.equal(reads.length,0);
+});
+test('dashboard preference and explicit authenticated override remain while switch controls are removed',()=>{
+ const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),page=readFileSync('app/admin/page.tsx','utf8');
+ assert.doesNotMatch(dashboard,/switchDashboard|Switch dashboard|dashboard-switch/);
+ assert.ok(page.includes('resolveAdminDashboard(user.dashboardMode,dashboard)'));
+ assert.ok(dashboard.includes('className="calendar"'));
+});
+
+test('new wine splits retain supplier cents and chosen mode through the actual ledger actions and history decoder',async()=>{
+ globalThis.financeAdmin=true;
+ const others=[id(997),id(998)],players=[member,...others];
+ for(const [i,p] of others.entries())rows.set('players/'+p,{firstName:'Synthetic',surname:'Member '+i});
+ const base={id:id(3001),kind:'Wine split',category:'Wine bill',note:'',day:'2026-12-04',amount:'222.90',players,paidByClub:true};
+ reads.length=0;writes.length=0;
+ assert.equal(await postEntry(base),false);assert.equal(writes.length,0);
+ const previous=await postEntry({...base,wineRounding:'previous'});
+ assert.equal(previous.wineBillCents,22290);assert.equal(previous.wineRounding,'previous');assert.equal(previous.cents,-22290);
+ assert.deepEqual(Object.values(previous.shares),[7000,7000,7000]);
+ assert.deepEqual(writes.sort(),['clubLedger/'+base.id,ledgerSummaryPath].sort());
+ const persisted=rows.get('clubLedger/'+base.id);assert.equal(persisted.wineBillCents,22290);assert.equal(persisted.wineRounding,'previous');
+ const retries=writes.length;assert(await postEntry({...base,wineRounding:'previous'}));assert.equal(writes.length,retries);
+ assert.equal(await postEntry({...base,wineRounding:'next'}),false);assert.equal(writes.length,retries);
+ const next=await postEntry({...base,id:id(3002),paidByClub:false,wineRounding:'next'});
+ assert.equal(next.cents,0);assert.equal(next.wineBillCents,22290);assert.equal(next.wineRounding,'next');assert.deepEqual(Object.values(next.shares),[8000,8000,8000]);
+ const history=await accountsData('wine');
+ assert.deepEqual(history.rows.map(r=>[r.wineBillCents,r.wineRounding,r.cents]).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))),[[22290,'next',0],[22290,'previous',-22290]]);
+ const bank=await accountsData('bank');assert.equal(bank.bankTotals[2],22290);
+ assert.equal(bank.rows.find(r=>r.id===previous.id).wineBillCents,22290);assert.equal(bank.rows.find(r=>r.id===previous.id).wineRounding,'previous');
+ assert.equal(history.members.find(p=>p.id===member).due,15000);
+ assert(await deleteEntry(previous.id,previous.created));assert.equal((await accountsData('bank')).bankTotals[2],0);
+ assert.equal((await accountsData('wine')).members.find(p=>p.id===member).due,8000);
+ assert(await deleteEntry(next.id,next.created));assert.equal((await accountsData('wine')).members.find(p=>p.id===member).due,0);
 });

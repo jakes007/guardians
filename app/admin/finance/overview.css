@@ -10,11 +10,9 @@
 .command .finance-balance-value[data-negative]{color:#ff9e5b}
 .command .finance-balance p{color:#b5bfd4;font-size:clamp(12px,1vw,15px);font-weight:500}
 .command .finance-overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px;max-width:430px}
-.command .finance-overview-actions a,.command .dashboard-switch{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 16px;border:1px solid #667ca65c;border-radius:10px;background:#131b2c;color:#f3f2ed;text-decoration:none;font:600 clamp(13px,1.15vw,18px)/1.2 var(--font-body);white-space:nowrap}
+.command .finance-overview-actions a{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 16px;border:1px solid #667ca65c;border-radius:10px;background:#131b2c;color:#f3f2ed;text-decoration:none;font:600 clamp(13px,1.15vw,18px)/1.2 var(--font-body);white-space:nowrap}
 .command .finance-overview-actions a.orange{background:var(--orange-action-fill,var(--orange));color:var(--midnight);border-color:var(--orange)}
-.command .finance-overview-actions a svg,.command .dashboard-switch svg{width:20px;height:20px;flex-shrink:0;stroke-width:2}
-.command .dashboard-switch{font-size:14px;padding-inline:12px;flex-shrink:0;color:#dbe6ff}
-.command .dashboard-switch svg{color:#83a8ff}
+.command .finance-overview-actions a svg{width:20px;height:20px;flex-shrink:0;stroke-width:2}
 .command .dashboard-greeting{flex-wrap:wrap}
 .command .dashboard-greeting h1{min-width:0}
 .command header .header-logout{margin:0;display:flex;flex:0 0 auto}
@@ -65,7 +63,7 @@
 .command .finance-empty-small{font:500 13px/1.5 var(--font-body);color:#a9b8cf}
 .command .finance-unavailable{padding:24px;display:grid;gap:14px;justify-items:start}
 .command .finance-unavailable .finance-overview-actions{margin-top:0}
-@media(hover:hover){.command :is(.finance-metric,.finance-text-link,.dashboard-switch):hover{border-color:#82a7ff;color:#fff}.command .finance-chart button:hover{border-color:#82a7ff}}
+@media(hover:hover){.command :is(.finance-metric,.finance-text-link):hover{border-color:#82a7ff;color:#fff}.command .finance-chart button:hover{border-color:#82a7ff}}
 @media(max-width:1250px) and (min-width:1051px){.command .finance-overview-top{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.command .finance-balance{min-height:214px}.command .finance-knight{width:51%}}
 @media(max-width:800px){
  .command .finance-overview-top,.command .finance-overview-lower{grid-template-columns:minmax(0,1fr)}
@@ -76,8 +74,8 @@
 }
 @media(max-width:650px){
  .command .dashboard-greeting{gap:7px;justify-content:space-between}
- .command .dashboard-greeting h1{flex:1 0 100%;font-size:36px}
- .command .dashboard-switch{min-height:44px;font-size:13px;flex:1;justify-content:center}
+ .command .dashboard-greeting h1{flex:1 1 auto;font-size:clamp(25px,6.5vw,36px)}
+ .command .dashboard-greeting .calendar{flex:none}
  .command .finance-overview,.command .finance-overview-top,.command .finance-overview-lower{gap:12px}
  .command .finance-overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .command .finance-overview-actions a{font-size:clamp(12px,3.5vw,14px);padding:8px 5px;gap:5px;min-width:0}

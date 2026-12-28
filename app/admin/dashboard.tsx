@@ -5,7 +5,7 @@ import {LiveReadGate} from '@/app/live-read-gate';
 import {navigateDocument} from '@/app/route-handoff';
 import { useEffect, useRef, useState } from 'react';
 import Link from '@/app/page-link';
-import { ArrowLeftRight, ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, House, LogOut, Menu, Plus, Radio, Search, Settings, Shield, Trophy, Users, Wallet, X } from 'lucide-react';
+import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, House, LogOut, Menu, Plus, Radio, Search, Settings, Shield, Trophy, Users, Wallet, X } from 'lucide-react';
 import { changePassword, logout, readDashboard } from './actions';
 import './dashboard.css';
 import './control.css';
@@ -87,7 +87,6 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   const inFixtures=fixtures||!!eventName;
   const isOverview=!!overviewMode||!children;
   const financeDock=overviewMode==='finance';
-  const switchDashboard=<Link className="dashboard-switch" href={overviewMode==='finance'?'/admin?dashboard=club':'/admin?dashboard=finance'} prefetch={false} onClick={()=>setPanel('')} aria-label={overviewMode==='finance'?'Switch dashboard to Club control':'Switch dashboard to Finance'}><ArrowLeftRight aria-hidden="true"/><span>Switch dashboard</span></Link>;
   const nav=(page:Page)=>{
     const Icon=pages[page];
     if(page==='Finance'||page==='Rankings')return <Link key={page} href={page==='Finance'?'/admin/finance/bank':'/rankings'} className={finance&&page==='Finance'?'nav-page-link selected':'nav-page-link'} aria-label={page} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
@@ -162,9 +161,9 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         <Link className="home-link" href="/home" aria-label="Home"><House/></Link>
         <SignOutForm iconOnly/>
       </header>
-      {overviewMode==='finance'&&<div className="line greeting dashboard-greeting"><h1>Finance overview</h1>{switchDashboard}</div>}
+      {overviewMode==='finance'&&<div className="line greeting dashboard-greeting"><h1>Finance overview</h1></div>}
       {children||<>
-        <div className="line greeting dashboard-greeting"><h1>Club control</h1>{switchDashboard}<button className="calendar" onClick={()=>setPanel('Calendar')}><CalendarDays/>Calendar</button></div>
+        <div className="line greeting dashboard-greeting"><h1>Club control</h1><button className="calendar" onClick={()=>setPanel('Calendar')}><CalendarDays/>Calendar</button></div>
         {error&&<button role="alert" onClick={refresh}>{error} Retry</button>}
         <Control/>
       </>}
@@ -179,7 +178,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         {data?.events.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())).map(e=><Link className="nav-page-link" key={e.id} href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>{e.name}<ChevronRight/></Link>)}{newEvent}</>}
       {panel==='Live boards'&&boards}
 
-      {(panel==='Account'||panel==='Settings')&&<><p>{name} | Administrator</p>{switchDashboard}{panel==='Settings'&&<><form noValidate onSubmit={async e=>{
+      {(panel==='Account'||panel==='Settings')&&<><p>{name} | Administrator</p>{panel==='Settings'&&<><form noValidate onSubmit={async e=>{
         e.preventDefault();
         setSaving(true);
         setPasswordError('');
