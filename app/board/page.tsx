@@ -3,7 +3,7 @@ import Link from '@/app/page-link';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,House} from 'lucide-react';
 type Fixture={complete?:boolean;active?:boolean;name:string;start:string;format:string;id:string|null};
-import './board.css';
+import './board.css'; import {Bone} from '../route-skeleton';
 import {useScorerNavigation} from '../scorer-keyboard';
 import '../scorer-keyboard.css';
 
@@ -48,7 +48,7 @@ export default function Events(){
         <button aria-pressed={!period} onClick={()=>filter('')}>All dates</button>
         {periods.map(m=><button key={m} aria-pressed={period===m} onClick={()=>filter(m)}>{new Date(m+'-01T12:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</button>)}
       </div>
-      {error?<p role="alert">Unable to load fixtures.<button onClick={refresh}>Try again</button></p>:!visible?<span className="skeleton" role="status" aria-label="Loading fixtures"/>:
+      {error?<p role="alert">Unable to load fixtures.<button onClick={refresh}>Try again</button></p>:!visible?<div role="status" aria-busy="true" aria-label="Loading fixtures" className="route-client-data">{Array.from({length:3},(_,i)=><article key={i} className="date-row" aria-hidden="true"><Bone width="64px" height={72}/><div className="route-event-copy"><Bone width="40%" height={14}/><Bone width="72%" height={25}/><Bone width="44%" height={15}/></div><Bone width="144px" height={44}/></article>)}</div>:
         !visible.length?<p>{archive?'No completed rounds for these dates.':'No fixtures scheduled for these dates.'}</p>:
         visible.map((event,i)=>{
           const date=new Date(event.start);

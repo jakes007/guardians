@@ -14,7 +14,7 @@ import {useScorerNavigation} from '../../scorer-keyboard';
 import '../../scorer-keyboard.css';
 import '../../admin/dashboard.css';
 import '../../admin/fixtures/fixtures.css';
-import '../board.css';
+import '../board.css'; import {Bone} from '../../route-skeleton';
 
 type Live=NonNullable<Awaited<ReturnType<typeof liveRound>>>;
 type EventInfo=Awaited<ReturnType<typeof availableEvents>>[number];
@@ -177,7 +177,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     <h1>{info?.name||'Join board'}</h1>
     {recovery}
     {message&&<p role="status">{message}</p>}
-    {data===undefined?<span role="status" className="skeleton" aria-label="Checking board"/>:!info?<Link className="event-card" href="/board">View live fixtures</Link>:
+    {data===undefined?<div className="route-client-data" role="status" aria-busy="true" aria-label="Checking board"><div className="stations" aria-hidden="true">{[1,2,3].map(n=><Bone key={n} height={52}/>)}</div><Bone width="42%"/><Bone height={52}/><Bone height={48}/></div>:!info?<Link className="event-card" href="/board">View live fixtures</Link>:
       otherBoard?<><p>This device is assigned to Board {otherBoard}. Leave that board before switching.</p>
         <a className="event-card" href={'/board/'+id}>Return to Board {otherBoard}</a></>:
       <form onSubmit={e=>{

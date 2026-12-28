@@ -1111,25 +1111,6 @@ dialog.visit-data-modal{--dialog-content-height:720px}
 /* An adaptive opaque handoff; layout stays intact beneath a fixed cover.
    No dialog focus restore or hidden destination layout. Cached pages skip it. */
 .guardians-route-surface{width:100%;height:100%;position:relative}
-.guardians-route-handoff{
-  display:none;position:fixed;inset:0;width:100%;height:100%;margin:0;
-  background:var(--midnight);color:var(--white);z-index:2147483647;place-items:center
-}
-html:is([data-route-handoff=pending],[data-route-handoff=revealing]) .guardians-route-handoff{display:grid}
-html:is([data-route-handoff=pending],[data-route-handoff=revealing]) dialog{visibility:hidden!important}
-html:is([data-route-handoff=pending],[data-route-handoff=revealing]) dialog::backdrop{opacity:0!important}
-html[data-route-handoff=waiting] .guardians-route-surface{pointer-events:none}
-.route-handoff-status{display:grid;justify-items:center;gap:10px;color:#a9aebd;font:500 13px var(--font-body)}
-.route-handoff-track{display:block;width:88px;height:3px;border-radius:99px;background:#1a243e;overflow:hidden;position:relative}
-.route-handoff-track::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--blue);width:44%}
-@media(prefers-reduced-motion:no-preference){
-  .route-handoff-status{animation:route-status-in .18s .35s both}
-  .route-handoff-track::after{animation:route-track 1.2s ease-in-out infinite alternate}
-}
-@keyframes route-status-in{from{opacity:0}to{opacity:1}}
-@keyframes route-track{from{transform:translateX(0)}to{transform:translateX(127%)}}
-html[data-route-handoff=revealing] .route-handoff-status{animation:none;opacity:0;transition:opacity 90ms ease-out}
-
 /* One translucent orange fill, with text contrast clipped to the moving fill.
    Pending stops short; real success alone finishes the last segment. */
 .fill-action[data-fill-state]{--action-fill:0%;position:relative;isolation:isolate;overflow:hidden;cursor:progress}

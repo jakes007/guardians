@@ -1,0 +1,50 @@
+/* Destination layouts use the same surface, typography and responsive footprint as the real routes. */
+.route-skeleton{color:var(--white);background:var(--midnight);width:100%;min-height:100dvh;box-sizing:border-box;overflow:auto}
+.route-skeleton :is(h1,h2){font:400 clamp(28px,3.4vw,58px)/1.1 var(--font-title);margin:0;text-transform:uppercase}
+.route-skeleton h2{font-size:clamp(21px,1.85vw,32px)}
+.route-bone{display:block;max-width:100%;flex-shrink:0;border-radius:8px;background:#263148;opacity:.8}
+@media(prefers-reduced-motion:no-preference){.route-bone{animation:route-bone-pulse 1.35s .22s ease-in-out infinite alternate}}
+@keyframes route-bone-pulse{from{opacity:.55}to{opacity:1}}
+.route-rail,.route-card,.route-dock{background:#101126bc;border:1px solid #aebaff36;border-radius:18px;box-shadow:inset 0 1px 1px #d7e1ff1a;padding:clamp(15px,1.6vw,28px);min-width:0}
+.route-card{display:grid;gap:14px;align-content:start}
+.route-shell-header,.route-title,.route-pair{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.route-shell-header img,.route-rail img{display:block;width:108px;object-fit:contain;max-width:100%}
+.route-filters{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px}
+.route-block-grid,.route-two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.4vw,25px)}
+.route-two{grid-template-columns:1.18fr 1fr}
+.route-placeholder-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #aebaff22;min-width:0}
+.route-placeholder-row>div{display:grid;gap:8px}
+.route-placeholder-row:last-child{border-bottom:0}
+.route-admin{position:fixed;inset:0;display:grid;grid-template-columns:clamp(220px,20vw,310px) minmax(0,1fr);gap:clamp(16px,2vw,38px);padding:14px;background:radial-gradient(ellipse at 40% 0%,#2f6bff26,transparent 45%),var(--midnight)}
+.route-rail{display:flex;flex-direction:column;gap:16px;min-height:calc(100dvh - 28px)}
+.route-rail img{width:155px;margin-bottom:14px}
+.route-admin-main{display:grid;align-content:start;gap:clamp(12px,1.4vw,25px);min-width:0;padding:4px 1vw 20px 0}
+.route-admin-main .route-shell-header img,.route-dock{display:none}
+.route-overview-top{grid-template-columns:1.25fr 1fr}
+.route-member{background:#090d1c url('/guardians/flight-lines.svg') center top/cover fixed}
+.route-member-shell{width:min(1120px,92%);margin:auto;padding-bottom:80px;display:grid;gap:18px}
+.route-member-shell .route-shell-header{min-height:84px;border-bottom:1px solid var(--line)}
+.route-member-hero{position:relative;overflow:hidden;isolation:isolate;padding:48px 0 34px;display:grid;gap:22px}
+.route-member-hero>img{position:absolute;width:min(47%,400px);right:2%;top:2%;z-index:-1;mask-image:linear-gradient(black 28%,transparent 70%)}
+.route-member-hero .route-filters{width:56%}
+ .route-public{background:#090d1c url('/guardians/flight-lines.svg') center top/cover fixed}
+.route-public>div{width:min(1200px,92%);margin:auto;display:grid;gap:18px;padding:14px 0 40px}
+.route-public .route-shell-header{min-height:62px;border-bottom:1px solid var(--line)}
+.route-static-nav{display:flex;gap:24px;color:#c4c8df;font-weight:600}
+.route-public>div{max-width:1100px}
+@media(max-width:1050px){.route-admin{grid-template-columns:minmax(0,1fr);padding:10px 3vw 14px;align-content:start}.route-rail{display:none}.route-admin-main{padding:0 0 84px}.route-admin-main .route-shell-header img{display:block;margin-inline:auto}.route-admin-main .route-shell-header>.route-bone:nth-child(3){display:none}.route-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:3vw;right:3vw;padding:8px;border-radius:24px}.route-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.route-two,.route-overview-top,.route-directory{grid-template-columns:minmax(0,1fr)}.route-block-grid:not(.route-directory){gap:7px}.route-block-grid:not(.route-directory) .route-card{padding:10px;gap:10px}.route-title{gap:8px}.route-title>.route-bone{max-width:32%}.route-shell-header{gap:8px}.route-public>div{gap:12px}.route-static-nav{gap:12px;font-size:14px}.route-member-hero{padding:30px 0 20px}.route-member-hero>.route-bone{height:64px!important}.route-member-hero .route-filters{width:70%}}
+.route-client-data{display:grid;gap:14px;min-width:0}
+.route-event-copy{display:grid;gap:8px;min-width:0}
+.route-client-data .board-heading>div{display:grid;gap:8px}
+.watch-loading .watch-grid>div .route-bone{display:block}
+.route-records-loading .route-static-nav span{padding:12px;border:1px solid transparent;border-radius:12px;font-weight:var(--weight-control)}
+.route-records-loading[data-view=results] .route-static-nav span:first-child,.route-records-loading[data-view=rankings] .route-static-nav span:last-child{border-color:var(--blue);background:#2f6bff24}
+.route-records-loading .route-record-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.route-records-loading .route-result-match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:22px;padding:20px 15%;border-top:1px solid var(--line)}
+@media(max-width:820px){.route-records-loading .route-record-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:710px){.route-records-loading .route-static-nav span{padding:10px 7px;font-size:14px}.route-records-loading .route-record-year{grid-column:1/-1}.route-records-loading .route-result-match{padding:12px;gap:9px}}
+@media(min-width:600px) and (max-width:1024px), (min-width:600px) and (max-width:1366px) and (pointer:coarse){.route-records-loading .route-logo{height:44px;display:flex;align-items:center;flex:none}.route-records-loading .route-logo img{width:140px;height:auto}}
+.route-finance-summary>.route-block-grid:not(.route-directory){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:650px){.route-finance-summary>.route-block-grid:not(.route-directory){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1024px), (max-width:1366px) and (pointer:coarse){.route-client-data .date-row>.route-bone:last-child{grid-column:1/-1;width:100%!important}}

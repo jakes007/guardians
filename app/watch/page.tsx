@@ -13,7 +13,7 @@ import '../board/board.css';
 import {MatchLegStrip,PairIdentity} from '../board/pair-members';
 import {CheckoutVisit,DartCount} from '../board/dart-count';
 import '../board/scorer.css';
-import './watch.css';
+import './watch.css'; import {Bone,PlaceholderRows} from '../route-skeleton';
 
 type Board=Feed[number]['boards'][number];
 function displayedMember(board:Board,side:number){
@@ -117,8 +117,8 @@ export default function Watch(){
     <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
       <ViewerCount count={viewers?.total}/><Radio aria-hidden="true"/><Link href="/home" aria-label="Home" title="Home"><House/></Link></header>
     <h1>Watch <em>Live</em></h1>
-    {offline?<p role="status">Reconnecting…</p>:!events?<div className="watch-loading" role="status" aria-label="Loading boards">
-      <span className="skeleton"/><div className="watch-grid">{[1,2,3].map(n=><div key={n}><span className="skeleton"/><span className="skeleton"/><span className="skeleton"/></div>)}</div></div>:
+    {offline?<p role="status">Reconnecting…</p>:!events?<div className="watch-loading" role="status" aria-busy="true" aria-label="Loading boards">
+      <Bone width="36%" height={26}/><div className="watch-grid">{[1,2,3].map(n=><div key={n}><strong>Board {n}</strong><Bone height={42}/><Bone height={42}/></div>)}</div><h2>Up next</h2><PlaceholderRows count={3}/></div>:
       null}
     {endedLink&&<p role="status">That match is no longer live. Choose another board below.</p>}
     {(events||offline)&&<div>

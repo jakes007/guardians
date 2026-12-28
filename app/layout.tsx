@@ -7,7 +7,6 @@ import {RestoreDisplayPreference} from './device-display';
 import {MemberActivity} from './member-activity';
 import { InstallPrompt } from './install-prompt';
 import { PageTransition } from './page-transition';
-import {restoreDocumentHandoffScript} from './route-handoff';
 
 export const metadata: Metadata = {
   title: 'Guardians | Club darts, together',
@@ -43,7 +42,6 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-ZA" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{__html:restoreDocumentHandoffScript}}/></head>
       <body>
         <PageTransition>{children}</PageTransition>
         <InstallPrompt />

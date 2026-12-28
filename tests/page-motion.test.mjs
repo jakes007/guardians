@@ -17,24 +17,18 @@ test('font readiness is bounded, failure resolves to a stable fallback',async()=
   assert.equal(await settleLandingTypography(Promise.reject(Error('bad font')),30),'fallback');
   assert.equal(await settleLandingTypography(new Promise(()=>{}),10),'fallback');
 });
-test('the shared route handoff covers old page and modals, waits for destination and has a recovery timeout',()=>{
+test('route navigation exposes destination skeletons without an opaque global cover',()=>{
   const read=p=>readFileSync(p,'utf8');
   const root=read('app/page-transition.tsx'),css=read('app/globals.css'),intro=read('app/intro-gate.tsx');
   assert.ok(!root.includes('ViewTransition'));
   assert.ok(!css.includes('@view-transition{navigation:auto}'));
-  assert.ok(root.includes('current.current===pending.from'));
-  assert.ok(root.includes('root.querySelector(routePending)'));
-  assert.ok(root.includes('setTimeout(finish,15000)'));
-  assert.ok(root.includes('setTimeout(showCover,routeCoverDelayMs)'));
-  assert.ok(root.includes("if(html.dataset.routeHandoff!=='pending'){clear();return}"));
-  assert.ok(!root.includes('showModal()'));
-  assert.ok(read('app/route-handoff.ts').includes('routeCoverDelayMs=180'));
-  assert.ok(read('app/route-handoff.ts').includes('a.shown===true'));
-  assert.ok(!css.includes('html[data-route-handoff=pending] .guardians-route-surface{visibility:hidden}'));
-  assert.ok(css.includes('dialog{visibility:hidden!important}'));
+  assert.ok(!root.includes('guardians-route-handoff'));
+  assert.ok(!css.includes('.guardians-route-handoff'));
+  assert.ok(!read('app/layout.tsx').includes('restoreDocumentHandoffScript'));
+  assert.ok(root.includes('prepareLandingTypography'));
   assert.ok(css.includes('.fill-action[data-fill-state=filled]{--action-fill:100%!important'));
-  assert.ok(read('app/admin/loading.tsx').includes('data-route-loading'));
-  assert.ok(read('app/player/loading.tsx').includes('data-route-loading'));
+  assert.ok(read('app/admin/loading.tsx').includes('RouteSkeleton'));
+  assert.ok(read('app/player/loading.tsx').includes('RouteSkeleton'));
   assert.ok(read('app/page-link.tsx').includes('if(!cancelled&&changesPage)beginRouteHandoff(destination)'));
   assert.ok(intro.includes('settleLandingTypography(prepareLandingTypography())'));
   assert.ok(intro.includes('startActionFill(button,enterFillMs)'));

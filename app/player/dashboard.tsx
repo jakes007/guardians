@@ -1,6 +1,6 @@
 'use client';
 
-import {navigateDocument} from '@/app/route-handoff';
+import {navigateDocument} from '@/app/route-handoff'; import {Bone,PlaceholderRows} from '../route-skeleton';
 import Link from '@/app/page-link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useState,useTransition,useRef} from 'react';
@@ -213,8 +213,8 @@ export function Dashboard({data,preview=false,initialUnread=0,openInbox=false,pu
       <button aria-pressed={!club} onClick={()=>showClub(false)}>My statement</button>
       <button aria-pressed={club} onClick={()=>openClub()}>Club statement</button>
     </div>
-    {club&&!cash?<article>{failed?<button onClick={()=>openClub()}>Couldn’t load club statement | Retry</button>:<p role="status">Loading club statement…</p>}</article>:
-      !club&&!data.entriesLoaded&&!personalEntries?<article>{statementError?<button onClick={()=>retryStatement(v=>v+1)}>Couldn't load my statement | Retry</button>:<p role="status">Loading my statement.</p>}</article>:
+    {club&&!cash?<article>{failed?<button onClick={()=>openClub()}>Couldn’t load club statement | Retry</button>:<div role="status" aria-busy="true" aria-label="Loading club statement"><div className="route-filters"><Bone height={52}/><Bone height={52}/><Bone height={52}/></div><PlaceholderRows count={5}/></div>}</article>:
+      !club&&!data.entriesLoaded&&!personalEntries?<article>{statementError?<button onClick={()=>retryStatement(v=>v+1)}>Couldn't load my statement | Retry</button>:<div role="status" aria-busy="true" aria-label="Loading my statement"><div className="route-filters"><Bone height={52}/><Bone height={52}/><Bone height={52}/></div><PlaceholderRows count={5}/></div>}</article>:
       <Statement key={String(club)} club={club} entries={club?cash!:data.entriesLoaded?entries:personalEntries!} account={club?'':account} select={select}/>}</>:<>
       <article className="performance"><div className="pair"><h2>{tab?'My game':'Personal stats'}</h2>
       {tab?<div className="steps"><button aria-label="Earlier practice" disabled={night>=nights.length-1} onClick={()=>setNight(night+1)}><ChevronLeft/></button>

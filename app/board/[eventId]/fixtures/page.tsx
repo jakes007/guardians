@@ -13,7 +13,7 @@ import {DialogSkeleton} from '../../../modal-skeleton';
 import '../../../admin/dashboard.css';
 import '../../../admin/fixtures/fixtures.css';
 import '../../board.css';
-import './public.css';
+import './public.css'; import {Bone,PlaceholderRows} from '../../../route-skeleton';
 import {useScorerNavigation} from '../../../scorer-keyboard';
 import '../../../scorer-keyboard.css';
 
@@ -86,7 +86,7 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
       <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
       <Link href="/home" className="event-nav-home" aria-label="Home" title="Home"><House size={22}/></Link></nav>
     {failed&&<p role="status">Reconnecting to fixtures…</p>}
-    {event===undefined?<div className="skeleton" role="status" aria-label="Loading table"/>:!event||!stage?<h1>Fixtures not available</h1>:<>
+    {event===undefined?<div className="route-client-data" role="status" aria-busy="true" aria-label="Loading fixture table"><div className="board-heading"><div><Bone width="min(300px,70vw)" height={44}/><Bone width="200px"/></div></div><div className="route-filters" aria-hidden="true"><Bone height={44}/><Bone height={44}/></div><section className="route-card"><PlaceholderRows count={6}/></section></div>:!event||!stage?<h1>Fixtures not available</h1>:<>
       <div className="board-heading">
         <div><h1>{event.name}</h1><span>{event.scheduleOnly?event.participantType+' | '+(event.active&&data?'Active | ':'Upcoming | '):data?.complete?'Complete | ':data?<Radio size={18}/>:'Upcoming | '}Round {stage.index+1} | {stage.kind}{data&&' | '+data.r.game}{event.scheduleOnly&&data&&event.participantType!=='Singles'&&' | '+(data.r.doubleIn?'Double in & out':'Double out')}{!data&&stage.layout&&event.scheduleOnly&&event.participantType!=='Singles'&&' | '+stage.layout.game+' | '+(stage.layout.doubleIn?'Double in & out':'Double out')}</span></div>
         {event.active&&!event.scheduleOnly&&<Link className="join-station" href={'/board/'+eventId}><LockKeyhole size={17}/>Join board<ArrowRight size={18}/></Link>}
