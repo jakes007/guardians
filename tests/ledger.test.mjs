@@ -84,3 +84,12 @@ test('only faithful ordinary ledger transactions can be prefilled for editing',a
  assert.equal(editableLedgerDraft({...row,voided:true}),null);
  const opening=editableLedgerDraft({...row,kind:'Opening balance',cents:0,shares:{[id]:-7400}});assert.equal(opening.credit,true);assert.equal(opening.amount,'74.00');
 });
+test('additional charges require exact positive per-member amounts, selected members and a description',async()=>{
+ const {editableLedgerDraft}=await import('../lib/ledger.ts');
+ const d={...draft,id:players[0],kind:'Additional charge',category:'Member subs',note:'Oche fee',amount:'1.23'};
+ const a=allocation(d);assert.deepEqual(Object.values(a.shares),[123,123,123]);assert.equal(a.cents,0);
+ for(const patch of [{note:' '},{players:[]},{category:'Wine bill'},{amount:'0'},{amount:'1.234'},{amount:'9999999.99'}])assert.equal(allocation({...d,...patch}),null);
+ assert.deepEqual(allocation({...d,players:[...players].reverse()}),a);
+ assert.equal(editableLedgerDraft({...d,...a,names:{},created:1,voided:false}).note,d.note);
+ const result=statement([{...d,...a}],players[0],'Member subs','');assert.equal(result.closing,123);assert.equal(result.items[0].entry.note,'Oche fee');
+});

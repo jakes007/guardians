@@ -1,5 +1,5 @@
 export const accounts=['Member subs','Wine bill','Other'] as const;
-export const operations=['Opening balance','Payment','Expense','Subscription','Wine split'] as const;
+export const operations=['Opening balance','Payment','Expense','Subscription','Additional charge','Wine split'] as const;
 export type Operation=typeof operations[number];
 export type WineRoundingMode='previous'|'next'|'custom'|'original'|'custom-per-member';
 export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean;revision?:number;wineBillCents?:number;wineRounding?:WineRoundingMode};
@@ -61,7 +61,7 @@ export function allocation(d:Draft){
     d.players.length>200||new Set(d.players).size!==d.players.length||
     d.players.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))||
     typeof d.amount!=='string'||!/^\d{1,7}(\.\d{1,2})?$/.test(d.amount)||
-    typeof d.note!=='string'||d.note.length>100||d.category==='Other'&&!d.note.trim()||
+    typeof d.note!=='string'||d.note.length>100||(d.category==='Other'||d.kind==='Additional charge')&&!d.note.trim()||
     !/^\d{4}-\d{2}-\d{2}$/.test(d.day)||!Number.isFinite(Date.parse(d.day))||
     new Date(d.day).toISOString().slice(0,10)!==d.day)return null;
   const n=d.players.length,total=amountCents(d.amount)!,shares:Record<string,number>={};
@@ -91,9 +91,9 @@ export function allocation(d:Draft){
     d.players.forEach(id=>shares[id]=selected.perPerson);
     return {shares,cents:d.paidByClub?-total:0,wineBillCents:total,wineRounding:selected.mode};
   }
-  if(d.kind==='Subscription'){
-    if(!n||d.category!=='Member subs')return null;
-    d.players.forEach(id=>shares[id]=total);
+  if(d.kind==='Subscription'||d.kind==='Additional charge'){
+    if(!n||d.category!=='Member subs'||(d.kind==='Additional charge'&&total*n>999999999))return null;
+    (d.kind==='Additional charge'?[...d.players].sort():d.players).forEach(id=>shares[id]=total);
     return {shares,cents:0};
   }
   if(d.kind==='Payment'&&d.category!=='Other'){
@@ -109,17 +109,17 @@ export function editableLedgerDraft(row:Entry):Draft|null{
   if(row.voided||row.kind==='Wine split'||!operations.includes(row.kind as Operation))return null;
   const ids=Object.keys(row.shares),players=row.category==='Other'&&row.kind==='Payment'?Object.keys(row.names):ids;
   const amount=Math.abs(row.cents||Object.values(row.shares)[0]||0);
-  const draft:Draft={id:row.id,kind:row.kind as Operation,category:row.category,day:row.day,note:row.category==='Other'?row.note:'',amount:(amount/100).toFixed(2),players,credit:row.kind==='Opening balance'&&(row.cents||Object.values(row.shares)[0]||0)<0,paidByClub:false};
+  const draft:Draft={id:row.id,kind:row.kind as Operation,category:row.category,day:row.day,note:row.category==='Other'||row.kind==='Additional charge'?row.note:'',amount:(amount/100).toFixed(2),players,credit:row.kind==='Opening balance'&&(row.cents||Object.values(row.shares)[0]||0)<0,paidByClub:false};
   const values=allocation(draft);
   if(!values||values.cents!==row.cents||JSON.stringify(Object.entries(values.shares).sort())!==JSON.stringify(Object.entries(row.shares).sort()))return null;
   return draft;
 }
 
 export function balances(rows:Entry[],names:Record<string,string>){
-  const people=new Map(Object.entries(names).map(([id,name])=>[id,{id,name,opening:0,charged:0,paid:0}]));
+  const people=new Map<string,{id:string;name:string;opening:number;charged:number;paid:number;additionalCharged?:number}>(Object.entries(names).map(([id,name])=>[id,{id,name,opening:0,charged:0,paid:0}]));
   for(const row of rows)if(!row.voided)for(const [id,n] of Object.entries(row.shares)){
     const p=people.get(id)||{id,name:row.names[id]||'Former player',opening:0,charged:0,paid:0};
-    if(row.kind==='Opening balance')p.opening+=n;else if(n>0)p.charged+=n;else p.paid-=n;
+    if(row.kind==='Opening balance')p.opening+=n;else if(n>0){p.charged+=n;if(row.kind==='Additional charge')p.additionalCharged=(p.additionalCharged||0)+n}else p.paid-=n;
     people.set(id,p);
   }
   return [...people.values()].map(p=>({...p,due:p.opening+p.charged-p.paid})).sort((a,b)=>b.due-a.due||a.name.localeCompare(b.name));

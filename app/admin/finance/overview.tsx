@@ -31,7 +31,7 @@ function MemberPayments({data}:{data:Data}){
   const firstValue=bank?money(first):String(first),secondValue=bank?money(second):String(second);
   const title=bank?'Bank cash flow':wine?'Wine bill':'Member payments';
   const Icon=bank?Landmark:wine?Wine:Coins;
-  const description=bank?firstValue+' income, '+secondValue+' expenses, excluding opening balance':assessed?paid+' paid up, '+outstanding+' outstanding, '+assessed+' assessed '+(wine?'wine':'subscription')+' accounts':'No assessed '+(wine?'wine':'subscription')+' accounts';
+  const description=bank?firstValue+' income, '+secondValue+' expenses, excluding opening balance':assessed?paid+' paid up, '+outstanding+' outstanding, '+assessed+' assessed '+(wine?'wine':'member')+' accounts':'No assessed '+(wine?'wine':'member')+' accounts';
   const footnote=bank?(total?'Net cash flow '+money(data.income-data.expenses):'No income or expenses recorded'):assessed?assessed+' assessed accounts'+(wine?' | Due '+money(data.wine.amountDue):''):(wine?'No wine charges yet':'No subs charged yet');
   const circumference=2*Math.PI*48;
   return <section className="glass finance-members" aria-labelledby="member-payments-title">
@@ -114,7 +114,7 @@ export default function FinanceOverview({data}:{data:Data|null}){
     <div className="finance-overview-metrics">
       <Link className="glass finance-metric finance-income" href="/admin/finance/bank"><ArrowDownLeft aria-hidden="true"/><span>Income<small>All dates</small></span><strong>{money(data.income)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
       <Link className="glass finance-metric finance-expense" href="/admin/finance/bank"><ArrowUpRight aria-hidden="true"/><span>Expenses<small>All dates</small></span><strong>{money(data.expenses)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
-      <Link className="glass finance-metric finance-due" href="/admin/finance/subs"><Coins aria-hidden="true"/><span>Outstanding subs<small>All dates</small></span><strong>{money(data.outstanding)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
+      <Link className="glass finance-metric finance-due" href="/admin/finance/subs"><Coins aria-hidden="true"/><span>Member outstanding<small>All dates</small></span><strong>{money(data.outstanding)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
     </div>
     <div className="finance-overview-lower"><CashFlow months={data.cashFlow}/><RecentActivity rows={data.rows}/></div>
   </div>

@@ -72,7 +72,8 @@ export async function postEntry(d:Draft){
   const key=d.kind==='Opening balance'?digest('opening:'+d.category+':'+(d.players[0]??'club')).slice(0,36):d.id;
   const {db}=services(),ref=db.collection('clubLedger').doc(key);
   const originalNote=d.note.trim();
-  const note=d.category==='Other'?capitalizeFinanceDescription(originalNote):originalNote;
+  const described=d.category==='Other'||d.kind==='Additional charge';
+  const note=described?capitalizeFinanceDescription(originalNote):originalNote;
   const signatureFor=(value:string)=>digest(JSON.stringify([d.day,d.kind,d.category,value,values]));
   const signature=signatureFor(note);
   return db.runTransaction(async tx=>{
@@ -95,7 +96,7 @@ export async function postEntry(d:Draft){
         names[p.id]=p.get('firstName')+' '+p.get('surname');
       }
     }
-    const entry={created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.category==='Other'?note:d.kind,names,...values};
+    const entry={created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:described?note:d.kind,names,...values};
     const result={id:key,voided:false,...entry} satisfies Entry;
     if(summary){try{writeSummary(tx,summaryRef,adjustLedgerSummary(summary,result,1))}catch{tx.delete(summaryRef)}}
     tx.create(ref,{signature,by:admin.uid,...entry});
@@ -109,7 +110,7 @@ export async function editEntry(d:Draft,created:number,expectedRevision:number){
   if(!await sameOrigin()||!d||!valid(d.id)||!Number.isSafeInteger(created)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||!await allowAttempt('ledger:'+admin.uid,80))return false;
   const values=allocation(d);
   if(!values||d.kind==='Wine split')return false;
-  const note=d.category==='Other'?capitalizeFinanceDescription(d.note.trim()):d.kind;
+  const note=d.category==='Other'||d.kind==='Additional charge'?capitalizeFinanceDescription(d.note.trim()):d.kind;
   const requestSignature=digest(JSON.stringify([d.day,d.kind,d.category,note,Object.entries(values.shares).sort(),values.cents,[...d.players].sort()]));
   const {db}=services(),ref=db.collection('clubLedger').doc(d.id);
   return db.runTransaction(async tx=>{

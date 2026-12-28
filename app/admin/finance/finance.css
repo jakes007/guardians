@@ -174,3 +174,11 @@
 .guardian-admin .ledger dialog .book-options.entry-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px;align-items:stretch}
 .guardian-admin .ledger dialog .entry-categories>button{width:100%;min-width:0;min-height:44px;text-align:center;justify-content:center;white-space:normal;line-height:1.2;padding:8px 5px}
 @media(max-width:420px){.guardian-admin .ledger dialog .book-options.entry-categories{gap:6px}.guardian-admin .ledger dialog .entry-categories>button{font-size:clamp(11px,3.3vw,13px);padding-inline:3px}}
+/* Additional charges are separate assessments, not cash expenses. */
+.guardian-admin .ledger .subs-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+.guardian-admin .ledger .additional-charge-button{border-color:#6895ff;background:#20376b;color:#fff}
+.guardian-admin .ledger .additional-preview{display:grid;gap:8px;border:1px solid var(--edge);border-radius:12px;padding:12px;color:var(--soft)}
+.guardian-admin .ledger .additional-preview>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.guardian-admin .ledger .additional-preview strong{color:var(--orange);text-align:right;overflow-wrap:anywhere}
+@media(max-width:680px){.guardian-admin .ledger .subs-title .opening{grid-column:auto}.guardian-admin .ledger .subs-title button:not(.opening){white-space:normal;line-height:1.2}}
+@media(max-width:540px){.guardian-admin .ledger .subs-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.guardian-admin .ledger .subs-summary>div:last-child{grid-column:auto;border-left:1px solid var(--line)}.guardian-admin .ledger .subs-summary>div:nth-child(3){border-left:0}}

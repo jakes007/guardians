@@ -157,3 +157,25 @@ test('edit ordinary entries atomically rebalances months and members, retains au
  assert(await deleteEntry(wine.id,wine.created));
  globalThis.financeAdmin=false;await assert.rejects(editEntry(changed,row.created,1),/denied/);globalThis.financeAdmin=true;
 });
+test('additional charges preserve fixed subs, exact member debt, labels, bank and atomic edits/deletion',async()=>{
+ globalThis.financeAdmin=true;
+ const before=await accountsData('subs'),beforeBank=(await accountsData('bank')).bankTotals;
+ const previous=before.members.find(p=>p.id===member);
+ const input={id:id(5100),kind:'Additional charge',category:'Member subs',note:'khokis. oche fee',day:'2026-12-15',amount:'12.35',players:[member],paidByClub:true};
+ writes.length=0;
+ assert.equal(await postEntry({...input,note:' '}),false);
+ assert.equal(writes.length,0);
+ const row=await postEntry(input);assert.ok(row);assert.equal(row.note,'Khokis. Oche fee');assert.equal(row.cents,0);assert.equal(row.shares[member],1235);
+ assert.deepEqual(writes.sort(),['clubLedger/'+row.id,ledgerSummaryPath].sort());
+ const view=await accountsData('subs'),p=view.members.find(v=>v.id===member);
+ assert.equal(p.charged,previous.charged+1235);assert.equal(p.additionalCharged,1235);assert.equal(p.charged-p.additionalCharged,previous.charged);
+ assert.equal(p.due,previous.due+1235);assert.deepEqual((await accountsData('bank')).bankTotals,beforeBank);
+ assert.equal((await accountsData('subs','','khokis')).rows[0].note,row.note);
+ const updated=await editEntry({...input,note:'replacement khokis',amount:'18.90'},row.created,0);
+ assert.equal(updated.note,'Replacement khokis');assert.equal(updated.cents,0);assert.equal(updated.shares[member],1890);
+ assert.equal((await accountsData('subs')).members.find(v=>v.id===member).additionalCharged,1890);
+ assert.equal(await deleteEntry(row.id,row.created,0),false);
+ assert(await deleteEntry(row.id,row.created,1));
+ assert.deepEqual((await accountsData('subs')).members.find(v=>v.id===member),previous);
+ assert.deepEqual((await accountsData('bank')).bankTotals,beforeBank);
+});

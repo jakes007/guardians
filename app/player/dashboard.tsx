@@ -100,7 +100,7 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
     {items.slice().reverse().map((r,i)=>{
       const after=balance;
       balance-=r.cents;
-      return <div className="row" key={i}><div><small>{date(r.day)}</small><strong>{r.category}{!club&&(r.cents<0?' | Payment':' | Charge')}</strong></div>
+      return <div className="row" key={i}><div><small>{date(r.day)}</small><strong>{r.category}{!club&&('description' in r&&r.description?' | Additional charge':r.cents<0?' | Payment':' | Charge')}</strong>{!club&&'description' in r&&r.description&&<small>{r.description}</small>}</div>
         <div><strong data-result={(club?r.cents>0:r.cents<0)?'Win':'Charge'}>{r.cents<0?'−':'+'}{money(Math.abs(r.cents))}</strong>
           <small>{!club&&after<0?'Credit':'Balance'} {money(club?after:Math.abs(after))}</small></div></div>;
     })}

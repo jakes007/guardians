@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {makeRound} from '../lib/fixtures.ts';
 const a='a'.repeat(36),b='b'.repeat(36);
-let user,reads=0,logs=0;
+let user,reads=0,logs=0,additionalFixture=false;
 const doc=(data,id='0')=>({id,exists:true,get:key=>typeof key==='string'?data[key]:data.shares[key.id]});
 const ref={collection:name=>({doc:id=>({name,id})})};
 const db={
@@ -27,7 +27,7 @@ const db={
           assert.equal(first.id,user);
           return {get:async()=>({docs:[
             doc({shares:{[a]:850,[b]:9999},day:'2026-12-09',category:'Wine bill',created:1,note:'private'}),
-            doc({shares:{[a]:501,[b]:199},category:'Member subs',voidedAt:1234})]})};
+            doc({shares:{[a]:501,[b]:199},category:'Member subs',voidedAt:1234}),...(additionalFixture?[doc({shares:{[a]:1235,[b]:9999},category:'Member subs',day:'2026-12-10',created:4,kind:'Additional charge',note:'Oche fee'})]:[])]})};
         }};
       }
       assert.deepEqual([name,field,op,value],['events','ids','array-contains',user]);
@@ -49,7 +49,7 @@ const hooks=registerHooks({resolve(path,ctx,next){
   if(path.startsWith('@/lib/'))return next(new URL('../'+path.slice(2)+'.ts',import.meta.url).href,ctx);
   return next(['./club-results','./fixtures','./scoring','./stored-match-totals'].includes(path)?path+'.ts':path,ctx);
 }});
-const {playerData,previewData}=await import('../app/player/data.ts');
+const {playerData,previewData,readPlayerLedger}=await import('../app/player/data.ts');
 const {clubStatement}=await import('../app/player/club.ts');
 hooks.deregister();
 test('no membership means no finance or event query',async()=>{
@@ -76,4 +76,12 @@ test('club statement exposes cash flow without personal shares, opening debts or
   const entries=await clubStatement();
   assert.deepEqual(entries.map(r=>[r.category,r.cents]),[['Lights',-400],['Alex Smith | Member subs',1500]]);
   assert(!JSON.stringify(entries).includes('private'));
+});
+
+test('additional charge statement exposes only the requested members share and its public description with one query',async()=>{
+ user=a;additionalFixture=true;const before=reads;
+ const ledger=await readPlayerLedger(db,a);assert.equal(reads,before+1);
+ assert.equal(ledger.length,2);assert.equal(ledger[1].description,'Oche fee');assert.equal(ledger[1].cents,1235);assert.equal(ledger[1].category,'Member subs');
+ assert.equal(ledger[0].description,undefined);assert(!JSON.stringify(ledger).includes('9999'));assert(!JSON.stringify(ledger).includes('private'));
+ additionalFixture=false;
 });

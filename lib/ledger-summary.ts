@@ -1,7 +1,7 @@
 import type {Entry} from './ledger';
 // Exact integer-cent rollup, plus compact searchable transaction index.
 // No raw payment credentials or new public records. Source ledger is unchanged.
-type Member={opening:number;charged:number;paid:number;count:number};
+type Member={opening:number;charged:number;paid:number;count:number;additionalCharged?:number};
 type IndexRow={id:string;day:string;created:number;category:string;kind:string;cents:number;search:string;names:Record<string,string>;voided:boolean};
 type Month={bank:[number,number,number];members:Record<string,Record<string,Member>>};
 export type LedgerSummary={version:1;index:Record<string,IndexRow>;months:Record<string,Month>};
@@ -29,7 +29,7 @@ export function adjustLedgerSummary(summary:LedgerSummary,row:Entry,direction:1|
     const v=group[id]??=member();
     v.count+=direction;
     if(row.kind==='Opening balance')v.opening+=direction*cents;
-    else if(cents>0)v.charged+=direction*cents;
+    else if(cents>0){v.charged+=direction*cents;if(row.kind==='Additional charge'){v.additionalCharged=(v.additionalCharged||0)+direction*cents;if(!v.additionalCharged)delete v.additionalCharged}}
     else v.paid-=direction*cents;
     if(v.count===0)delete group[id];
     else if(v.count<0)throw Error('Ledger count mismatch');
@@ -43,13 +43,13 @@ export function ledgerView(summary:LedgerSummary,section:string,period:string,qu
   const scope=all.filter(r=>(bank?r.cents!==0:r.category===category)&&r.day.startsWith(period));
   const matching=scope.filter(r=>r.search.includes(query.trim().toLowerCase()));
   const last=Math.max(0,Math.ceil(matching.length/size)-1);page=Math.max(0,Math.min(last,page));
-  const people=new Map(Object.entries(names).map(([id,name])=>[id,{id,name,...member()}]));
+  const people=new Map<string,Member&{id:string;name:string}>(Object.entries(names).map(([id,name])=>[id,{id,name,...member()}]));
   const former:Record<string,string>={};for(const row of scope)if(!row.voided)for(const [id,name] of Object.entries(row.names))former[id]??=name;
   let opening=0,incoming=0,spent=0;
   for(const [month,stats] of Object.entries(summary.months)){
     if(!period||month<=period){if(period&&month<period)opening+=stats.bank[0]+stats.bank[1]-stats.bank[2];else{opening+=stats.bank[0];incoming+=stats.bank[1];spent+=stats.bank[2]}}
     if(!bank&&(!period||month===period))for(const [id,v] of Object.entries(stats.members[category]||{})){
-      const p=people.get(id)??{id,name:former[id]||'Former player',...member()};p.opening+=v.opening;p.charged+=v.charged;p.paid+=v.paid;p.count+=v.count;people.set(id,p);
+      const p=people.get(id)??{id,name:former[id]||'Former player',...member()};p.opening+=v.opening;p.charged+=v.charged;p.paid+=v.paid;p.count+=v.count;if(v.additionalCharged)p.additionalCharged=(p.additionalCharged||0)+v.additionalCharged;people.set(id,p);
     }
   }
   const members=[...people.values()].map(({count,...p})=>({...p,due:p.opening+p.charged-p.paid})).sort((a,b)=>b.due-a.due||a.name.localeCompare(b.name));

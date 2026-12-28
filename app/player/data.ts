@@ -10,11 +10,11 @@ import {clubDay} from '@/lib/ledger';
 export async function readPlayerLedger(db:Firestore,id:string){
   const share=new FieldPath('shares',id);
   const docs=await db.collection('clubLedger').where(share,'!=',null)
-    .select(share,'kind','day','category','created','voidedAt').get();
+    .select(share,'kind','day','category','created','voidedAt','note').get();
   return docs.docs.flatMap(doc=>{
     const cents=doc.get(share),category=doc.get('category');
     if(doc.get('voidedAt')||!Number.isSafeInteger(cents)||!['Member subs','Wine bill'].includes(category))return [];
-    return [{opening:doc.get('kind')==='Opening balance',category:String(category),day:String(doc.get('day')||clubDay(doc.get('created'))),created:Number(doc.get('created')),cents:Number(cents)}];
+    return [{opening:doc.get('kind')==='Opening balance',category:String(category),day:String(doc.get('day')||clubDay(doc.get('created'))),created:Number(doc.get('created')),cents:Number(cents),...(doc.get('kind')==='Additional charge'?{description:String(doc.get('note')||'Additional charge')}: {})}];
   }).sort((a,b)=>a.day.localeCompare(b.day)||a.created-b.created);
 }
 
