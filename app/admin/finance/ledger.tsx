@@ -109,7 +109,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   return <div className="ledger">
     <div className="book-title"><h1>{titles[index]}</h1><div>
       <button className="opening" onClick={()=>bankOpening?inspect(bankOpening):open('Opening balance')}><Wallet/>Opening balance</button>
-      <button className={bank?'bank-payment':undefined} onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
+      <button className="bank-payment" onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
       <button className={bank?"bank-expense":"orange"} onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
     </div></div>
     <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>

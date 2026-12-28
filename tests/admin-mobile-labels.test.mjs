@@ -81,3 +81,9 @@ test('desktop Recent activity hides only the fifth and later loaded rows, not ot
  const css=readFileSync('app/admin/finance/overview.css','utf8');
  assert.match(css,/@media\(min-width:1051px\)\{\s*\.command \.finance-recent-rows>\.book-row:nth-child\(n\+5\)\{display:none\}/);
 });
+test('Record payment retains the shared green style on every finance ledger section',()=>{
+ const ledger=readFileSync('app/admin/finance/ledger.tsx','utf8'),overview=readFileSync('app/admin/finance/overview.tsx','utf8'),css=readFileSync('app/admin/finance/finance.css','utf8');
+ assert.ok(ledger.includes('className="bank-payment" onClick={()=>open(\'Payment\')}'));
+ assert.ok(overview.includes('className="bank-payment"'));
+ assert.match(css,/\.bank-payment\{background:#176348/);
+});
