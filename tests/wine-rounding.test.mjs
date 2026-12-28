@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocation,amountCents,roundWineShare,wineRoundingOptions,wineEntryAmounts,bankTotals,balances,statement} from '../lib/ledger.ts';
+import {allocation,amountCents,roundWineShare,wineRoundingOptions,wineCustomOption,wineEntryAmounts,bankTotals,balances,statement} from '../lib/ledger.ts';
 import {emptySummary,adjustLedgerSummary,ledgerView} from '../lib/ledger-summary.ts';
 const players=['a','b','c'].map(x=>x.repeat(36)),names=Object.fromEntries(players.map((id,i)=>[id,'Member '+(i+1)]));
 const draft={id:'x',kind:'Wine split',category:'Wine bill',day:'2026-12-01',note:'',amount:'222.90',players,paidByClub:true};
@@ -70,4 +70,26 @@ test('manual amounts and historic exact splits retain unchanged stored accountin
  const legacy={...draft,shares:{[players[0]]:7430,[players[1]]:7430,[players[2]]:7430},cents:-22290};
  assert.deepEqual(wineEntryAmounts(legacy),{supplierCents:22290,charged:22290,difference:0,mode:undefined});
  assert.deepEqual(wineEntryAmounts({...legacy,cents:0}),{supplierCents:22290,charged:22290,difference:0,mode:undefined});
+});
+test('custom collection total is exact and deterministically divided without changing supplier expense',()=>{
+ const custom={...draft,wineRounding:'custom',wineCustomTotal:'230.00'};
+ assert.deepEqual(wineCustomOption('222.90',3,'230.00'),{perPerson:7666,remainder:2,charged:23000,difference:710});
+ const a=allocation(custom);
+ assert.deepEqual(a,{shares:{[players[0]]:7667,[players[1]]:7667,[players[2]]:7666},cents:-22290,wineBillCents:22290,wineRounding:'custom'});
+ assert.deepEqual(allocation({...custom,players:[...players].reverse()}),a);
+ assert.equal(allocation({...custom,paidByClub:false}).cents,0);
+ assert.equal(wineEntryAmounts({...custom,...a}).difference,710);
+ assert.equal(wineCustomOption('222.90',3,'210').difference,-1290);
+ assert.equal(wineCustomOption('222.90',3,'222.90').difference,0);
+ for(const value of [undefined,'','0','0.02','-2','1.001','10000000','Infinity',230])assert.equal(allocation({...custom,wineCustomTotal:value}),null);
+ assert.equal(allocation({...custom,wineRounding:undefined}),null);
+ assert.equal(allocation({...custom,wineRounding:'previous'}).shares[players[0]],7000);
+ assert.equal(roundWineShare(22290,3,'custom'),null);
+});
+test('default original split preserves exact cents; changing or removing an alternative restores it',()=>{
+ const original=allocation({...draft,wineRounding:'original',amount:'222.91',wineCustomTotal:'999'});
+ assert.equal(original.cents,-22291);assert.equal(original.wineRounding,'original');
+ assert.deepEqual(Object.values(original.shares),[7431,7430,7430]);
+ assert.equal(wineEntryAmounts({...draft,...original}).difference,0);
+ assert.deepEqual(allocation({...draft,amount:'222.91',players:[...players].reverse(),wineRounding:'original'}),original);
 });

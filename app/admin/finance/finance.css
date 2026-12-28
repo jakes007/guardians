@@ -137,8 +137,17 @@
 .guardian-admin .ledger .wine-rounding{display:grid;gap:10px;border:1px solid var(--edge);border-radius:12px;padding:12px;min-width:0}
 .guardian-admin .ledger .wine-rounding :is(p,small){margin:0;color:var(--soft);line-height:1.35}
 .guardian-admin .ledger .wine-rounding-original{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.guardian-admin .ledger .wine-rounding-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
-.guardian-admin .ledger .wine-rounding-choices>button{display:grid;justify-items:start;text-align:left;gap:6px;padding:10px;min-width:0;white-space:normal;line-height:1.3}
+.guardian-admin .ledger .wine-rounding-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.guardian-admin .ledger .wine-rounding-choices>button{display:grid;grid-row:span 5;grid-template-rows:subgrid;justify-items:start;align-items:start;text-align:left;gap:6px;padding:10px;min-width:0;white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+.guardian-admin .ledger .wine-rounding-choices>button:only-child{grid-column:1/-1}
+.guardian-admin .ledger :is(.wine-rounding-total,.wine-rounding-difference){display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;text-align:left}
+.guardian-admin .ledger .wine-rounding-choices>button>strong{display:grid;gap:1px}
+.guardian-admin .ledger .wine-custom{display:grid;gap:8px;padding:12px;border:1px solid var(--edge);border-radius:10px;min-width:0}
+.guardian-admin .ledger .wine-custom input{width:100%;font-size:16px}
+.guardian-admin .ledger .wine-custom-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.guardian-admin .ledger .wine-custom-preview>.wine-rounding-difference,.guardian-admin .ledger .wine-custom-preview>small{grid-column:1/-1}
+.guardian-admin .ledger .wine-custom>button{justify-content:center;min-height:44px}
+@media(max-width:420px){.guardian-admin .ledger .wine-rounding{padding:8px}.guardian-admin .ledger .wine-rounding-choices>button{padding:8px;font-size:12px}.guardian-admin .ledger .wine-rounding-choices>button strong{font-size:16px}}
 .guardian-admin .ledger .wine-rounding-choices>button strong{font-size:clamp(16px,3vw,21px);color:var(--orange)}
 .guardian-admin .ledger .wine-rounding-choices>button[aria-pressed=true]{border-color:var(--blue);background:#20376b}
 .guardian-admin .ledger .wine-rounding-choices>button:disabled{opacity:.6;cursor:not-allowed}

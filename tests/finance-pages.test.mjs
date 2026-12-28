@@ -82,6 +82,24 @@ test('new wine splits retain supplier cents and chosen mode through the actual l
  assert(await deleteEntry(previous.id,previous.created));assert.equal((await accountsData('bank')).bankTotals[2],0);
  assert.equal((await accountsData('wine')).members.find(p=>p.id===member).due,8000);
  assert(await deleteEntry(next.id,next.created));assert.equal((await accountsData('wine')).members.find(p=>p.id===member).due,0);
+ const customDraft={...base,id:id(3003),wineRounding:'custom',wineCustomTotal:'230.00'};
+ writes.length=0;
+ const custom=await postEntry(customDraft);
+ assert.equal(custom.cents,-22290);assert.equal(custom.wineBillCents,22290);assert.equal(custom.wineRounding,'custom');
+ assert.equal(Object.values(custom.shares).reduce((a,b)=>a+b,0),23000);
+ assert.deepEqual(writes.sort(),['clubLedger/'+custom.id,ledgerSummaryPath].sort());
+ const count=writes.length;assert(await postEntry({...customDraft,players:[...players].reverse()}));assert.equal(writes.length,count);
+ assert.equal(await postEntry({...customDraft,wineCustomTotal:'230.01'}),false);
+ assert.equal(writes.length,count);
+ const stored=(await accountsData('wine')).rows.find(r=>r.id===custom.id);
+ assert.equal(stored.wineRounding,'custom');assert.equal(stored.wineBillCents,22290);assert.deepEqual(stored.shares,custom.shares);
+ assert.equal((await accountsData('bank')).bankTotals[2],22290);
+ assert(await deleteEntry(custom.id,custom.created));assert.equal((await accountsData('bank')).bankTotals[2],0);
+ const original=await postEntry({...base,id:id(3004),amount:'222.91',wineRounding:'original'});
+ assert.equal(original.cents,-22291);assert.equal(original.wineRounding,'original');
+ assert.equal(Object.values(original.shares).reduce((a,b)=>a+b,0),22291);
+ assert.equal((await accountsData('wine')).rows.find(r=>r.id===original.id).wineRounding,'original');
+ assert(await deleteEntry(original.id,original.created));assert.equal((await accountsData('bank')).bankTotals[2],0);
 });
 
 test('new finance descriptions capitalize conservatively and old signed retries never rewrite history',async()=>{

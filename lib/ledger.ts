@@ -1,9 +1,9 @@
 export const accounts=['Member subs','Wine bill','Other'] as const;
 export const operations=['Opening balance','Payment','Expense','Subscription','Wine split'] as const;
 export type Operation=typeof operations[number];
-export type WineRoundingMode='previous'|'next';
+export type WineRoundingMode='previous'|'next'|'custom'|'original';
 export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean;wineBillCents?:number;wineRounding?:WineRoundingMode};
-export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];credit?:boolean;paidByClub:boolean;wineRounding?:WineRoundingMode};
+export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];credit?:boolean;paidByClub:boolean;wineRounding?:WineRoundingMode;wineCustomTotal?:string};
 export function clubDay(time:number){
   return new Date(time+7200000).toISOString().slice(0,10);
 }
@@ -13,24 +13,32 @@ export function amountCents(value:unknown):number|null{
   const [rands,cents='']=value.split('.');
   return Number(rands)*100+Number(cents.padEnd(2,'0'));
 }
-export const wineRoundingModes=['previous','next'] as const;
+export const wineRoundingModes=['previous','next','custom','original'] as const;
 export type WineRoundingChoice={mode:WineRoundingMode;perPerson:number;charged:number;difference:number;enabled:boolean};
 /** Round the equal rational share itself, before any cent remainder is allocated.
  * The previous and next multiples of R10 are equal for an exact share. */
 export function roundWineShare(totalCents:number,members:number,mode:WineRoundingMode):number|null{
-  if(!Number.isSafeInteger(totalCents)||totalCents<0||totalCents>999999999||!Number.isInteger(members)||members<1||members>200||!wineRoundingModes.includes(mode))return null;
+  if(!Number.isSafeInteger(totalCents)||totalCents<0||totalCents>999999999||!Number.isInteger(members)||members<1||members>200||(mode!=='previous'&&mode!=='next'))return null;
   const batch=members*1000,previous=Math.floor(totalCents/batch);
   return 1000*(mode==='next'&&totalCents%batch!==0?previous+1:previous);
 }
 export function wineRoundingOptions(amount:unknown,members:number){
   const supplierCents=amountCents(amount);
   if(supplierCents===null||supplierCents<=0||supplierCents<members||!Number.isInteger(members)||members<1||members>200)return null;
-  const choices:WineRoundingChoice[]=wineRoundingModes.map(mode=>{
+  const choices:WineRoundingChoice[]=(['previous','next'] as const).map(mode=>{
     const perPerson=roundWineShare(supplierCents,members,mode)!;
     const charged=perPerson*members;
     return {mode,perPerson,charged,difference:charged-supplierCents,enabled:perPerson>0};
   });
   return {supplierCents,exact:choices[0].perPerson===choices[1].perPerson,choices};
+}
+/** Custom total is the exact amount to collect, not a change to the supplier bill.
+ * Allocate any indivisible cent remainder by stable member ID; all shares differ
+ * by at most one cent, and the UI displays each actual allocation before save. */
+export function wineCustomOption(amount:unknown,members:number,customTotal:unknown){
+  const source=wineRoundingOptions(amount,members),charged=amountCents(customTotal);
+  if(!source||charged===null||charged<members)return null;
+  return {perPerson:Math.floor(charged/members),remainder:charged%members,charged,difference:charged-source.supplierCents};
 }
 export function wineEntryAmounts(row:Pick<Entry,'kind'|'shares'|'cents'|'wineBillCents'|'wineRounding'>){
   if(row.kind!=='Wine split')return null;
@@ -57,6 +65,12 @@ export function allocation(d:Draft){
   }
   if(d.kind==='Wine split'){
     if(!n||total<n||d.category!=='Wine bill'||typeof d.paidByClub!=='boolean')return null;
+    if(d.wineRounding==='custom'||d.wineRounding==='original'){
+      const custom=wineCustomOption(d.amount,n,d.wineRounding==='original'?d.amount:d.wineCustomTotal);
+      if(!custom)return null;
+      [...d.players].sort().forEach((id,i)=>shares[id]=custom.perPerson+Number(i<custom.remainder));
+      return {shares,cents:d.paidByClub?-total:0,wineBillCents:total,wineRounding:d.wineRounding};
+    }
     const selected=wineRoundingOptions(d.amount,n)?.choices.find(option=>option.mode===d.wineRounding);
     if(!selected?.enabled)return null;
     d.players.forEach(id=>shares[id]=selected.perPerson);
