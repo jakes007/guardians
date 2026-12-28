@@ -1,10 +1,10 @@
-import Dashboard from '../dashboard';
+import Dashboard from '../../dashboard';
 import { requireAdmin,services } from '@/lib/guardians';
 import {guestIdPattern} from '@/lib/event-guests';
 import { listPlayersPage, type PlayerPage } from '@/lib/players';
-import PlayersDirectory from './players-directory';
-import '../dashboard.css';
-import './players.css';
+import PlayersDirectory from '../players-directory';
+import '../../dashboard.css';
+import '../players.css';
 
 export const metadata = { title: 'Guardians | Players', robots: { index: false, follow: false } };
 

@@ -1,8 +1,8 @@
 import { requireAdmin } from '@/lib/guardians';
-import Dashboard from './dashboard';
+import Dashboard from '../dashboard';
 import {resolveAdminDashboard} from '@/lib/admin-dashboard';
-import FinanceOverview from './finance/overview';
-import {financeDashboardData} from './finance/actions';
+import FinanceOverview from '../finance/overview';
+import {financeDashboardData} from '../finance/actions';
 
 export const metadata = { title: 'Guardians | Club admin', robots: {index:false, follow:false} };
 

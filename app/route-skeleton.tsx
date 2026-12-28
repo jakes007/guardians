@@ -1,7 +1,7 @@
 import './route-skeleton.css';
 export type SkeletonKind='admin'|'finance'|'fixtures'|'fixture'|'players'|'teams'|'notifications'|'player'|'results'|'rankings'|'event'|'events'|'watch'|'board';
 const logo='/brand/guardians-dart-club.webp';
-const labels:Record<SkeletonKind,string>={admin:'Club overview',finance:'Finance',fixtures:'Fixtures',fixture:'Fixture settings',players:'Players',teams:'Team register',notifications:'Notifications',player:'Player dashboard',results:'Match results',rankings:'Club rankings',event:'Public fixtures',events:'Club events',watch:'Watch live',board:'Join board'};
+const labels:Record<SkeletonKind,string>={admin:'Overview',finance:'Finance',fixtures:'Fixtures',fixture:'Fixture settings',players:'Players',teams:'Team register',notifications:'Notifications',player:'Player dashboard',results:'Match results',rankings:'Club rankings',event:'Public fixtures',events:'Club events',watch:'Watch live',board:'Join board'};
 export function Bone({width='100%',height=18}: {width?:string;height?:number}){return <span className="route-bone" style={{width,height}} aria-hidden="true"/>}
 export function PlaceholderRows({count=5}:{count?:number}){return <div className="route-placeholder-rows" aria-hidden="true">{Array.from({length:count},(_,i)=><div className="route-placeholder-row" key={i}><Bone width="32px" height={32}/><div><Bone width="72%"/><Bone width="46%" height={12}/></div><Bone width="64px" height={20}/></div>)}</div>}
 function Blocks({count=3,height=112}:{count?:number;height?:number}){return <div className="route-block-grid">{Array.from({length:count},(_,i)=><section key={i} className="route-card"><Bone width="55%"/><Bone width="78%" height={height===112?36:height-72}/><Bone width="65%" height={12}/></section>)}</div>}

@@ -52,7 +52,7 @@ test('finance overview uses the same warm summary and bounds bank document reads
  globalThis.financeAdmin=false;reads.length=0;await assert.rejects(financeDashboardData(),/denied/);assert.equal(reads.length,0);
 });
 test('dashboard preference and explicit authenticated override remain while switch controls are removed',()=>{
- const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),page=readFileSync('app/admin/page.tsx','utf8');
+ const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),page=readFileSync('app/admin/(overview)/page.tsx','utf8');
  assert.doesNotMatch(dashboard,/switchDashboard|Switch dashboard|dashboard-switch/);
  assert.ok(page.includes('resolveAdminDashboard(user.dashboardMode,dashboard)'));
  assert.ok(dashboard.includes('className="calendar"'));

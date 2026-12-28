@@ -72,10 +72,10 @@ test('finance navigation visibility follows verified account profile, not overvi
  assert.ok(dashboard.includes("navigation.filter(page=>!['Fixtures','Live boards','Rankings'].includes(page))"));
  assert.ok(dashboard.includes('visibleNavigation.map(nav)'));assert.ok(dashboard.includes('visibleNavigation.filter(p=>p.toLowerCase()'));
  assert.ok(dashboard.includes("panel==='Search'&&!financeProfile"));assert.ok(dashboard.includes('!financeProfile&&newEvent'));
- for(const file of ['finance/[section]/page.tsx','fixtures/[id]/page.tsx','fixtures/page.tsx','notifications/page.tsx','players/page.tsx','teams/page.tsx']){
+ for(const file of ['finance/[section]/page.tsx','fixtures/[id]/page.tsx','fixtures/(list)/page.tsx','notifications/page.tsx','players/(directory)/page.tsx','teams/page.tsx']){
    const page=readFileSync('app/admin/'+file,'utf8');assert.ok(page.includes('requireAdmin()'));assert.equal((page.match(/<Dashboard /g)||[]).length,(page.match(/<Dashboard profileMode=\{admin\.dashboardMode\}/g)||[]).length,file);
  }
- const root=readFileSync('app/admin/page.tsx','utf8');assert.equal((root.match(/<Dashboard profileMode=\{user\.dashboardMode\}/g)||[]).length,2);assert.ok(root.includes('resolveAdminDashboard(user.dashboardMode,dashboard)'));
+ const root=readFileSync('app/admin/(overview)/page.tsx','utf8');assert.equal((root.match(/<Dashboard profileMode=\{user\.dashboardMode\}/g)||[]).length,2);assert.ok(root.includes('resolveAdminDashboard(user.dashboardMode,dashboard)'));
 });
 test('desktop Recent activity hides only the fifth and later loaded rows, not other views or the ledger',()=>{
  const css=readFileSync('app/admin/finance/overview.css','utf8');

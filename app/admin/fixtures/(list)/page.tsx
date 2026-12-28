@@ -1,8 +1,8 @@
 import {requireAdmin} from '@/lib/guardians';
-import {fixturePage} from './list-data';
-import Dashboard from '../dashboard';
-import FixtureList from './fixture-list';
-import './list.css';
+import {fixturePage} from '../list-data';
+import Dashboard from '../../dashboard';
+import FixtureList from '../fixture-list';
+import '../list.css';
 
 export default async function FixturesPage(){
   const admin=await requireAdmin();

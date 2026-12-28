@@ -27,7 +27,7 @@ test('route navigation exposes destination skeletons without an opaque global co
   assert.ok(!read('app/layout.tsx').includes('restoreDocumentHandoffScript'));
   assert.ok(root.includes('prepareLandingTypography'));
   assert.ok(css.includes('.fill-action[data-fill-state=filled]{--action-fill:100%!important'));
-  assert.ok(read('app/admin/loading.tsx').includes('RouteSkeleton'));
+  assert.ok(read('app/admin/(overview)/loading.tsx').includes('RouteSkeleton'));
   assert.ok(read('app/player/loading.tsx').includes('RouteSkeleton'));
   assert.ok(read('app/page-link.tsx').includes('if(!cancelled&&changesPage)beginRouteHandoff(destination)'));
   assert.ok(intro.includes('settleLandingTypography(prepareLandingTypography())'));

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 const read=(p)=>readFileSync(p,'utf8');
 test('all server-heavy route boundaries select the layout of their own destination',()=>{
   const layouts={
-    'admin':'admin','admin/finance':'finance','admin/fixtures':'fixtures','admin/fixtures/[id]':'fixture',
-    'admin/players':'players','admin/players/[id]':'player','admin/teams':'teams','admin/notifications':'notifications',
+    'admin/(overview)':'admin','admin/finance/[section]':'finance','admin/fixtures/(list)':'fixtures','admin/fixtures/[id]':'fixture',
+    'admin/players/(directory)':'players','admin/players/[id]':'player','admin/teams':'teams','admin/notifications':'notifications',
     player:'player',results:'results',rankings:'rankings'
   };
   for(const [route,kind] of Object.entries(layouts)){
@@ -28,4 +28,8 @@ test('client-heavy pages retain their actual shell and load only the content are
     assert.match(source,/aria-busy="true"/);
   }
   assert.doesNotMatch(read('app/page-transition.tsx'),/setTimeout|route-handoff-status|data-route-handoff/);
+});
+test('overview and list loading boundaries are exclusive leaf route groups, never ancestor fallbacks for a different screen',()=>{
+ for(const parent of ['admin','admin/fixtures','admin/players','admin/finance'])assert.equal(existsSync('app/'+parent+'/loading.tsx'),false,parent);
+ for(const leaf of ['admin/(overview)','admin/fixtures/(list)','admin/players/(directory)','admin/finance/[section]'])assert.ok(existsSync('app/'+leaf+'/page.tsx')&&existsSync('app/'+leaf+'/loading.tsx'),leaf);
 });
