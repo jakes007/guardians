@@ -2,15 +2,17 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {beginRouteHandoff} from '../route-handoff';
-import {ArrowLeftRight,ArrowRight,ChartNoAxesColumn,ChevronDown,ChevronLeft,ChevronRight,Delete,House,Maximize,Minimize,RotateCcw,Undo2,Users,X} from 'lucide-react';
+import {ArrowLeftRight,ArrowRight,ChartNoAxesColumn,ChevronDown,ChevronLeft,ChevronRight,Delete,House,Keyboard,Maximize,Minimize,RotateCcw,Undo2,Users,X} from 'lucide-react';
 import {routes} from '@/lib/scoring';
 import {remaining,startTarget,step,reachable,checkVisit,practiceTargets,type Race,type Visit} from '@/lib/practice';
 import {practiceKeyboardDesktop,readPracticeScoreSide,savePracticeScoreSide,swapPracticeScoreSide,type PracticeScoreSide} from './hero-layout';
 import './practice.css';
 import {OpenScoreDisplay} from '../score-display/open-display';
+import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,useScorerNavigation} from '../scorer-keyboard';
+import '../scorer-keyboard.css';
 
 type Session={board:number;code:string;token:string;backend?:'realtime'};
-type Panel=''|'group'|'checkout'|'stats'|'restart'|'leave'|'over'|'target';
+type Panel=''|'group'|'checkout'|'stats'|'restart'|'leave'|'over'|'target'|'help';
 type Attempt={target:number;visits:Visit[];won:boolean};
 const digits=['1','2','3','4','5','6','7','8','9','clear','0','back'];
 async function send(action:string,session?:Session,extra={}){
@@ -38,6 +40,7 @@ export default function Practice(){
   const [fullscreen,allowFull]=useState(false);
   const [busy,wait]=useState(false),[offline,lost]=useState(false),[full,expand]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null),lock=useRef(false),level=useRef(startTarget);
+  useScorerNavigation('[data-scorer-navigation=practice]');
   const done=visits.length===3,left=remaining(target,visits),turn=(offset+visits.length)%players+1;
   const thrown=[...history.flatMap(h=>h.visits),...visits];
   const dartsUsed=thrown.reduce((n,v)=>n+v.darts,0);
@@ -103,7 +106,12 @@ export default function Practice(){
   useEffect(()=>{
     if(panel&&!dialog.current?.open){dialog.current?.showModal();if(panel==='target'){const selected=dialog.current?.querySelector<HTMLButtonElement>('.target-choices [aria-pressed=true]');selected?.focus({preventScroll:true});selected?.scrollIntoView({block:'nearest',inline:'nearest'})}}
     if(!panel)dialog.current?.close();
+    else focusScorerDialog(dialog.current,panel==='target'?'.target-choices [aria-pressed=true]':panel==='checkout'?'.finish button':panel==='over'?'.primary':'button[aria-label=Close]');
   },[panel]);
+  useEffect(()=>{
+    const el=dialog.current,active=document.activeElement;
+    if(!busy&&el?.open&&(!active||active===el||!el.contains(active)||active.matches(':disabled')))focusScorerDialog(el,panel==='checkout'?'.finish button':undefined);
+  },[busy,panel]);
   useEffect(()=>{
     allowFull(!!document.fullscreenEnabled);
     const changed=()=>expand(!!document.fullscreenElement);
@@ -164,14 +172,25 @@ export default function Practice(){
   }
   useEffect(()=>{
     function onKey(e:KeyboardEvent){
-      if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target instanceof HTMLInputElement)return;
+      if(e.defaultPrevented||e.isComposing||e.repeat||e.altKey||isScorerInput(e.target))return;
+      if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!panel&&!busy){e.preventDefault();if(input)enter('');else undo();return}
+      if(e.ctrlKey||e.metaKey)return;
       if(panel){
         if(panel==='checkout'&&!busy&&['1','2','3'].includes(e.key)&&paths[+e.key]){e.preventDefault();finish(+e.key)}
         return;
       }
+      const desktop=window.matchMedia(scorerDesktop).matches,letter=e.key.toLowerCase();
+      if(desktop&&!busy){
+        if(e.key==='?'){e.preventDefault();open('help');return}
+        if(letter==='s'){e.preventDefault();open('stats');return}
+        if(letter==='g'||letter==='m'){e.preventDefault();open('group');return}
+        if(letter==='t'&&!room&&target){e.preventDefault();open('target');return}
+        if(e.key==='Escape'&&input){e.preventDefault();enter('');return}
+      }
       if(!/^(\d|Enter|Backspace|Delete|b|B|u|U|f|F)$/.test(e.key))return;
-      if(e.key==='Enter'&&e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&!input&&!done)return;
+      if(e.key==='Enter'&&(desktop?isScorerControl(e.target):e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&!input&&!done))return;
       e.preventDefault();
+      if(desktop&&/^\d$/.test(e.key))focusScorerEntry('[data-scorer-navigation=practice]');
       key(e.key==='Backspace'?'back':e.key==='Delete'?'clear':e.key.toLowerCase()==='f'?'fresh':e.key.toLowerCase()==='u'?'undo':e.key==='Enter'?'Enter':e.key.toLowerCase());
     }
     window.addEventListener('keydown',onKey);
@@ -187,11 +206,11 @@ export default function Practice(){
   }
   function open(v:Panel){error('');show(v)}
   function close(){if(!busy&&panel!=='over')open('')}
-  return <main className="nine"><div className="practice-shell">
+  return <main className="nine" data-scorer-navigation="practice" tabIndex={-1}><div className="practice-shell">
     <header><button aria-label="Home" onClick={()=>{leaving(true);room?open('leave'):(beginRouteHandoff('/home'),router.push('/home'))}}><House/></button><h1>Niners</h1>
       <button onClick={()=>open('group')}><Users/>{room?'Board '+room.board:players===1?'Solo':'Group '+players}</button>
       <OpenScoreDisplay scope='practice' snapshot={{kind:'practice',title:room?'Niners | Board '+room.board:'Niners',status:offline?'Reconnecting':!target?'Ladder complete':done?'Attempt complete':'Practice',target,left,attempt:attempts,darts:Math.max(0,9-3*visits.length),closed:room&&race?race.wins[room.board-1]:wins.length,player:players>1?'Player '+turn:'Solo',visits:[0,1,2].map(i=>visits[i]?.points??null),checkout:done?[]:route??[]}}/>
-      <button aria-label="Session stats" onClick={()=>open('stats')}><ChartNoAxesColumn/></button>
+      <button aria-label="Session stats" aria-keyshortcuts="S" onClick={()=>open('stats')}><ChartNoAxesColumn/></button><button type="button" className="scorer-key-help" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>open('help')}><Keyboard aria-hidden="true"/></button>
       {fullscreen&&<button aria-label="Full screen" onClick={()=>void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>error('Full screen unavailable.'))}>{full?<Minimize/>:<Maximize/>}</button>}
     </header>
     <div className="play">
@@ -217,15 +236,15 @@ export default function Practice(){
     </section>
     <section className="pad">
       <div className="input"><button aria-label="Undo visit" disabled={!visits.length} onClick={()=>undo()}><Undo2/></button>
-        <output>{done?'Try again':input||'Score'}</output><button aria-label="Fresh" onClick={()=>key('fresh')}>Fresh</button></div>
+        <output>{done?'Try again':input||'Score'}</output></div>
       <div className="keys">{digits.map(d=><button key={d} disabled={done} onClick={()=>key(d)} aria-label={d==='back'?'Backspace':d}>{d==='clear'?'Clear':d==='back'?<Delete/>:d}</button>)}</div>
-      <div className="submit"><button disabled={done} onClick={()=>submit(0)}>Bust</button>
+      <div className="submit"><button type="button" aria-label="Fresh" disabled={busy||!target} onClick={()=>key('fresh')}>Fresh</button>
         <button className="primary" disabled={!done&&!input} onClick={()=>key('Enter')}>{done?'Retry '+target:'Enter'} <ArrowRight/></button></div>
       <div role="status" className="notice">{offline?'Reconnecting…':problem||message||(done?'Retry the same target':room?'Board '+room.board+' | Shared target':'Three darts per visit')}</div>
     </section></div>
     <dialog ref={dialog} className={panel==='target'?'target-picker':undefined} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(panel==='target'&&e.target===e.currentTarget)close()}} aria-label={panel==='target'?'Choose practice target':panel||'Practice'}>
       <div className="pop">
-        <div className="line"><h2>{{group:'Practice setup',checkout:'Checkout',stats:'Session stats',restart:'Start over?',leave:'Leave practice?',over:'Ladder complete',target:'Choose target','':''}[panel]}</h2>
+        <div className="line"><h2>{{group:'Practice setup',checkout:'Checkout',stats:'Session stats',restart:'Start over?',leave:'Leave practice?',over:'Ladder complete',target:'Choose target',help:'Keyboard controls','':''}[panel]}</h2>
         {panel!=='over'&&<button aria-label="Close" disabled={busy} onClick={close}><X/></button>}</div>
         {panel==='target'&&<>
           {visits.length>0||input?<p>Choosing a different target starts a new attempt. Recorded visits stay in your session stats.</p>:<p>Select your starting target.</p>}
@@ -262,6 +281,7 @@ export default function Practice(){
           {!room&&<button onClick={()=>open('restart')}><RotateCcw/>Start again at 171</button>}
           <button className="primary" onClick={close}>Resume</button>
         </>}
+        {panel==='help'&&<><p>Use the keyboard throughout Niners.</p><div className="scorer-key-list">{[['Tab / arrows','Move focus'],['Enter / Space','Activate focused button'],['0–9, Enter','Enter and submit score'],['Backspace / Delete','Remove digit / clear'],['U / Ctrl+Z','Undo visit'],['B','Zero visit (0)'],['F','Fresh attempt'],['1 / 2 / 3','Darts used in checkout'],['T','Choose target'],['G / M','Practice setup'],['S','Session stats'],['Esc','Cancel / close'],['?','Keyboard controls']].map(([key,label])=><div key={key}><kbd>{key}</kbd><span>{label}</span></div>)}</div><button className="primary" onClick={close}>Resume</button></>}
         {panel==='restart'&&<><p>This clears your practice stats and returns to 171.</p><button className="primary" onClick={()=>{record([]);rotate(0);changeTarget(startTarget);show('')}}>Restart</button></>}
         {(panel==='leave'||panel==='over')&&<>
           <p>{room?.board===1?'Ending the room stops the race for all boards.':room?'The other boards can keep playing.':'You reached the final target of the ladder.'}</p>

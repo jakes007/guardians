@@ -8,6 +8,9 @@ export type Game = {
   legs:number[];
   points:number[];
   darts:number[];
+  // Prior completed-leg 100+ visits, persisted with existing claim totals.
+  // Absence after a prior leg means a legacy claim lacks that information.
+  priorTons?:number[];
 };
 export type Command =
   | {type:'lineup';first:number[];starter:number}
@@ -60,6 +63,15 @@ export function memberFor(game:Pick<Game,'starter'|'order'>,index:number){
   const side=(game.starter+index)%2;
   return validThrowOrder(game.order)?(game.order[side]+Math.floor(index/2))%2:undefined;
 }
+export function matchTons(game:Game):number[]|null{
+  const prior=game.priorTons;
+  if(prior!==undefined&&(!Array.isArray(prior)||prior.length!==2||prior.some(n=>!Number.isSafeInteger(n)||n<0)))return null;
+  if(prior===undefined&&game.legs.some(Boolean))return null;
+  const totals=prior?.slice()??[0,0];
+  for(const [index,value] of game.visits.entries())if(value>=100)totals[(game.starter+index)%2]++;
+  return totals;
+}
+
 export function tally(game:Game,r:Round,m:Match){
   if(r.doubles&&game.visits.length&&!validThrowOrder(game.order))throw Error('Confirm throwing order first.');
   const left=[r.game,r.game],darts=[0,0],legs=game.legs.slice();
@@ -125,6 +137,7 @@ export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
       next.legs=game.legs.slice().reverse();
       next.points=game.points.slice().reverse();
       next.darts=game.darts.slice().reverse();
+      if(Array.isArray(game.priorTons))next.priorTons=game.priorTons.slice().reverse();
       break;
     case 'switch':
       if(game.visits.length||r.doubles)throw Error('The starting order is locked.');
@@ -147,7 +160,8 @@ export function applyCommand(game:Game,command:Command,r:Round,m:Match):Game{
     case 'next': {
       const score=tally(game,r,m);
       if(!game.checkout||score.finished)throw Error('Finish the leg first.');
-      return {starter:1-game.starter,...(game.order?{order:game.order.slice()}:{}),visits:[],checkout:0,legs:score.legs,points:score.points,darts:score.totalDarts};
+      const priorTons=matchTons(game);
+      return {starter:1-game.starter,...(game.order?{order:game.order.slice()}:{}),visits:[],checkout:0,legs:score.legs,points:score.points,darts:score.totalDarts,...(priorTons?{priorTons}:{})};
     }
     default: throw Error('Unknown scoring action.');
   }

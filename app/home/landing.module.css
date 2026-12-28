@@ -84,6 +84,20 @@
   .centreKnight { width: var(--centre-knight-width); left: 46%; top: 0; translate: -50% 0; }
 }
 
+/* The desktop artwork overflows the square art stage; mask the full silhouette
+   rather than clipping the outer knights to the stage or moving them. */
+@media (min-width: 721px) and (orientation: landscape) and (pointer: fine) {
+  .art {
+    mask-image: linear-gradient(black 56%, transparent 96%);
+    mask-size: 210% 175%;
+    mask-position: center top;
+    mask-repeat: no-repeat;
+    mask-clip: no-clip;
+  }
+  .art::before { left: 3%; }
+  .art::after { right: 3%; }
+}
+
 .header {
   position: relative;
   display: grid;

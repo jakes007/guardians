@@ -1,15 +1,19 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,LogOut,Trophy,Undo2} from 'lucide-react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Ban,ChartNoAxesColumn,CornerDownLeft,Delete,Ellipsis,Keyboard,LogOut,Trophy,Undo2} from 'lucide-react';
 import type {Round,Names,Match} from '@/lib/fixtures';
-import {applyCommand,routes,tally,scoreboardWinner,validThrowOrder,memberFor,type Game,type Command} from '@/lib/scoring';
+import {applyCommand,routes,tally,matchTons,scoreboardWinner,validThrowOrder,memberFor,type Game,type Command} from '@/lib/scoring';
 import {MatchLegStrip,PairIdentity} from './pair-members';
 import {CheckoutVisit,DartCount} from './dart-count';
 import {LegStats} from '../watch/leg-stats';
 import {useStatsDismiss} from '../watch/stats-dismiss';
 import {reviewFrames} from './connection';
 import {OpenScoreDisplay} from '../score-display/open-display';
+import {frameFromRows,combineFrames,type StatsFrame} from '@/lib/match-stats';
+import {MAX_DISPLAY_LEGS,type DisplayStatsFrame} from '../score-display/protocol';
 import './scorer.css';
+import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,useScorerNavigation} from '../scorer-keyboard';
+import '../scorer-keyboard.css';
 
 type Props={
   version:number;game:Game;match:Match;round:Round;names:Names;board:number;lineups?:Record<string,string[]>;
@@ -20,17 +24,32 @@ type Props={
 
 export function Scorer({version,game,match,round,names,board,send,busy,message,recovery,statsEvent,lineups,review=false,onReviewExit}:Props){
   const [digits,input]=useState(''),[editing,edit]=useState<number|null>(null);
-  const [panel,show]=useState<'menu'|'swap'|'stats'|'checkout'|'lineup'|''>('');
+  const [panel,show]=useState<'menu'|'swap'|'stats'|'checkout'|'lineup'|'help'|''>('');
   const [first,setFirst]=useState<number[]>(game.order??[0,0]),[starter,setStarter]=useState(game.starter);
   const [pending,setPending]=useState('');
   const [error,warn]=useState('');
+  const [displayPrior,setDisplayPrior]=useState<Record<number,StatsFrame>>({});
   const history=useRef<HTMLElement>(null),dialog=useRef<HTMLDialogElement>(null),sending=useRef(false);
   const players=[names[match.a],names[match.b]];
   const members=round.doubles&&lineups?[lineups[match.a],lineups[match.b]]:undefined;
   const setup=!!members&&!validThrowOrder(game.order),orderPanel=setup||panel==='lineup';
   const throwName=(side:number,visit:number)=>members?.[side]?.[memberFor(game,visit)??0]??players[side];
   const score=tally(game,round,match);
+  const tons=matchTons(game);
   const {left,legs,winner,rows,finished,rule}=score;
+  const displayLeg=game.legs[0]+game.legs[1]+1;
+  // Only exact existing score rows; never event IDs, tokens or history requests.
+  const displayFrame=useMemo(()=>frameFromRows(rows,left,round.game),[game,round,match]);
+  const displayStats=useMemo(()=>{
+    if(displayLeg>MAX_DISPLAY_LEGS)return undefined;
+    const localFrames=Array.from({length:displayLeg},(_,i)=>i===displayLeg-1?displayFrame:displayPrior[i+1]??null);
+    // Allocate visit rows newest-first; all locally captured metrics remain exact.
+    let budget=4000;
+    const safeFrame=(f:StatsFrame):DisplayStatsFrame=>{const limit=Math.min(500,budget);const retained=limit?f.rows.slice(-limit):[];budget-=retained.length;return {...f,...(retained.length<f.rows.length?{truncated:true as const}:{}),rows:retained.map(row=>({player:row.player,...(row.member===undefined?{}:{member:row.member}),value:row.value,remaining:row.remaining,count:row.count}))}};
+    const combined=localFrames.every(Boolean)?combineFrames(localFrames as StatsFrame[]):null;
+    const frames=localFrames.slice().reverse().map(f=>f?safeFrame(f):null).reverse();
+    return {currentLeg:displayLeg,frames,match:combined?safeFrame(combined):null,...(members?{members}:{}),totalDarts:score.totalDarts,averages:score.averages,totalTons:tons};
+  },[game,round,match,displayFrame,displayPrior,lineups]);
   const outcome=scoreboardWinner(legs,left,game.checkout,finished);
   const index=editing??rows.length;
   const player=(game.starter+index)%2;
@@ -40,9 +59,11 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const result=winner>=0;
   const awaitingResult=result&&!review;
   const nextSide=(game.starter+rows.length)%2;
+  const starterKnown=!setup&&(game.starter===0||game.starter===1);
   const displayedMember=(side:number)=>result?(rows.slice().reverse().find(row=>row.player===side)?.member??game.order?.[side]):memberFor(game,rows.length+(nextSide===side?0:1));
   const title=orderPanel?'Choose throwing order':panel==='swap'?'Swap all scores':awaitingResult?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
-    panel==='checkout'?'Checkout':panel==='stats'?'Match and leg stats':'Match options';
+    panel==='checkout'?'Checkout':panel==='stats'?'Match and leg stats':panel==='help'?'Keyboard controls':'Match options';
+  useScorerNavigation('[data-scorer-navigation=match]');
 
   const dismissStats=panel==='stats'&&!awaitingResult&&!setup;
   const statsDismiss=useStatsDismiss(dismissStats,()=>show(''));
@@ -51,7 +72,17 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     el?.setAttribute('closedby',dismissStats?'any':'closerequest');
     if((panel||awaitingResult||setup)&&!el?.open)el?.showModal();
     else if(!panel&&!awaitingResult&&!setup)el?.close();
-  },[panel,awaitingResult,setup,dismissStats]);
+    if(el?.open){
+      const preferred=orderPanel?'button[aria-pressed=true]':panel==='swap'?'.choices button:last-child':awaitingResult?'.choices .primary':panel==='checkout'?'.choices .dart':panel==='stats'?'button[aria-pressed=true]':panel==='menu'?'.choices .primary':undefined;
+      focusScorerDialog(el,preferred);
+    }
+  },[panel,awaitingResult,setup,dismissStats,orderPanel]);
+  useEffect(()=>{
+    const el=dialog.current,active=document.activeElement;
+    if(!busy&&el?.open&&(!active||active===el||!el.contains(active)||active.matches(':disabled'))){
+      focusScorerDialog(el,awaitingResult&&panel!=='swap'?'.choices .primary':panel==='checkout'?'.choices .dart':undefined);
+    }
+  },[busy,awaitingResult,panel]);
   useEffect(()=>{
     const el=history.current;
     if(el&&editing===null)el.scrollTop=el.scrollHeight;
@@ -69,7 +100,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   async function execute(command:Command){
     if(review||busy||sending.current)return;
     sending.current=true;setPending(command.type);
-    try{const ok=await send(command);if(!ok||command.type!=='visit')clear()}finally{sending.current=false;setPending('')}
+    try{const ok=await send(command);if(ok&&command.type==='next')setDisplayPrior(old=>({...old,[displayLeg]:displayFrame}));if(ok&&command.type==='swap')setDisplayPrior({});if(!ok||command.type!=='visit')clear()}finally{sending.current=false;setPending('')}
   }
   function submit(value:number,darts=0){
     if(busy||sending.current||result||setup)return;
@@ -102,19 +133,35 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   }
   useEffect(()=>{
     function pressed(e:KeyboardEvent){
-      if(review||e.altKey||e.repeat)return;
+      if(e.defaultPrevented||e.isComposing||e.altKey||e.repeat||isScorerInput(e.target))return;
       // Preserve a genuine undo for keyboard-first use without a footer button.
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!panel&&!result&&!orderPanel&&!busy){
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!review&&!panel&&!result&&!orderPanel&&!busy){
         e.preventDefault();if(digits||editing!==null)clear();else if(rows.length)void execute({type:'undo'});return;
       }
       if(e.ctrlKey||e.metaKey)return;
-      if(panel||result||orderPanel){
+      if(panel||awaitingResult||orderPanel){
         if(panel==='checkout'&&/^[123]$/.test(e.key)){e.preventDefault();key(e.key)}
         return;
       }
-      if(e.key==='Enter'&&!digits&&e.target instanceof HTMLButtonElement)return;
+      const desktop=window.matchMedia(scorerDesktop).matches,letter=e.key.toLowerCase();
+      if(desktop&&!busy){
+        if(e.key==='?'){e.preventDefault();show('help');return}
+        if(letter==='s'){e.preventDefault();show('stats');return}
+        if(!review&&!result){
+          if(letter==='m'){e.preventDefault();show('menu');return}
+          if(letter==='u'){e.preventDefault();if(digits||editing!==null)clear();else if(rows.length)void execute({type:'undo'});return}
+          if(letter==='b'){e.preventDefault();focusScorerEntry('[data-scorer-navigation=match]');submit(0);return}
+          if(letter==='w'){e.preventDefault();focusScorerEntry('[data-scorer-navigation=match]');win();return}
+          if(e.key==='Escape'&&!digits&&editing===null){e.preventDefault();show('menu');return}
+        }
+      }
+      if(review)return;
+      if(e.key==='Enter'&&(desktop?isScorerControl(e.target):!digits&&e.target instanceof HTMLButtonElement))return;
       if(/^\d$/.test(e.key)||['Backspace','Enter','Escape'].includes(e.key)){
-        e.preventDefault();key(e.key);
+        e.preventDefault();
+        // Enter follows the focused control after navigation; typing a score returns to entry mode.
+        if(desktop&&/^\d$/.test(e.key))focusScorerEntry('[data-scorer-navigation=match]');
+        key(e.key);
       }
     }
     document.addEventListener('keydown',pressed);
@@ -144,21 +191,21 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
     </button>;
     return p?<><span>{row.remaining}</span>{button}</>:<>{button}<span>{row.remaining}</span></>;
   }
-  return <main className="club-scorer match-scorer" data-review={review||undefined} data-recording={pending==='visit'} data-doubles={!!members||undefined}>
+  return <main className="club-scorer match-scorer" data-scorer-navigation="match" tabIndex={-1} data-review={review||undefined} data-recording={pending==='visit'} data-doubles={!!members||undefined}>
     <header>
       <button className="scorer-exit" aria-label="Exit" onClick={()=>review?onReviewExit?.():show('menu')} disabled={busy&&!review}><LogOut aria-hidden="true"/><span>Exit</span></button>
-      <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}{review?'Final | ':''}Board {board}</strong><i/>{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</div>
+      <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}{review?'Final | ':''}Board {board}</strong><i/><span className="match-header-format">{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</span></div>
       <div className="tools">
-        <OpenScoreDisplay scope={statsEvent?statsEvent.id+':'+statsEvent.roundIndex+':'+statsEvent.gameId:'board:'+board+':'+match.key} snapshot={{kind:'match',title:'Board '+board,format:round.game+' | '+(rule.best?'Best of ':'First to ')+rule.legs,status:review?'Final':recovery?'Reconnecting':busy?'Saving score':score.draw?'Draw':finished?'Match won':result?'Leg won':setup?'Setting throwing order':recovery?'Reconnecting':'Live',sides:players.map((name,p)=>{
+        <OpenScoreDisplay scope={statsEvent?statsEvent.id+':'+statsEvent.roundIndex+':'+statsEvent.gameId:'board:'+board+':'+match.key} snapshot={{kind:'match',stats:displayStats,title:'Board '+board,format:(rule.best?'Best of ':'First to ')+rule.legs,status:review?'Final':recovery?'Reconnecting':busy?'Saving score':score.draw?'Draw':finished?'Match won':result?'Leg won':setup?'Setting throwing order':recovery?'Reconnecting':'Live',sides:players.map((name,p)=>{
           const member=displayedMember(p)??0,pair=members?.[p],last=rows.slice().reverse().find(row=>row.player===p);
-          return {name,...(pair?{member:pair[member],partner:pair[1-member]}:{}),left:left[p],legs:legs[p],average:score.averages[p].toFixed(2),last:last?String(last.value)+(last.remaining===0?' ×'+game.checkout:''):'',checkout:p===nextSide&&!result&&!setup?Object.values(routes(left[p],round.doubleIn&&left[p]===round.game))[0]??[]:[],state:outcome?.player===p?(outcome.kind==='match'?'winner':'leg'):!result&&!setup&&!recovery&&p===nextSide?'throw':'idle'};
+          return {name,...(pair?{member:pair[member],partner:pair[1-member]}:{}),left:left[p],legs:legs[p],average:score.averages[p].toFixed(2),last:last?String(last.value)+(last.remaining===0?' ×'+game.checkout:''):'',tons:tons?.[p]??null,...(starterKnown&&p===game.starter?{starter:true as const}:{}),checkout:[],state:outcome?.player===p?(outcome.kind==='match'?'winner':'leg'):!result&&!setup&&!recovery&&p===nextSide?'throw':'idle'};
         })}}/><i/>
-        <button aria-label="Leg stats" onClick={()=>show('stats')}><ChartNoAxesColumn/></button>{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
+        <button aria-label="Leg stats" aria-keyshortcuts="S" onClick={()=>show('stats')}><ChartNoAxesColumn/></button><button type="button" className="scorer-key-help" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>show('help')}><Keyboard aria-hidden="true"/></button>{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
       </div>
     </header>
     <section className="players" data-outcome={outcome?.kind}>
-      {players.map((name,p)=><div key={p} className={'player'+(outcome?.player===p?(outcome.kind==='match'?' won':' leg-won'):!result&&!setup&&p===(game.starter+rows.length)%2?' active':'')}>
-        {members?<div className="score-name"><PairIdentity team={name} members={members[p]} primary={displayedMember(p)} showTeam={false} active={!result&&!setup&&p===nextSide}/></div>:<div className="name">{name}</div>}
+      {players.map((name,p)=><div key={p} className={'player'+(outcome?.player===p?(outcome.kind==='match'?' won':' leg-won'):!result&&!setup&&p===(game.starter+rows.length)%2?' active':'')} data-leg-starter={starterKnown&&p===game.starter}>
+        {members?<div className="score-name"><PairIdentity team={name} members={members[p]} primary={displayedMember(p)} showTeam={false} active={!result&&!setup&&p===nextSide}/></div>:<div className="name">{name}</div>}{starterKnown&&p===game.starter&&<span className="leg-starter-dot" role="img" aria-label={name+" started this leg"} title="Started this leg"/>}
         <div className="remaining-score-area"><button className={'score'+(left[p]>=1000?' long':'')} disabled={review||busy||!!rows.length||!!members}
           aria-label={rows.length||members?players[p]+' remaining '+left[p]:'Start with '+players[p]}
           onClick={()=>{if(p!==game.starter)void execute({type:'switch'})}}>{left[p]}</button></div>
@@ -208,6 +255,10 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       </>:panel==='stats'?<>
         <LegStats completed={review} loadReviewFrames={review&&statsEvent?signal=>reviewFrames(statsEvent.id,statsEvent.roundIndex,statsEvent.gameId,signal):undefined} revision={statsEvent?.revision} eventId={statsEvent?.id} roundIndex={statsEvent?.roundIndex} gameId={statsEvent?.gameId} board={{players,playerNames:[],...(members?{members}:{}),legs,left,detail:{rows,currentLeg:game.legs[0]+game.legs[1]+1,roundIndex:statsEvent?.roundIndex??0,historyKey:[statsEvent?.revision,...game.legs,...game.points,...game.darts,game.starter].join('-'),id:statsEvent?.gameId??'',game:round.game,checkout:game.checkout,averages:score.averages}}}/>
         <div className="choices"><button onClick={()=>show('')}>Close</button></div>
+      </>:panel==='help'?<>
+        <p>Use the keyboard for scoring and every control.</p>
+        <div className="scorer-key-list">{[['Tab / arrows','Move focus'],['Enter / Space','Activate focused button'],['0–9, Enter','Enter and submit visit'],['Backspace','Remove a digit'],['U / Ctrl+Z','Undo or cancel correction'],['B','Bust (0)'],['W','Win / checkout'],['1 / 2 / 3','Darts used in checkout'],['S','Leg stats'],['M / Esc','Match options / back'],['?','Keyboard controls']].map(([key,label])=><div key={key}><kbd>{key}</kbd><span>{label}</span></div>)}</div>
+        <div className="choices"><button className="primary" onClick={()=>show('')}>Close</button></div>
       </>:<>
         <p>{players.join(' vs ')}<br/>{round.game} | {round.doubleIn?'Double in & out':'Double out'} | {match.label}</p>
         <div className="choices">

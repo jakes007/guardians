@@ -72,13 +72,31 @@ export default function PublicLanding() {
   const [flanks,reveal]=useState(false);
   useEffect(()=>{
     const pictures=art.current!.querySelectorAll('img');
-    let active=true,timer:number;
+    let active=true,timer:number,frame=0,observer:MutationObserver|undefined;
     const ready=(img:HTMLImageElement)=>img.decode().catch(()=>{});
-    const delay=ready(pictures[2]).then(()=>new Promise<void>(resolve=>{
+    const desktop=window.matchMedia('(min-width: 721px) and (orientation: landscape) and (pointer: fine)').matches;
+    // On desktop, the cached centre artwork can decode while the typography gate
+    // still hides the page. Start the reveal from the visible landing instead.
+    const presented=desktop?new Promise<void>(resolve=>{
+      const page=art.current?.closest('main');
+      function check(){
+        if(page?.dataset.typography==='pending')return;
+        observer?.disconnect();
+        if(active)frame=window.requestAnimationFrame(()=>{
+          if(active)frame=window.requestAnimationFrame(()=>resolve());
+        });
+      }
+      if(page?.dataset.typography==='pending'){
+        observer=new MutationObserver(check);
+        observer.observe(page,{attributes:true,attributeFilter:['data-typography']});
+      }
+      check();
+    }):Promise.resolve();
+    const delay=(desktop?Promise.all([presented,ready(pictures[2])]):ready(pictures[2])).then(()=>new Promise<void>(resolve=>{
       if(active)timer=window.setTimeout(resolve,950);
     }));
     Promise.all([delay,ready(pictures[0]),ready(pictures[1])]).then(()=>{if(active)reveal(true)});
-    return ()=>{active=false;window.clearTimeout(timer)};
+    return ()=>{active=false;observer?.disconnect();window.cancelAnimationFrame(frame);window.clearTimeout(timer)};
   },[]);
   const [menuOpen, setMenuOpen] = useState(false);
 

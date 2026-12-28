@@ -14,6 +14,8 @@ import '../../../admin/dashboard.css';
 import '../../../admin/fixtures/fixtures.css';
 import '../../board.css';
 import './public.css';
+import {useScorerNavigation} from '../../../scorer-keyboard';
+import '../../../scorer-keyboard.css';
 
 function usePublicData<T>(url:string,interval:number,paused=false){
   const [data,set]=useState<T>(),[failed,fail]=useState(false);
@@ -70,6 +72,7 @@ function Options({event,game,board,roundIndex,completed,revision,close}:{event:s
   </dialog>
 }
 export default function PublicFixtures({params}:{params:Promise<{eventId:string}>}){
+  useScorerNavigation('[data-scorer-navigation=fixtures]');
   const {eventId}=use(params);
   const [selected,select]=useState<{game:string;key:string;board?:number;roundIndex:number}>();
   const [round,setRound]=useState<number>();
@@ -78,7 +81,7 @@ export default function PublicFixtures({params}:{params:Promise<{eventId:string}
   const current=event?.rounds.find(v=>v.roundId===event.active)??event?.rounds.at(-1);
   const stage=event?.stages[round??-1]??event?.stages[current?.index??0];
   const data=event?.rounds.find(v=>v.index===stage?.index);
-  return <main className="guardian-admin fx board-page spectator">
+  return <main className="guardian-admin fx board-page spectator" data-scorer-navigation="fixtures" tabIndex={-1}>
     <nav aria-label="Event navigation"><Link href="/board"><ArrowLeft size={18}/>Events</Link>
       <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
       <Link href="/home" className="event-nav-home" aria-label="Home" title="Home"><House size={22}/></Link></nav>

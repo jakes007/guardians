@@ -10,6 +10,8 @@ import {Tables} from '../../admin/fixtures/table';
 import {matches,type Match} from '@/lib/fixtures';
 import {applyCommand,tally,type Command} from '@/lib/scoring';
 import {Scorer} from '../scorer';
+import {useScorerNavigation} from '../../scorer-keyboard';
+import '../../scorer-keyboard.css';
 import '../../admin/dashboard.css';
 import '../../admin/fixtures/fixtures.css';
 import '../board.css';
@@ -19,6 +21,7 @@ type EventInfo=Awaited<ReturnType<typeof availableEvents>>[number];
 type Review={live:Live;assigned:NonNullable<Live['current']>;match:Match};
 
 export default function Board({params}:{params:Promise<{eventId:string}>}){
+  useScorerNavigation('[data-scorer-navigation=board]');
   const {eventId:id}=use(params);
   const [data,setData]=useState<Live|null>(),[info,setInfo]=useState<EventInfo>();
   const [board,choose]=useState(0),[message,say]=useState(''),[busy,setBusy]=useState(false);
@@ -168,8 +171,8 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     if(!last.current){navigateDocument('/board/'+id+'/fixtures',true);return}
     void refresh();
   }
-  if(review){const {live,assigned,match}=review;return <Scorer key={'review-'+assigned.token} version={assigned.version} game={assigned.game} match={match} round={live.r} names={live.names} board={live.board} lineups={live.lineups??undefined} statsEvent={{id,roundIndex:live.index,gameId:live.roundId+match.key,revision:live.revision}} review onReviewExit={exitReview} send={async()=>false} busy={false} message="" recovery={null}/>}
-  if(!data)return <main className="board-lobby"><section>
+  if(review){const {live,assigned,match}=review;return <Scorer key={assigned.token} version={assigned.version} game={assigned.game} match={match} round={live.r} names={live.names} board={live.board} lineups={live.lineups??undefined} statsEvent={{id,roundIndex:live.index,gameId:live.roundId+match.key,revision:live.revision}} review onReviewExit={exitReview} send={async()=>false} busy={false} message="" recovery={null}/>}
+  if(!data)return <main className="board-lobby" data-scorer-navigation="board" tabIndex={-1}><section>
     <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><Link href={'/board/'+id+'/fixtures'} aria-label="Live fixtures"><ArrowLeft/></Link></header>
     <h1>{info?.name||'Join board'}</h1>
     {recovery}
@@ -220,7 +223,7 @@ export default function Board({params}:{params:Promise<{eventId:string}>}){
     return <Scorer key={current.token} version={current.version} game={current.game} match={match} round={data.r} names={data.names}
       board={data.board} lineups={data.lineups??undefined} statsEvent={{id,roundIndex:data.index,gameId:data.roundId+match.key,revision:data.revision}} send={send} busy={busy||interrupted} message={message} recovery={recovery}/>;
   }
-  return <div className="guardian-admin fx board-page">
+  return <div className="guardian-admin fx board-page" data-scorer-navigation="board" tabIndex={-1}>
     <div className="board-heading">
       <div><h1>{data.name}</h1><span><Radio/> Board {data.board} | Round {data.index+1}</span></div>
       <button disabled={busy} onClick={disconnect}><LogOut/> {leaving?'Leaving…':'Leave board'}</button>

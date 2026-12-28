@@ -1,0 +1,14 @@
+/* A visible focus ring for all existing scorer controls, not just the keypad. */
+[data-scorer-navigation] :is(button,a,input,select,textarea,summary):focus-visible{
+  outline:2px solid #90b5ff;
+  outline-offset:-2px;
+}
+[data-scorer-navigation]:focus{outline:none}
+[data-scorer-navigation] .scorer-key-help{display:none}
+@media(min-width:960px) and (any-pointer:fine),(min-width:960px) and (pointer:none){
+  [data-scorer-navigation] .scorer-key-help{display:inline-flex;align-items:center;justify-content:center;min-height:40px;gap:5px;white-space:nowrap}
+  [data-scorer-navigation] .scorer-key-help svg{width:1.15em;height:1.15em;flex:none}
+  [data-scorer-navigation] .scorer-key-list{display:grid;gap:9px;text-align:left;margin:14px 0}
+  [data-scorer-navigation] .scorer-key-list>div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:12px;align-items:center}
+  [data-scorer-navigation] .scorer-key-list kbd{font:inherit;font-weight:650;color:#c0d4ff;background:#17213b;border:1px solid #374d80;border-radius:6px;padding:4px 7px}
+}

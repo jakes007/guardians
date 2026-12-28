@@ -12,7 +12,7 @@ header{height:93px;justify-content:space-between}
 .tools{gap:20px}
 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:relative}
-.player{background:#191b26;border-radius:22px;position:relative;isolation:isolate;overflow:hidden;height:290px;padding:25px 25px 22px;box-shadow:inset 0 0 0 1px #ffffff16}
+.player{--score-card-radius:22px;background:#191b26;border-radius:var(--score-card-radius);position:relative;isolation:isolate;overflow:hidden;height:290px;padding:25px 25px 22px;box-shadow:inset 0 0 0 1px #ffffff16}
 .player.active {background:#2F6BFF;box-shadow:inset 0 0 0 1px #ffffff36}
 .player::before {
  content:"";position:absolute;inset:0;z-index:-1;
@@ -77,7 +77,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
  .tools svg {width:19px}
  .logo {width:62px}
  .players {gap:6px}
- .player {border-radius:15px;padding:13px}
+ .player {--score-card-radius:15px;border-radius:var(--score-card-radius);padding:13px}
  .player::before {background-size:180px auto;background-position:42px 17px}
  .player:nth-child(2)::before {background-size:161px auto;background-position:-30px 11px}
  .name {font-size:16px;letter-spacing:-.35px}
@@ -714,3 +714,51 @@ dialog p{font-size:16px;color:#c8cede;line-height:1.7;white-space:pre-line;margi
  .club-scorer #history .checkout-visit-value{display:inline-flex;align-items:center;vertical-align:middle}
  .club-scorer #history .checkout-visit-value .checkout-score,.club-scorer #history .checkout-visit-value .visit-checkout{line-height:1.1}
 }
+
+/* Four concentric inside-corner arcs, with no straight edge between them. */
+.match-scorer .player .leg-starter-dot{
+  --starter-inset:4px;
+  --starter-radius:calc(var(--score-card-radius,22px) - var(--starter-inset));
+  position:absolute;inset:var(--starter-inset);border:2px solid #ff7a1a;
+  border-radius:var(--starter-radius);z-index:3;pointer-events:none;
+  mask:linear-gradient(#000 0 0) top left/var(--starter-radius) var(--starter-radius) no-repeat,
+       linear-gradient(#000 0 0) top right/var(--starter-radius) var(--starter-radius) no-repeat,
+       linear-gradient(#000 0 0) bottom left/var(--starter-radius) var(--starter-radius) no-repeat,
+       linear-gradient(#000 0 0) bottom right/var(--starter-radius) var(--starter-radius) no-repeat;
+}
+@media(max-width:600px){.match-scorer .player .leg-starter-dot{--starter-inset:3px}}
+/* High contrast: blue starter-side card uses the club's midnight black. */
+.match-scorer .player:is(.active,.leg-won) .leg-starter-dot{border-color:#090a10}
+
+/* Fixed center axis: the header metadata aligns with the leg-count strip.
+   Equal side tracks reserve one axis even when utility widths are different. */
+.club-scorer.match-scorer header{display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);align-items:center;column-gap:0}
+.club-scorer.match-scorer header .scorer-exit{justify-self:start}
+.club-scorer.match-scorer header .meta{justify-self:center;justify-content:center;white-space:nowrap}
+.club-scorer.match-scorer header .tools{justify-self:end;width:max-content}
+@media(max-width:600px){
+  .club-scorer.match-scorer header .meta{font-size:clamp(10px,2.6vw,12px);gap:5px}
+  .club-scorer.match-scorer header .tools{gap:3px}
+  .club-scorer.match-scorer header .tools button{min-width:30px}
+}
+@media(max-width:420px){
+  .club-scorer.match-scorer header .tools{gap:2px}
+  .club-scorer.match-scorer header .tools>i{display:none}
+  .club-scorer.match-scorer header .tools button{min-width:28px}
+  .club-scorer.match-scorer header .meta{gap:4px}
+}
+.club-scorer.match-scorer header .match-header-format{display:flex;align-items:center;gap:inherit}
+@media(max-width:360px){
+  .club-scorer.match-scorer header .meta{display:grid;grid-template-columns:1fr;justify-items:center;gap:2px;font-size:11px;line-height:1.1}
+  .club-scorer.match-scorer header .meta>i{display:none}
+  .club-scorer.match-scorer header .match-header-format{gap:3px}
+  .club-scorer.match-scorer header .match-header-format i{height:10px}
+}
+@media(max-width:360px){.club-scorer.match-scorer header .tools button{min-width:24px;width:24px;padding:0}.club-scorer.match-scorer header .tools svg{width:18px}}
+
+/* Keep the checkout score and darts used on the exact same vertical center
+   throughout the active scorer and saved-result review at every viewport. */
+.club-scorer.match-scorer #history .checkout-visit-value{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;gap:.22em;line-height:1}
+.club-scorer.match-scorer #history .checkout-visit-value .checkout-score,
+.club-scorer.match-scorer #history .checkout-visit-value .visit-checkout{display:block;align-self:center;line-height:1;margin-block:0}
+.club-scorer.match-scorer #history .checkout-visit-value .visit-checkout{margin-inline-start:0}

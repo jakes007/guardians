@@ -4,8 +4,11 @@ import {useEffect,useRef,useState} from 'react';
 import {ArrowRight,House} from 'lucide-react';
 type Fixture={complete?:boolean;active?:boolean;name:string;start:string;format:string;id:string|null};
 import './board.css';
+import {useScorerNavigation} from '../scorer-keyboard';
+import '../scorer-keyboard.css';
 
 export default function Events(){
+  useScorerNavigation('[data-scorer-navigation=events]');
   const [archive,setArchive]=useState(false);
   const [lists,setLists]=useState<Record<string,Fixture[]>>({});
   const key=archive?'archive':'schedule',events=lists[key];
@@ -31,7 +34,7 @@ export default function Events(){
     document.addEventListener('visibilitychange',onVisible);
     return ()=>{pending.current?.abort();document.removeEventListener('visibilitychange',onVisible)};
   },[archive]);
-  return <main className="board-lobby schedule">
+  return <main className="board-lobby schedule" data-scorer-navigation="events" tabIndex={-1}>
     <section>
       <header><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         <Link href="/home" aria-label="Home"><House/></Link>

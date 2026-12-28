@@ -10,7 +10,7 @@
  & button:disabled{cursor:default}
  & :is(header,.line,.strip,.input,.pop) button,& input{min-height:44px}
  & svg{width:21px}
- & header button:first-child,& .strip button,& .input button:last-child{color:var(--orange)}
+ & header button:first-child,& .strip button,& .submit button:first-child{color:var(--orange)}
  & .play{display:grid;grid-template-columns:1.22fr 1fr;gap:clamp(12px,3vw,44px);max-height:790px;width:100%;align-self:center;height:100%}
  & .score,& .pad{display:grid;min-height:0;min-width:0;gap:var(--gap)}
  & .score{grid-template-rows:minmax(0,1fr) auto 22% auto}
@@ -35,7 +35,7 @@
  & .strip [data-mine=true]{color:#89b2ff}
  & .pad{grid-template-rows:auto minmax(0,1fr) 16% auto}
  & .input{justify-content:space-between;min-height:48px}
- & output{font-weight:750;font-size:clamp(22px,4.5vmin,44px)}
+ & output{flex:1;text-align:center;font-weight:750;font-size:clamp(22px,4.5vmin,44px)}
  & .keys{grid-template-rows:repeat(4,1fr)}
  & .keys button,& .submit button{background:#1a2543e8;font-size:clamp(24px,4.4vmin,48px);font-weight:680}
  & .keys button:nth-child(10),& .submit button{font-size:clamp(17px,2.8vmin,28px)}
