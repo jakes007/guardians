@@ -1,15 +1,13 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
-import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
+import {ArrowDownLeft,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
 import {accounts,allocation,clubDay,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,deleteEntry,accountStatement} from './actions';
 import {DialogSkeleton} from '@/app/modal-skeleton';
+import {TransactionRow,TransactionDetails,money,date,amount} from './transaction-row';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
-const money=(v:number)=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(v/100);
-const date=(v:string)=>new Date(v+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-const amount=(r:Entry)=>r.cents||Object.values(r.shares).reduce((s,n)=>s+n,0);
 type Data=Awaited<ReturnType<typeof accountsData>>;
 export default function Ledger({section,action,initial}:{section:string;action?:string;initial:Data}){
   const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState(''),[page,setPage]=useState(0);
@@ -122,11 +120,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       </article>}
       <article className="glass"><h2>{bank?'Transactions':'Activity'}</h2>
         {!list.length&&!loading&&ready&&<p>No entries found</p>}
-        {list.map(r=><button key={r.id} className="book-row" data-flow={r.voided||!bank||r.kind==='Opening balance'?undefined:r.cents>0?'in':'out'} onClick={()=>inspect(r)}>
-          {bank&&r.kind==='Opening balance'?<Wallet/>:r.cents<0?<ArrowUpRight/>:r.cents>0?<ArrowDownLeft/>:wine?<Wine/>:<Coins/>}
-          <span className="book-row-heading"><span className="book-row-name">{r.note}</span><time dateTime={r.day} className="book-row-date numeric-data">{date(r.day)}</time></span>
-          <small className="book-row-details">{bank?r.category:r.kind}{Object.keys(r.names).length===1?' | '+Object.values(r.names)[0]:''}</small>
-          <b className={r.cents>0?'paid':''}>{r.voided?'Voided':!bank&&amount(r)<0?'Credit '+money(-amount(r)):money(amount(r))}</b><ChevronRight/></button>)}
+        {list.map(r=><TransactionRow key={r.id} row={r} bank={bank} wine={wine} onInspect={inspect}/>)}
         {data.total>data.size&&<div className="ledger-pages" aria-label="Transaction pages"><button disabled={loading||data.page===0} onClick={()=>setPage(data.page-1)} aria-label="Previous transaction page"><ChevronLeft/></button><span>{data.page*data.size+1}–{Math.min(data.total,(data.page+1)*data.size)} of {data.total}</span><button disabled={loading||(data.page+1)*data.size>=data.total} onClick={()=>setPage(data.page+1)} aria-label="Next transaction page"><ChevronRight/></button></div>}
       </article>
     </div>
@@ -173,9 +167,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {detail&&<button onClick={()=>view('')}><ChevronLeft/>Back to entry</button>}
       </>}
       {detail&&!member&&<>
-        <strong>{detail.note}</strong><span>{date(detail.day)} | {detail.category}</span>
-        <strong>{money(amount(detail))}</strong>
-        {Object.entries(detail.shares).map(([id,v])=><button key={id} className="line entry-share" onClick={()=>showStatement(id)}><span>{detail.names[id]}</span><b>{money(Math.abs(v))}</b><ChevronRight/></button>)}
+        <TransactionDetails row={detail} onMember={showStatement}/>
         {confirm?<><p>Permanently delete this {detail.kind.toLowerCase()}? This removes the entire entry from every affected member and bank total. This cannot be undone.</p>
           <button className="orange" disabled={busy} onClick={save}>{busy?'Deleting…':'Delete permanently'}</button><button disabled={busy} onClick={()=>ask(false)}>Cancel</button></>:<button onClick={()=>ask(true)} className="delete-entry">Delete {detail.kind.toLowerCase()}</button>}
       </>}

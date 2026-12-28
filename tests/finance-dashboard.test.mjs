@@ -23,7 +23,7 @@ test('finance overview reconciles bank totals, individual dues, assessment count
  assert.deepEqual([o.income,o.expenses,o.balance],bank.slice(1));
  assert.equal(o.outstanding,balances(rows.filter(r=>r.category==='Member subs'),{}).reduce((sum,p)=>sum+Math.max(0,p.due),0));
  assert.deepEqual(o.members,{paid:2,outstanding:1,assessed:3});
- assert.equal(o.bankRecorded,true);
+ assert.equal(o.bankRecorded,true);assert.deepEqual(o.wine,{amountDue:4500,paid:0,outstanding:1,assessed:1});
  assert.deepEqual(o.cashFlow.map(m=>[m.month,m.income,m.expenses]),[
   ['2026-07',15000,0],['2026-08',5000,0],['2026-09',0,0],['2026-10',33000,6000],['2026-11',0,0],['2026-12',1000,4500]
  ]);
@@ -44,4 +44,21 @@ test('dashboard preference defaults to club, explicit valid override is temporar
  assert.equal(resolveAdminDashboard('club','finance'),'finance');
  assert.equal(resolveAdminDashboard('finance',['club']),'finance');
  assert.equal(resolveAdminDashboard(undefined,undefined),'club');
+});
+
+test('wine graph counts assessed accounts exactly and ignores voids; bank share excludes opening balance',()=>{
+ const additional=[
+  row('11','2026-12-03','Wine split','Wine bill',-9000,{a:3000,b:3000,c:3000}),
+  row('12','2026-12-04','Payment','Wine bill',3000,{a:-3000}),
+  row('13','2026-12-05','Opening balance','Wine bill',0,{b:-4000}),
+  row('14','2026-12-06','Payment','Wine bill',2000,{c:-2000}),
+  row('15','2026-12-07','Wine split','Wine bill',-99999,{e:99999},true),
+  row('16','2026-12-08','Payment','Wine bill',500,{e:-500})
+ ];
+ const all=[...rows,...additional],o=financeOverview(summarizeLedger(all),'2026-12-28');
+ assert.deepEqual(o.wine,{amountDue:5500,paid:2,outstanding:2,assessed:4});
+ assert.equal(o.wine.amountDue,balances(all.filter(r=>r.category==='Wine bill'),{}).reduce((sum,p)=>sum+Math.max(0,p.due),0));
+ assert.deepEqual([o.income,o.expenses,o.balance],bankTotals(all,'').slice(1));
+ const e=financeOverview(summarizeLedger([rows[0]]),'2026-12-28');
+ assert.equal(e.income+e.expenses,0);assert.equal(e.balance,100000);assert.deepEqual(e.wine,{amountDue:0,paid:0,outstanding:0,assessed:0});
 });

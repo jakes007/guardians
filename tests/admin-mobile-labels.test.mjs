@@ -21,7 +21,7 @@ test('finance actions retain both labels with phone-only equal-sized nowrap styl
 });
 
 test('finance transaction heading includes a semantic date and a vertical divider above the other details',()=>{
-  const ledger=readFileSync('app/admin/finance/ledger.tsx','utf8'),css=readFileSync('app/admin/finance/finance.css','utf8');
+  const ledger=readFileSync('app/admin/finance/transaction-row.tsx','utf8'),css=readFileSync('app/admin/finance/transaction-row.css','utf8');
   assert.ok(ledger.includes('className="book-row-heading"'));
   assert.ok(ledger.includes('<time dateTime={r.day} className="book-row-date numeric-data">'));
   assert.ok(ledger.indexOf('className="book-row-heading"')<ledger.indexOf('className="book-row-details"'));
@@ -50,4 +50,17 @@ test('doubles and team fixture format shares the dashboard mobile abbreviation',
   assert.ok(css.includes('@media(max-width:650px){'));
   assert.ok(css.includes(':is(.setup .formats,.team-draft-format) .format-label-wide{display:none}'));
   assert.ok(css.includes(':is(.setup .formats,.team-draft-format) .format-label-mobile{display:block;white-space:nowrap;overflow-wrap:normal'));
+});
+
+test('finance overview and ledger share transaction rows and local graph controls without duplicate navigation',()=>{
+ const ledger=readFileSync('app/admin/finance/ledger.tsx','utf8'),overview=readFileSync('app/admin/finance/overview.tsx','utf8'),row=readFileSync('app/admin/finance/transaction-row.tsx','utf8'),dashboard=readFileSync('app/admin/dashboard.tsx','utf8');
+ assert.ok(ledger.includes('<TransactionRow key={r.id} row={r} bank={bank} wine={wine} onInspect={inspect}/>'));
+ assert.ok(overview.includes('<TransactionRow key={row.id} row={row} bank onInspect={inspect}/>'));
+ assert.ok(overview.includes('<TransactionDetails row={detail}/>'));assert.ok(ledger.includes('<TransactionDetails row={detail} onMember={showStatement}/>'));
+ assert.ok(row.includes('type="button" className="book-row"'));
+ assert.ok(overview.includes("useState<PaymentTab>('subs')"));assert.ok(overview.includes('aria-pressed={tab===key} onClick={()=>select(key)}'));
+ assert.ok(overview.includes("href={'/admin/finance/'+tab}"));assert.doesNotMatch(overview,/finance-ledger-links/);
+ assert.ok(overview.includes('aria-label="View bank transactions"'));
+ assert.ok(dashboard.includes("const financeDock=overviewMode==='finance'"));assert.ok(dashboard.includes("financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>"));
+ assert.ok(dashboard.includes("!['Overview','Finance','Notifications'].includes(page)"));
 });

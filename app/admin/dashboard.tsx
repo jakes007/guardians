@@ -86,6 +86,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   }
   const inFixtures=fixtures||!!eventName;
   const isOverview=!!overviewMode||!children;
+  const financeDock=overviewMode==='finance';
   const switchDashboard=<Link className="dashboard-switch" href={overviewMode==='finance'?'/admin?dashboard=club':'/admin?dashboard=finance'} prefetch={false} onClick={()=>setPanel('')} aria-label={overviewMode==='finance'?'Switch dashboard to Club control':'Switch dashboard to Finance'}><ArrowLeftRight aria-hidden="true"/><span>Switch dashboard</span></Link>;
   const nav=(page:Page)=>{
     const Icon=pages[page];
@@ -168,10 +169,10 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         <Control/>
       </>}
     </main>
-    <nav className="dock">{navigation.slice(0,3).map(nav)}<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button></nav>
+    <nav className="dock" data-finance={financeDock||undefined}>{financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>:navigation.slice(0,3).map(nav)}<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button></nav>
     <dialog id="admin-panel-dialog" aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar data-loading-modal calendar-data-modal':panel==='Search'||panel==='Live boards'?'panel-dialog data-loading-modal':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
-      {panel==='More'&&<div className="more-links">{navigation.slice(3).map(page=>nav(page))}</div>}
+      {panel==='More'&&<div className="more-links">{(financeDock?navigation.filter(page=>!['Overview','Finance','Notifications'].includes(page)):navigation.slice(3)).map(page=>nav(page))}</div>}
       {panel==='Search'&&<><input aria-label="Search" placeholder="Search pages and events" autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
         {navigation.filter(p=>p.toLowerCase().includes(search.toLowerCase())).map(nav)}
         {!data&&!error&&<DialogSkeleton label="Loading fixtures" rows={3}/>}

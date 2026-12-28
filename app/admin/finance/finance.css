@@ -24,16 +24,8 @@
  & th:first-child{padding-left:0;text-align:left}
  & th button{padding:0;border:none;background:none;min-height:28px}
  & .paid{color:#72dfbb}
- & .book-row{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto auto;text-align:left;padding:16px 4px;border:0;border-radius:0;border-top:1px solid var(--line);background:none}
- & .book-row span{overflow-wrap:anywhere}
- & .book-row svg:first-child{color:#81a5ff}
- & .book-row svg:last-child{color:var(--orange)}
- & .book-row small{display:block;font-weight:450;margin-top:5px;color:var(--soft)}
  @media(hover:hover) and (pointer:fine){
-  & .book-row b,& .book-row svg:last-child,& nav a{transition:color .28s,transform .28s}
-  & .book-row:hover{border-color:var(--line)}
-  & .book-row:hover b:not(.paid){color:#ffac69}
-  & .book-row:hover svg:last-child{transform:translateX(2px)}
+  & nav a{transition:color .28s,transform .28s}
  }
  & dialog{width:min(500px,94vw);margin:auto;overflow:auto}
  & dialog label{gap:6px;min-width:0}
@@ -71,8 +63,6 @@
  & .book-summary{font-size:12px;padding:14px 0}
  & .book-summary strong{font-size:clamp(13px,3.4vw,18px)}
  & .book-summary>div{padding:0 6px}
- & .book-row{gap:5px;font-size:13px}
- & .book-row svg{width:16px}
  & dialog>div{padding:14px}
  & .book-options button{font-size:13px;padding-inline:7px}
  & .book-fields{grid-template-columns:1fr}
@@ -124,25 +114,11 @@
   .guardian-admin .ledger .bank-summary>div:nth-child(3){border-left:0}
 }
 
-.guardian-admin .ledger .book-row[data-flow="in"] svg:first-child{color:#52e5a5}
-.guardian-admin .ledger .book-row[data-flow="out"] :is(svg:first-child,b){color:var(--orange)}
 
-.guardian-admin .book-row:not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius);box-shadow:var(--press-inset)}
 
-/* Transaction heading and date share the full information row. Keep the category, player and amount below. */
-.guardian-admin .ledger .book-row{grid-template-rows:auto auto;row-gap:6px;align-items:center}
-.guardian-admin .ledger .book-row>svg:first-child{grid-area:1 / 1 / 2 / 2;align-self:start}
-.guardian-admin .ledger .book-row-heading{grid-area:1 / 2 / 2 / 5;display:grid;grid-template-columns:minmax(0,max-content) max-content;align-items:start;gap:8px;min-width:0;text-align:left;line-height:1.3}
-.guardian-admin .ledger .book-row-name{min-width:0;overflow-wrap:anywhere}
-.guardian-admin .ledger .book-row-date{border-inline-start:1px solid var(--line);padding-inline-start:8px;color:var(--soft);font-size:.86em;font-weight:500;white-space:nowrap;align-self:start}
-.guardian-admin .ledger .book-row-details{grid-area:2 / 2 / 3 / 3;min-width:0;margin-top:0;overflow-wrap:anywhere}
-.guardian-admin .ledger .book-row>b{grid-area:2 / 3 / 3 / 4;white-space:nowrap;justify-self:end;align-self:center}
-.guardian-admin .ledger .book-row>svg:last-child{grid-area:2 / 4 / 3 / 5;align-self:center}
 @media(max-width:650px){
   .guardian-admin .ledger .book-title button:not(.opening){font-size:clamp(12px,3.6vw,14.5px);white-space:nowrap;gap:4px}
   .guardian-admin .ledger .book-title button:not(.opening)>svg{width:17px;height:17px;flex:none}
-  .guardian-admin .ledger .book-row-heading{gap:6px}
-  .guardian-admin .ledger .book-row-date{padding-inline-start:6px;font-size:12px}
 }
 
 .guardian-admin .ledger .book-filter>div button{background:#181f38;border-color:#59698c;color:#f3f6ff}

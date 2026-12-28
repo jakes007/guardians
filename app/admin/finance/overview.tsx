@@ -1,49 +1,60 @@
 'use client';
-import {useState,useTransition} from 'react';
+import {useEffect,useRef,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from '@/app/page-link';
-import {ArrowDownLeft,ArrowUpRight,ChevronRight,Coins,Landmark,Plus,RotateCw,Wallet,Wine} from 'lucide-react';
+import {ArrowDownLeft,ArrowUpRight,ChevronRight,Coins,Landmark,Plus,RotateCw,Wine,X} from 'lucide-react';
 import type {Entry} from '@/lib/ledger';
+import {TransactionRow,TransactionDetails,money} from './transaction-row';
 import type {FinanceOverview as Overview} from '@/lib/finance-dashboard';
 
 
 type Data=Overview&{rows:Entry[]};
-const money=(cents:number)=>new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format(cents/100);
 const shortMonth=(month:string)=>new Date(month+'-01T12:00:00Z').toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'});
 const fullMonth=(month:string)=>new Date(month+'-01T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
-const date=(day:string)=>new Date(day+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
 function FinanceActions(){return <div className="finance-overview-actions">
   <Link className="orange" href="/admin/finance/bank?action=payment"><ArrowDownLeft aria-hidden="true"/>Record payment</Link>
   <Link href="/admin/finance/bank?action=expense"><Plus aria-hidden="true"/>Add expense</Link>
 </div>}
 
+const paymentTabs=[['subs','Member subs'],['wine','Wine bill'],['bank','Bank']] as const;
+type PaymentTab=typeof paymentTabs[number][0];
 function MemberPayments({data}:{data:Data}){
-  const {paid,outstanding,assessed}=data.members;
-  const fraction=assessed?paid/assessed:0;
-  const percent=assessed?Math.round(fraction*100):null;
+  const [tab,select]=useState<PaymentTab>('subs');
+  const bank=tab==='bank',wine=tab==='wine',accounts=wine?data.wine:data.members;
+  const {paid,outstanding,assessed}=accounts;
+  const first=bank?data.income:paid,second=bank?data.expenses:outstanding;
+  const total=bank?data.income+data.expenses:assessed;
+  const fraction=total?first/total:0;
+  const percent=total?Math.round(fraction*100):null;
+  const firstLabel=bank?'Income':'Paid up',secondLabel=bank?'Expenses':'Outstanding';
+  const firstValue=bank?money(first):String(first),secondValue=bank?money(second):String(second);
+  const title=bank?'Bank cash flow':wine?'Wine bill':'Member payments';
+  const Icon=bank?Landmark:wine?Wine:Coins;
+  const description=bank?firstValue+' income, '+secondValue+' expenses, excluding opening balance':assessed?paid+' paid up, '+outstanding+' outstanding, '+assessed+' assessed '+(wine?'wine':'subscription')+' accounts':'No assessed '+(wine?'wine':'subscription')+' accounts';
+  const footnote=bank?(total?'Net cash flow '+money(data.income-data.expenses):'No income or expenses recorded'):assessed?assessed+' assessed accounts'+(wine?' | Due '+money(data.wine.amountDue):''):(wine?'No wine charges yet':'No subs charged yet');
   const circumference=2*Math.PI*48;
   return <section className="glass finance-members" aria-labelledby="member-payments-title">
-    <div className="finance-overview-heading"><h2 id="member-payments-title">Member payments</h2><Coins aria-hidden="true"/></div>
+    <div className="finance-overview-heading"><h2 id="member-payments-title">{title}</h2><Icon aria-hidden="true"/></div>
+    <div className="finance-member-links" role="group" aria-label="Finance overview graph">{paymentTabs.map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>select(key)}>{label}</button>)}</div>
     <div className="finance-member-layout">
-      <div className="finance-payment-ring" role="img" aria-label={assessed?paid+' paid up, '+outstanding+' outstanding, '+assessed+' assessed subscription accounts': 'No assessed subscription accounts'}>
+      <div className="finance-payment-ring" role="img" aria-label={description}>
         <svg viewBox="0 0 116 116" aria-hidden="true">
           <circle cx="58" cy="58" r="48" fill="none" stroke="var(--finance-ring-track)" strokeWidth="11"/>
-          {!!assessed&&<circle cx="58" cy="58" r="48" fill="none" stroke="var(--orange)" strokeWidth="11"/>}
-          {paid>0&&<circle cx="58" cy="58" r="48" fill="none" stroke="var(--blue)" strokeWidth="11" strokeDasharray={circumference*fraction+' '+circumference} transform="rotate(-90 58 58)"/>}
+          {!!total&&<circle cx="58" cy="58" r="48" fill="none" stroke="var(--orange)" strokeWidth="11"/>}
+          {first>0&&<circle cx="58" cy="58" r="48" fill="none" stroke="var(--blue)" strokeWidth="11" strokeDasharray={circumference*fraction+' '+circumference} transform="rotate(-90 58 58)"/>}
         </svg>
-        <div aria-hidden="true"><strong>{percent===null?'–':percent+'%'}</strong><span>Paid up</span></div>
+        <div aria-hidden="true"><strong>{percent===null?'-':percent+'%'}</strong><span>{bank?'Income share':'Paid up'}</span></div>
       </div>
-      <div className="finance-member-counts">
-        <div><span><i className="finance-blue"/>Paid up</span><strong>{paid}</strong></div>
-        <div><span><i className="finance-orange"/>Outstanding</span><strong>{outstanding}</strong></div>
-        <p>{assessed?assessed+' assessed accounts':'No subs charged yet'}</p>
+      <div className="finance-member-counts" data-money={bank||undefined} aria-live="polite">
+        <div><span><i className="finance-blue"/>{firstLabel}</span><strong>{firstValue}</strong></div>
+        <div><span><i className="finance-orange"/>{secondLabel}</span><strong>{secondValue}</strong></div>
+        <p>{footnote}</p>
       </div>
     </div>
-    <Link className="finance-text-link" href="/admin/finance/subs">Member subs<ChevronRight aria-hidden="true"/></Link>
+    <Link className="finance-text-link finance-member-details" href={'/admin/finance/'+tab}>View details<ChevronRight aria-hidden="true"/></Link>
   </section>
 }
-
 function CashFlow({months}:{months:Data['cashFlow']}){
   const [selected,select]=useState(months.length-1);
   const current=months[selected]||months[months.length-1];
@@ -64,15 +75,23 @@ function CashFlow({months}:{months:Data['cashFlow']}){
 }
 
 function RecentActivity({rows}:{rows:Entry[]}){
+  const [detail,inspect]=useState<Entry>();
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    if(detail){if(!dialog.current?.open)dialog.current?.showModal()}
+    else dialog.current?.close();
+  },[detail]);
+  const close=()=>inspect(undefined);
   return <section className="glass finance-recent" aria-labelledby="finance-recent-title">
     <div className="finance-overview-heading"><h2 id="finance-recent-title">Recent activity</h2><Link className="finance-text-link" href="/admin/finance/bank">View all<ChevronRight aria-hidden="true"/></Link></div>
-    {!rows.length?<p className="finance-empty-small">No bank transactions recorded yet.</p>:<ul className="finance-list">{rows.map(row=>{
-      const Icon=row.kind==='Opening balance'?Wallet:row.cents>0?ArrowDownLeft:ArrowUpRight;
-      return <li key={row.id} className="finance-activity-row" data-flow={row.voided||row.kind==='Opening balance'?undefined:row.cents>0?'in':'out'}>
-        <Icon aria-hidden="true"/>
-        <div className="finance-activity-content"><div className="finance-activity-title"><strong>{row.note||row.kind}</strong><time dateTime={row.day}>{date(row.day)}</time></div><div className="finance-activity-detail"><span>{row.category}{Object.keys(row.names).length===1?' | '+Object.values(row.names)[0]:''}</span><b>{row.voided?'Voided':money(row.cents)}</b></div></div>
-      </li>
-    })}</ul>}
+    {!rows.length?<p className="finance-empty-small">No bank transactions recorded yet.</p>:<div className="finance-recent-rows">{rows.map(row=><TransactionRow key={row.id} row={row} bank onInspect={inspect}/>)}</div>}
+    <dialog ref={dialog} className="finance-recent-detail" aria-label="Entry details" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current)close()}}>
+      {detail&&<div><div className="line"><h2>{detail.kind}</h2><button type="button" aria-label="Close" onClick={close}><X aria-hidden="true"/></button></div>
+        <TransactionDetails row={detail}/>
+        {detail.voided&&<p>Voided</p>}
+        <Link className="finance-text-link" href="/admin/finance/bank" onClick={close}>View all transactions<ChevronRight aria-hidden="true"/></Link>
+      </div>}
+    </dialog>
   </section>
 }
 
@@ -88,7 +107,7 @@ export default function FinanceOverview({data}:{data:Data|null}){
     <div className="finance-overview-top">
       <section className="glass finance-balance" aria-labelledby="finance-balance-title">
         <img src="/guardians/guardian-folded.webp" alt="" className="finance-knight"/>
-        <div className="finance-balance-content"><h2 id="finance-balance-title">Club balance</h2><strong className="finance-balance-value" data-negative={data.balance<0||undefined}>{money(data.balance)}</strong><p>{data.bankRecorded?'Recorded ledger balance | All dates':'No bank entries recorded'}</p><FinanceActions/></div>
+        <div className="finance-balance-content"><div className="finance-balance-heading"><h2 id="finance-balance-title">Club balance</h2><Link className="finance-balance-link" href="/admin/finance/bank" prefetch={false} aria-label="View bank transactions" title="View bank transactions"><ChevronRight aria-hidden="true"/></Link></div><strong className="finance-balance-value" data-negative={data.balance<0||undefined}>{money(data.balance)}</strong><p>{data.bankRecorded?'Recorded ledger balance | All dates':'No bank entries recorded'}</p><FinanceActions/></div>
       </section>
       <MemberPayments data={data}/>
     </div>
@@ -98,6 +117,5 @@ export default function FinanceOverview({data}:{data:Data|null}){
       <Link className="glass finance-metric finance-due" href="/admin/finance/subs"><Coins aria-hidden="true"/><span>Outstanding subs<small>All dates</small></span><strong>{money(data.outstanding)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
     </div>
     <div className="finance-overview-lower"><CashFlow months={data.cashFlow}/><RecentActivity rows={data.rows}/></div>
-    <nav className="finance-ledger-links" aria-label="Finance ledgers"><Link href="/admin/finance/subs"><Coins aria-hidden="true"/>Member subs<ChevronRight aria-hidden="true"/></Link><Link href="/admin/finance/wine"><Wine aria-hidden="true"/>Wine bill<ChevronRight aria-hidden="true"/></Link><Link href="/admin/finance/bank"><Landmark aria-hidden="true"/>Bank transactions<ChevronRight aria-hidden="true"/></Link></nav>
   </div>
 }
