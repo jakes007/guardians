@@ -18,3 +18,10 @@ test('additional charges are labeled independently of subscription assessments i
   assert.ok(admin.includes("const heading=r.kind==='Additional charge'?'Additional charge':r.category"));
   assert.ok(player.includes("const heading=description?'Additional charge':r.category"));
 });
+test('personal statements do not use the generic player flex row and retain a dedicated grid',()=>{
+  const player=readFileSync('app/player/dashboard.tsx','utf8');
+  const css=readFileSync('app/player/player.css','utf8');
+  assert.doesNotMatch(player,/className="row statement-entry"/);
+  assert.match(css,/\.member \.statement \.statement-entry\s*\{\s*display:grid;\s*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css,/\.member \.statement \.statement-entry \.statement-charge-row\s*\{\s*display:grid;\s*grid-template-columns:minmax\(0,1fr\) auto/);
+});

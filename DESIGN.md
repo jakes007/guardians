@@ -177,3 +177,5 @@ Use native Tab/Shift+Tab plus directional arrows (nearest row/column); Enter/Spa
 - Player statements (admin and member) align the signed charge/payment next to the description, or category when there is no description; the running balance or credit sits on its own line at the bottom. Preserve date, category, long descriptions, semantic colours and exact amounts.
 
 - Statement rows for additional member charges use the standalone heading Additional charge, never Member subs | Additional charge; the existing internal account and balance calculation remain unchanged.
+
+- The member My statement transaction list uses the dedicated statement grid, not the generic dashboard flex row; verify the actual player dashboard at narrow and desktop widths as well as admin.

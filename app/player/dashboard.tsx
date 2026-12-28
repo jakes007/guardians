@@ -104,7 +104,7 @@ function Statement({entries,account,select,club}:{club:boolean;entries:Personal[
         <div><strong data-result={r.cents>0?'Win':'Charge'}>{r.cents<0?'-':'+'}{money(Math.abs(r.cents))}</strong><small>Balance {money(after)}</small></div></div>;
       const description='description' in r?r.description:'';
       const heading=description?'Additional charge':r.category+(r.cents<0?' | Payment':' | Charge');
-      return <div className="row statement-entry" key={i}>
+      return <div className="statement-entry" key={i}>
         <small className="statement-date">{date(r.day)}</small>
         {description&&<strong className="statement-heading">{heading}</strong>}
         <div className="statement-charge-row">
