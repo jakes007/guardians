@@ -12,7 +12,7 @@ const hook=registerHooks({resolve(name,ctx,next){
  if(name==='@/lib/finance-description')return next(new URL('../lib/finance-description.ts',import.meta.url).href,ctx);
  return next(name,ctx)
 }});
-const {accountsData,financeDashboardData,postEntry,deleteEntry}=await import('../app/admin/finance/actions.ts');
+const {accountsData,financeDashboardData,postEntry,editEntry,deleteEntry}=await import('../app/admin/finance/actions.ts');
 const {ledgerSummaryPath,decodeLedgerSummary,memberLedgerBalances}=await import('../lib/ledger-summary.ts');
 hook.deregister();
 const id=n=>String(n).padStart(36,'0');
@@ -128,4 +128,32 @@ test('new finance descriptions capitalize conservatively and old signed retries 
  assert.equal(await postEntry({...old,note:'Board repair. Paid cash',amount:'11'}),false);
  assert.deepEqual(rows.get('clubLedger/'+old.id),saved);assert.equal(writes.length,beforeRetry);
  globalThis.financeAdmin=false;
+});
+test('edit ordinary entries atomically rebalances months and members, retains audit history and rejects stale edits or deletes',async()=>{
+ globalThis.financeAdmin=true;
+ const draft={id:id(4100),kind:'Payment',category:'Member subs',note:'',day:'2026-12-10',amount:'10',players:[member],paidByClub:false};
+ const before=(await accountsData('subs')).members.find(p=>p.id===member).due;
+ const row=await postEntry(draft);assert.ok(row);
+ const priorBank=(await accountsData('bank')).bankTotals[1];
+ const changed={...draft,amount:'25.50',day:'2026-11-10'};
+ reads.length=0;writes.length=0;
+ const edited=await editEntry(changed,row.created,0);
+ assert.equal(edited.id,row.id);assert.equal(edited.created,row.created);assert.equal(edited.revision,1);assert.equal(edited.cents,2550);assert.equal(edited.shares[member],-2550);
+ assert.deepEqual(writes.sort(),['clubLedger/'+row.id,ledgerSummaryPath].sort());
+ assert.deepEqual(reads.sort(),['clubLedger/'+row.id,ledgerSummaryPath].sort());
+ assert.equal(rows.get('clubLedger/'+row.id).editHistory[0].cents,1000);
+ assert.equal(rows.get('clubLedger/'+row.id).editHistory[0].day,'2026-12-10');
+ assert.equal((await accountsData('subs')).members.find(p=>p.id===member).due,before-2550);
+ assert.equal((await accountsData('bank')).bankTotals[1],priorBank+1550);
+ const saved=(await accountsData('bank','2026-11')).rows.find(r=>r.id===row.id);assert.equal(saved.revision,1);
+ const n=writes.length;assert.deepEqual(await editEntry(changed,row.created,0),edited);assert.equal(writes.length,n);
+ assert.equal(await editEntry({...changed,amount:'26'},row.created,0),false);assert.equal(await deleteEntry(row.id,row.created,0),false);
+ assert.equal(await editEntry({...changed,kind:'Expense'},row.created,1),false);
+ assert.equal(await editEntry({...changed,category:'Wine bill'},row.created,1),false);
+ assert.equal(writes.length,n);
+ assert(await deleteEntry(row.id,row.created,1));assert.equal((await accountsData('subs')).members.find(p=>p.id===member).due,before);
+ const wine=await postEntry({...draft,id:id(4101),kind:'Wine split',category:'Wine bill',wineRounding:'original'});
+ assert.equal(await editEntry({...draft,id:wine.id,amount:'30'},wine.created,0),false);
+ assert(await deleteEntry(wine.id,wine.created));
+ globalThis.financeAdmin=false;await assert.rejects(editEntry(changed,row.created,1),/denied/);globalThis.financeAdmin=true;
 });

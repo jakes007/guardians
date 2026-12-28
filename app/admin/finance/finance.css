@@ -67,7 +67,10 @@
  & .book-options button{font-size:13px;padding-inline:7px}
  & .book-fields{grid-template-columns:1fr}
 }}
-.guardian-admin .ledger dialog .delete-entry{color:#ffada1;border-color:#bc6b6659;justify-content:center}
+.guardian-admin .ledger dialog .delete-entry{color:#fff0f0;background:#922633;border-color:#ff6a6a80;justify-content:center;text-align:center}
+.guardian-admin .ledger dialog .delete-entry:hover:not(:disabled){background:#ad303d;border-color:#ff8890;color:white}
+.guardian-admin .ledger dialog :is(.entry-cancel,.entry-edit){justify-content:center;text-align:center}
+.guardian-admin .ledger dialog .entry-edit{border-color:#6895ff;color:#cfddff;background:#20376b}
 
 .guardian-admin .ledger{
  & dialog.statement{width:min(620px,95vw);max-height:90dvh;scrollbar-color:#41517b #090a10}
@@ -156,3 +159,16 @@
 
 .guardian-admin .ledger .wine-member-count{display:inline-block;margin-left:8px;color:#afcaff;font-size:.85em;white-space:nowrap;font-weight:600}
 @media(max-width:420px){.guardian-admin .ledger .wine-member-count{display:block;margin-left:0;margin-top:3px}}
+/* Finance destinations are visible, balanced buttons rather than small underline links. */
+.guardian-admin .ledger nav.finance-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-bottom:0}
+.guardian-admin .ledger nav.finance-destinations a{justify-content:center;align-items:center;min-height:52px;text-align:center;border:1px solid var(--edge);border-radius:12px;padding:10px 8px;background:#171d32;color:#f3f6ff;min-width:0;line-height:1.25}
+.guardian-admin .ledger nav.finance-destinations a[aria-current]{background:#20376b;border-color:#6895ff;color:#fff}
+.guardian-admin .ledger nav.finance-destinations a:hover{border-color:var(--orange);color:var(--orange)}
+.guardian-admin .ledger nav.finance-destinations a[aria-current]:hover{color:#fff}
+@media(max-width:680px){.guardian-admin .ledger nav.finance-destinations{gap:6px}.guardian-admin .ledger nav.finance-destinations a{min-height:66px;padding:8px 4px;font-size:clamp(11px,3.2vw,14px);gap:5px}}
+.guardian-admin .ledger .book-title .bank-payment{background:#176348;border-color:#52b790;color:#f0fff7}
+.guardian-admin .ledger .book-title .bank-expense{background:#922633;border-color:#ff6a6a80;color:#fff0f0}
+.guardian-admin .ledger .book-title .bank-payment:hover{background:#217b59;color:#fff}
+.guardian-admin .ledger .book-title .bank-expense:hover{background:#ad303d;color:#fff}
+.guardian-admin .ledger .bank-summary>div:nth-child(2)>strong{color:#72dfbb}
+.guardian-admin .ledger .bank-summary>div:nth-child(3)>strong{color:#ff8b91}

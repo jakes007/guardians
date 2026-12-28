@@ -226,7 +226,7 @@ export default function PlayersDirectory({
         </section>
 
 
-      {formOpen && <div className="player-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}>
+      {formOpen && <div className="player-modal-backdrop" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget&&!saving) setFormOpen(false); }}>
         <section className="player-modal" role="dialog" aria-modal="true" aria-labelledby="player-form-title">
           <div className="line modal-heading"><h2 id="player-form-title">{editing ? 'Edit player' : 'Register player'}</h2><button aria-label="Close" onClick={() => setFormOpen(false)}><X /></button></div>
           <form noValidate onSubmit={save}>
@@ -244,7 +244,7 @@ export default function PlayersDirectory({
         </section>
       </div>}
 
-      {confirm && <div className="player-modal-backdrop confirm-backdrop">
+      {confirm && <div className="player-modal-backdrop confirm-backdrop" onPointerDown={event=>{if(event.target===event.currentTarget&&!saving)setConfirm(null)}}>
         <section className="player-modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description">
           <div className="line modal-heading"><h2 id="confirm-title">{confirm.type === 'unlink' ? 'Reset player access?' : 'Delete player?'}</h2><button aria-label="Close" onClick={() => setConfirm(null)}><X /></button></div>
           <p id="confirm-description">

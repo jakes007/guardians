@@ -12,7 +12,7 @@
  .guardian-admin :is(.ledger,.finance-recent) .book-row:hover svg:last-child{transform:translateX(2px)}
 }
 .guardian-admin :is(.ledger,.finance-recent) .book-row[data-flow="in"] svg:first-child{color:#52e5a5}
-.guardian-admin :is(.ledger,.finance-recent) .book-row[data-flow="out"] :is(svg:first-child,b){color:var(--orange)}
+.guardian-admin :is(.ledger,.finance-recent) .book-row[data-flow="out"] :is(svg:first-child,b){color:#ff8b91}
 .guardian-admin .book-row:not(:disabled,[aria-disabled=true]):active{border-radius:var(--press-radius);box-shadow:var(--press-inset)}
 /* Semantic date, category/member and amount share the same grid everywhere. */
 .guardian-admin :is(.ledger,.finance-recent) .book-row>svg:first-child{grid-area:1 / 1 / 2 / 2;align-self:start}
@@ -30,4 +30,14 @@
  .guardian-admin :is(.ledger,.finance-recent) .book-row-heading{gap:6px}
  .guardian-admin :is(.ledger,.finance-recent) .book-row-date{font-size:12px}
  .guardian-admin :is(.ledger,.finance-recent) .book-row-name{padding-inline-start:6px}
+}
+
+.guardian-admin .wine-saved-rounding{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.guardian-admin .wine-saved-rounding [data-wine-tone=supplier] b{color:var(--orange)}
+.guardian-admin .wine-saved-rounding [data-wine-tone=charges] b{color:#a6bdff}
+.guardian-admin .wine-saved-rounding [data-wine-tone=absorbed]{color:#ff8b91}
+.guardian-admin .wine-saved-rounding [data-wine-tone=surplus]{color:#72dfbb}
+.guardian-admin .wine-saved-rounding [data-wine-tone=neutral]{color:var(--soft)}
+@media(hover:hover) and (pointer:fine){
+ .guardian-admin :is(.ledger,.finance-recent) .book-row[data-flow="out"]:hover b:not(.paid){color:#ffafb3}
 }

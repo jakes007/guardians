@@ -2,8 +2,8 @@
 import {useEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
 import {ArrowDownLeft,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
-import {accounts,allocation,clubDay,wineRoundingOptions,wineCustomPerMemberOption,wineEntryAmounts,type Entry,type Operation,type Draft} from '@/lib/ledger';
-import {accountsData,postEntry,deleteEntry,accountStatement} from './actions';
+import {accounts,allocation,clubDay,wineRoundingOptions,wineCustomPerMemberOption,wineEntryAmounts,editableLedgerDraft,type Entry,type Operation,type Draft} from '@/lib/ledger';
+import {accountsData,postEntry,editEntry,deleteEntry,accountStatement} from './actions';
 import {DialogSkeleton} from '@/app/modal-skeleton';
 import {capitalizeFinanceDescription} from '@/lib/finance-description';
 import {TransactionRow,TransactionDetails,money,date} from './transaction-row';
@@ -45,7 +45,14 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     select(bank?'':accounts[index]);view(id);ask(false);fail('');
     if(dialog.current)dialog.current.scrollTop=0;
   }
-  const people=Object.keys(data.names).sort((a,b)=>data.names[a].localeCompare(data.names[b]));
+  const editing=!!detail&&!!draft;
+  const editNames=editing?{...detail.names,...data.names}:data.names;
+  const people=Object.keys(editNames).sort((a,b)=>editNames[a].localeCompare(editNames[b]));
+  function beginEdit(row:Entry){
+    const next=editableLedgerDraft(row);if(!next||busy)return;
+    fail('');ask(false);setDateText(row.day.split('-').reverse().join('/'));change(next);
+    if(dialog.current)dialog.current.scrollTop=0;
+  }
   function open(kind:Operation){
     fail('');say('');
     setDateText(clubDay(Date.now()).split('-').reverse().join('/'));
@@ -76,19 +83,20 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const customWine=draft?.kind==='Wine split'?wineCustomPerMemberOption(draft.amount,draft.players.length,draft.wineCustomPerMember):null;
   const opening=draft?.kind==='Opening balance';
   const single=opening||draft?.kind==='Payment';
-  const needsPlayer=draft&&((opening&&!bank)||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment');
+  const needsPlayer=draft&&((opening&&draft.category!=='Bank')||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Payment');
   async function save(){
     if(busy)return;
-    if(opening&&!bank&&data.openingMembers[draft.players[0]]){
+    if(!editing&&opening&&!bank&&data.openingMembers[draft.players[0]]){
       fail('This player already has an opening balance. Delete the existing entry before replacing it.');return;
     }
     if(draft?.kind==='Wine split'&&!draft.wineRounding){fail('Choose an amount option before splitting the bill.');return}
     if(draft&&!allocation(draft)){fail(draft.category==='Bank'?'Enter a valid date and positive amount.':draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
     wait(true);fail('');say('');
     try{
-      const ok=draft?await postEntry(draft.category==='Other'?{...draft,note:capitalizeFinanceDescription(draft.note)}:draft):detail&&await deleteEntry(detail.id,detail.created);
-      if(!ok){fail(bank&&opening?'Refresh the ledger to check for an existing bank opening balance.':'Check the entry and selected members.');return}
-      close();say(draft?'Entry recorded':'Entry deleted');
+      const normalized=draft?.category==='Other'?{...draft,note:capitalizeFinanceDescription(draft.note)}:draft;
+      const ok=normalized?detail?await editEntry(normalized,detail.created,detail.revision??0):await postEntry(normalized):detail&&await deleteEntry(detail.id,detail.created,detail.revision??0);
+      if(!ok){fail(editing?'Could not save changes. Refresh to check whether this entry was changed, or review the details.':bank&&opening?'Refresh the ledger to check for an existing bank opening balance.':'Check the entry and selected members.');return}
+      close();say(editing?'Entry updated':draft?'Entry recorded':'Entry deleted');
       await refresh();
     }catch{fail('Could not confirm the entry. Retry or refresh to check the ledger.')}
     finally{wait(false)}
@@ -101,10 +109,10 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   return <div className="ledger">
     <div className="book-title"><h1>{titles[index]}</h1><div>
       <button className="opening" onClick={()=>bankOpening?inspect(bankOpening):open('Opening balance')}><Wallet/>Opening balance</button>
-      <button onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
-      <button className="orange" onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
+      <button className={bank?'bank-payment':undefined} onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
+      <button className={bank?"bank-expense":"orange"} onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
     </div></div>
-    <nav>{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
+    <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
     <div className="book-filter"><div>
       <button aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft/></button>
       <button aria-label={period?"Show all dates":"Show current month"} onClick={()=>{setPage(0);month(period?'':clubDay(Date.now()).slice(0,7))}}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}{period&&<X aria-hidden='true'/>}</button>
@@ -129,10 +137,10 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {data.total>data.size&&<div className="ledger-pages" aria-label="Transaction pages"><button disabled={loading||data.page===0} onClick={()=>setPage(data.page-1)} aria-label="Previous transaction page"><ChevronLeft/></button><span>{data.page*data.size+1}–{Math.min(data.total,(data.page+1)*data.size)} of {data.total}</span><button disabled={loading||(data.page+1)*data.size>=data.total} onClick={()=>setPage(data.page+1)} aria-label="Next transaction page"><ChevronRight/></button></div>}
       </article>
     </div>
-    <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
-      <div className="line"><h2>{member?'Player statement':draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
-      {draft&&<form onSubmit={e=>{e.preventDefault();void save()}}>
-        {bank&&!opening&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
+    <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":editing?'Edit '+draft.kind.toLowerCase():draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
+      <div className="line"><h2>{member?'Player statement':editing?'Edit '+draft.kind.toLowerCase():draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
+      {draft&&<form noValidate onSubmit={e=>{e.preventDefault();void save()}}>
+        {bank&&!opening&&!editing&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
         {draft.category==='Other'&&<label>Description (visible to members)<input placeholder="Reference or description" autoCapitalize="sentences" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})} onBlur={e=>patch({note:capitalizeFinanceDescription(e.currentTarget.value)})}/></label>}
         <div className="book-fields"><div className="day-field"><label>Date<input inputMode="numeric" placeholder="DD/MM/YYYY" value={dateText} onChange={e=>{
           const digits=e.target.value.replace(/\D/g,'').slice(0,8);
@@ -144,18 +152,19 @@ export default function Ledger({section,action,initial}:{section:string;action?:
           setDateText(e.target.value.split('-').reverse().join('/'));patch({day:e.target.value});
         }}/></label></div>
         <label>{draft.kind==='Subscription'?'Per member':draft.kind==='Wine split'?'Supplier bill':'Amount'} (R)<input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={e=>patch({amount:e.target.value.replace(',','.')})}/></label></div>
-        {opening&&<div className="book-options">{(bank?['In funds','Overdraft']:['Amount owed','Credit']).map((label,i)=><button key={label} type="button" aria-pressed={draft.credit===!!i} onClick={()=>patch({credit:!!i})}>{label}</button>)}</div>}
+        {opening&&<div className="book-options">{(draft.category==='Bank'?['In funds','Overdraft']:['Amount owed','Credit']).map((label,i)=><button key={label} type="button" aria-pressed={draft.credit===!!i} onClick={()=>patch({credit:!!i})}>{label}</button>)}</div>}
         {needsPlayer&&<>
           <div className="line"><strong>{opening?'Player':draft.kind==='Payment'?(draft.category==='Other'?'Paid by (optional)':'Paid by'):draft.kind==='Wine split'?'Drinking members':'Members'}{draft.kind==='Wine split'&&<small className="wine-member-count" aria-live="polite">{draft.players.length} selected</small>}</strong>
           {!single&&<button type="button" onClick={()=>patch({players:draft.players.length===people.length?[]:people})}>{draft.players.length===people.length?'Clear':'Select all'}</button>}</div>
           <div className="book-people">{!people.length&&<Link href="/admin/players">Register players</Link>}{people.map(id=>{
             const checked=draft.players.includes(id);
-            return <button type="button" key={id} aria-pressed={checked} onClick={()=>patch({players:single?(checked?[]:[id]):checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
-              <Check aria-hidden="true"/><span>{data.names[id]}</span>{checked&&split&&<b>{money(Math.abs(split.shares[id]??split.cents))}</b>}</button>;
+            return <button type="button" key={id} aria-pressed={checked} disabled={busy||(editing&&opening)} onClick={()=>patch({players:single?(checked?[]:[id]):checked?draft.players.filter(v=>v!==id):[...draft.players,id]})}>
+              <Check aria-hidden="true"/><span>{editNames[id]}</span>{checked&&split&&<b>{money(Math.abs(split.shares[id]??split.cents))}</b>}</button>;
           })}</div></>}
         {draft.kind==='Wine split'&&<WineSplitOptions options={wineOptions} selected={draft.wineRounding} onSelect={mode=>patch({wineRounding:mode??'original'})} custom={customWine} customAmount={draft.wineCustomPerMember??""} onCustomAmount={value=>patch({wineCustomPerMember:value})} busy={busy}/>}
         {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
-        <button disabled={busy||(draft.kind==='Wine split'&&!split)} className="orange">{busy?'Saving…':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
+        <button disabled={busy||(draft.kind==='Wine split'&&!split)} className="orange">{busy?'Saving…':editing?'Save changes':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':draft.kind==='Subscription'?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
+        {editing&&<button type="button" className="entry-cancel" disabled={busy} onClick={()=>{change(undefined);fail('')}}>Cancel</button>}
       </form>}
       {member&&!report&&!error&&<DialogSkeleton label="Loading statement" rows={7} tabs/>}
       {member&&report&&<>
@@ -172,10 +181,10 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         </div>)}
         {detail&&<button onClick={()=>view('')}><ChevronLeft/>Back to entry</button>}
       </>}
-      {detail&&!member&&<>
+      {detail&&!member&&!draft&&<>
         <TransactionDetails row={detail} onMember={showStatement}/>
         {confirm?<><p>Permanently delete this {detail.kind.toLowerCase()}? This removes the entire entry from every affected member and bank total. This cannot be undone.</p>
-          <button className="orange" disabled={busy} onClick={save}>{busy?'Deleting…':'Delete permanently'}</button><button disabled={busy} onClick={()=>ask(false)}>Cancel</button></>:<button onClick={()=>ask(true)} className="delete-entry">Delete {detail.kind.toLowerCase()}</button>}
+          <button className="delete-entry" disabled={busy} onClick={save}>{busy?'Deleting…':'Delete permanently'}</button><button className="entry-cancel" disabled={busy} onClick={()=>ask(false)}>Cancel</button></>:<><button onClick={()=>ask(true)} className="delete-entry">Delete {detail.kind.toLowerCase()}</button>{editableLedgerDraft(detail)&&<button className="entry-edit" onClick={()=>beginEdit(detail)}>Edit {detail.kind.toLowerCase()}</button>}</>}
       </>}
       {error&&<p role="alert">{error}</p>}
     </div></dialog>

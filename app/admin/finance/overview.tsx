@@ -13,8 +13,8 @@ const shortMonth=(month:string)=>new Date(month+'-01T12:00:00Z').toLocaleDateStr
 const fullMonth=(month:string)=>new Date(month+'-01T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
 
 function FinanceActions(){return <div className="finance-overview-actions">
-  <Link className="orange" href="/admin/finance/bank?action=payment"><ArrowDownLeft aria-hidden="true"/>Record payment</Link>
-  <Link href="/admin/finance/bank?action=expense"><Plus aria-hidden="true"/>Add expense</Link>
+  <Link className="bank-payment" href="/admin/finance/bank?action=payment"><ArrowDownLeft aria-hidden="true"/>Record payment</Link>
+  <Link className="bank-expense" href="/admin/finance/bank?action=expense"><Plus aria-hidden="true"/>Add expense</Link>
 </div>}
 
 const paymentTabs=[['subs','Member subs'],['wine','Wine bill'],['bank','Bank']] as const;
@@ -41,14 +41,14 @@ function MemberPayments({data}:{data:Data}){
       <div className="finance-payment-ring" role="img" aria-label={description}>
         <svg viewBox="0 0 116 116" aria-hidden="true">
           <circle cx="58" cy="58" r="48" fill="none" stroke="var(--finance-ring-track)" strokeWidth="11"/>
-          {!!total&&<circle cx="58" cy="58" r="48" fill="none" stroke="var(--orange)" strokeWidth="11"/>}
-          {first>0&&<circle cx="58" cy="58" r="48" fill="none" stroke="var(--blue)" strokeWidth="11" strokeDasharray={circumference*fraction+' '+circumference} transform="rotate(-90 58 58)"/>}
+          {!!total&&<circle cx="58" cy="58" r="48" fill="none" stroke={bank?"#ff8b91":"var(--orange)"} strokeWidth="11"/>}
+          {first>0&&<circle cx="58" cy="58" r="48" fill="none" stroke={bank?"#72dfbb":"var(--blue)"} strokeWidth="11" strokeDasharray={circumference*fraction+' '+circumference} transform="rotate(-90 58 58)"/>}
         </svg>
         <div aria-hidden="true"><strong>{percent===null?'-':percent+'%'}</strong><span>{bank?'Income share':'Paid up'}</span></div>
       </div>
       <div className="finance-member-counts" data-money={bank||undefined} aria-live="polite">
-        <div><span><i className="finance-blue"/>{firstLabel}</span><strong>{firstValue}</strong></div>
-        <div><span><i className="finance-orange"/>{secondLabel}</span><strong>{secondValue}</strong></div>
+        <div><span><i className={bank?"finance-green":"finance-blue"}/>{firstLabel}</span><strong>{firstValue}</strong></div>
+        <div><span><i className={bank?"finance-red":"finance-orange"}/>{secondLabel}</span><strong>{secondValue}</strong></div>
         <p>{footnote}</p>
       </div>
     </div>
@@ -62,7 +62,7 @@ function CashFlow({months}:{months:Data['cashFlow']}){
   const any=months.some(m=>m.income||m.expenses);
   return <section className="glass finance-cash-flow" aria-labelledby="finance-flow-title">
     <div className="finance-overview-heading"><h2 id="finance-flow-title">Cash flow</h2><span>Last 6 months</span></div>
-    <div className="finance-flow-legend"><span><i className="finance-blue"/>Income</span><span><i className="finance-orange"/>Expenses</span></div>
+    <div className="finance-flow-legend"><span><i className="finance-green"/>Income</span><span><i className="finance-red"/>Expenses</span></div>
     <div className="finance-chart" role="group" aria-label="Monthly income and expenses">
       {months.map((m,i)=><button type="button" key={m.month} aria-pressed={i===selected} aria-label={fullMonth(m.month)+', income '+money(m.income)+', expenses '+money(m.expenses)} onClick={()=>select(i)}>
         <span className="finance-chart-bars" aria-hidden="true"><i className="finance-income-bar" style={{height:(m.income/largest*100)+'%'}}/><i className="finance-expense-bar" style={{height:(m.expenses/largest*100)+'%'}}/></span>
@@ -112,8 +112,8 @@ export default function FinanceOverview({data}:{data:Data|null}){
       <MemberPayments data={data}/>
     </div>
     <div className="finance-overview-metrics">
-      <Link className="glass finance-metric" href="/admin/finance/bank"><ArrowDownLeft aria-hidden="true"/><span>Income<small>All dates</small></span><strong>{money(data.income)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
-      <Link className="glass finance-metric" href="/admin/finance/bank"><ArrowUpRight aria-hidden="true"/><span>Expenses<small>All dates</small></span><strong>{money(data.expenses)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
+      <Link className="glass finance-metric finance-income" href="/admin/finance/bank"><ArrowDownLeft aria-hidden="true"/><span>Income<small>All dates</small></span><strong>{money(data.income)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
+      <Link className="glass finance-metric finance-expense" href="/admin/finance/bank"><ArrowUpRight aria-hidden="true"/><span>Expenses<small>All dates</small></span><strong>{money(data.expenses)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
       <Link className="glass finance-metric finance-due" href="/admin/finance/subs"><Coins aria-hidden="true"/><span>Outstanding subs<small>All dates</small></span><strong>{money(data.outstanding)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
     </div>
     <div className="finance-overview-lower"><CashFlow months={data.cashFlow}/><RecentActivity rows={data.rows}/></div>

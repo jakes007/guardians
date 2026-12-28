@@ -1,7 +1,7 @@
 'use server';
 import {requireAdmin,services} from '@/lib/guardians';
 import {sameOrigin,allowAttempt,digest} from '@/lib/admin-security';
-import {allocation,clubDay,statement,type Draft,type Entry} from '@/lib/ledger';
+import {allocation,clubDay,statement,editableLedgerDraft,type Draft,type Entry} from '@/lib/ledger';
 import {financeOverview} from '@/lib/finance-dashboard';
 import {capitalizeFinanceDescription} from '@/lib/finance-description';
 import {FieldPath} from 'firebase-admin/firestore';
@@ -12,7 +12,7 @@ const summaryPath=ledgerSummaryPath;
 function entry(doc:FirebaseFirestore.DocumentSnapshot):Entry{
   const r=doc.data()!;
   return {id:doc.id,created:r.created,day:r.day||clubDay(r.created),kind:r.kind||(r.cents<0?'Expense':'Payment'),
-    note:r.note,category:r.category,cents:r.cents,shares:r.shares||{},names:r.names||{},voided:!!r.voidedAt,...(r.kind==='Wine split'&&Number.isSafeInteger(r.wineBillCents)&&r.wineBillCents>0&&(r.wineRounding==='previous'||r.wineRounding==='next'||r.wineRounding==='custom'||r.wineRounding==='original'||r.wineRounding==='custom-per-member')?{wineBillCents:r.wineBillCents,wineRounding:r.wineRounding}:{})};
+    note:r.note,category:r.category,cents:r.cents,shares:r.shares||{},names:r.names||{},voided:!!r.voidedAt,...(Number.isSafeInteger(r.revision)&&r.revision>0?{revision:r.revision}:{}),...(r.kind==='Wine split'&&Number.isSafeInteger(r.wineBillCents)&&r.wineBillCents>0&&(r.wineRounding==='previous'||r.wineRounding==='next'||r.wineRounding==='custom'||r.wineRounding==='original'||r.wineRounding==='custom-per-member')?{wineBillCents:r.wineBillCents,wineRounding:r.wineRounding}:{})};
 }
 function getSummary(doc:FirebaseFirestore.DocumentSnapshot):LedgerSummary|undefined{
   return decodeLedgerSummary(doc.data());
@@ -102,14 +102,52 @@ export async function postEntry(d:Draft){
     return result;
   });
 }
-export async function deleteEntry(id:string,created:number){
+/** Correct one existing ledger document and its rollup in the same transaction.
+ * The old snapshot is retained on that document, without another audit write. */
+export async function editEntry(d:Draft,created:number,expectedRevision:number){
+  const admin=await requireAdmin();
+  if(!await sameOrigin()||!d||!valid(d.id)||!Number.isSafeInteger(created)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||!await allowAttempt('ledger:'+admin.uid,80))return false;
+  const values=allocation(d);
+  if(!values||d.kind==='Wine split')return false;
+  const note=d.category==='Other'?capitalizeFinanceDescription(d.note.trim()):d.kind;
+  const requestSignature=digest(JSON.stringify([d.day,d.kind,d.category,note,Object.entries(values.shares).sort(),values.cents,[...d.players].sort()]));
+  const {db}=services(),ref=db.collection('clubLedger').doc(d.id);
+  return db.runTransaction(async tx=>{
+    const doc=await tx.get(ref);
+    if(!doc.exists)return false;
+    const old=entry(doc),revision=old.revision??0;
+    if(old.created!==created||old.voided||old.kind!==d.kind||old.category!==d.category||!editableLedgerDraft(old))return false;
+    if(revision!==expectedRevision){
+      return revision===expectedRevision+1&&doc.get('editedBy')===admin.uid&&doc.get('editSignature')===requestSignature?old:false;
+    }
+    if(d.kind==='Opening balance'&&JSON.stringify(Object.keys(old.shares).sort())!==JSON.stringify([...d.players].sort()))return false;
+    const names:Record<string,string>={};
+    const newIds=d.players.filter(id=>!Object.hasOwn(old.names,id));
+    if(newIds.length){
+      const people=await tx.getAll(...newIds.map(id=>db.doc('players/'+id)));
+      for(const p of people){if(!p.exists)return false;names[p.id]=p.get('firstName')+' '+p.get('surname')}
+    }
+    for(const id of d.players)if(Object.hasOwn(old.names,id))names[id]=old.names[id];
+    const next:Entry={...old,day:d.day,note,names,...values,revision:revision+1};
+    if(old.day===next.day&&old.note===next.note&&old.cents===next.cents&&JSON.stringify(Object.entries(old.shares).sort())===JSON.stringify(Object.entries(next.shares).sort())&&JSON.stringify(Object.keys(old.names).sort())===JSON.stringify(Object.keys(next.names).sort()))return old;
+    const history=doc.get('editHistory')??[];
+    if(!Array.isArray(history))return false;
+    const editHistory=[...history,{revision,at:Date.now(),by:admin.uid,day:old.day,note:old.note,cents:old.cents,shares:old.shares,names:old.names}];
+    if(Buffer.byteLength(JSON.stringify(editHistory),'utf8')>300000)return false;
+    const summaryRef=db.doc(summaryPath),summary=getSummary(await tx.get(summaryRef));
+    if(summary){try{writeSummary(tx,summaryRef,adjustLedgerSummary(adjustLedgerSummary(summary,old,-1),next,1))}catch{tx.delete(summaryRef)}}
+    tx.set(ref,{...doc.data(),day:next.day,note:next.note,cents:next.cents,shares:next.shares,names:next.names,revision:next.revision,editHistory,editedBy:admin.uid,editSignature:requestSignature,signature:digest(JSON.stringify([d.day,d.kind,d.category,note,values]))});
+    return next;
+  });
+}
+export async function deleteEntry(id:string,created:number,revision=0){
   const admin=await requireAdmin();
   if(!await sameOrigin()||!valid(id)||!await allowAttempt('ledger:'+admin.uid,80))return false;
   const {db}=services(),ref=db.collection('clubLedger').doc(id);
   return db.runTransaction(async tx=>{
     const doc=await tx.get(ref);
     if(!doc.exists)return true;
-    if(doc.get('created')!==created)return false;
+    if(doc.get('created')!==created||(doc.get('revision')??0)!==revision)return false;
     const summaryRef=db.doc(summaryPath),summary=getSummary(await tx.get(summaryRef));
     if(summary){try{writeSummary(tx,summaryRef,adjustLedgerSummary(summary,entry(doc),-1))}catch{tx.delete(summaryRef)}}
     tx.delete(ref);

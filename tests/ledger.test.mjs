@@ -75,3 +75,12 @@ test('club opening balance is separate from members and cash flow',()=>{
   assert.deepEqual(bankTotals(rows,'2026-12'),[10000,1500,0,11500]);
   assert.deepEqual(bankTotals(rows,'2027-01'),[11500,0,300,11200]);
 });
+
+test('only faithful ordinary ledger transactions can be prefilled for editing',async()=>{
+ const {editableLedgerDraft,allocation}=await import('../lib/ledger.ts');
+ const id='a'.repeat(36),row={id,created:1,day:'2026-12-01',kind:'Payment',category:'Member subs',note:'Payment',cents:7400,shares:{[id]:-7400},names:{[id]:'Fictional'},voided:false};
+ const draft=editableLedgerDraft(row);assert.equal(draft.amount,'74.00');assert.deepEqual(allocation(draft),{cents:7400,shares:row.shares});
+ assert.equal(editableLedgerDraft({...row,kind:'Wine split'}),null);
+ assert.equal(editableLedgerDraft({...row,voided:true}),null);
+ const opening=editableLedgerDraft({...row,kind:'Opening balance',cents:0,shares:{[id]:-7400}});assert.equal(opening.credit,true);assert.equal(opening.amount,'74.00');
+});

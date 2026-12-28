@@ -2,7 +2,7 @@ export const accounts=['Member subs','Wine bill','Other'] as const;
 export const operations=['Opening balance','Payment','Expense','Subscription','Wine split'] as const;
 export type Operation=typeof operations[number];
 export type WineRoundingMode='previous'|'next'|'custom'|'original'|'custom-per-member';
-export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean;wineBillCents?:number;wineRounding?:WineRoundingMode};
+export type Entry={id:string;created:number;day:string;category:string;kind:string;note:string;cents:number;shares:Record<string,number>;names:Record<string,string>;voided:boolean;revision?:number;wineBillCents?:number;wineRounding?:WineRoundingMode};
 export type Draft={id:string;kind:Operation;category:string;note:string;day:string;amount:string;players:string[];credit?:boolean;paidByClub:boolean;wineRounding?:WineRoundingMode;wineCustomTotal?:string;wineCustomPerMember?:string};
 export function clubDay(time:number){
   return new Date(time+7200000).toISOString().slice(0,10);
@@ -101,6 +101,18 @@ export function allocation(d:Draft){
     shares[d.players[0]]=-total;
   }else if(n&&!(d.kind==='Payment'&&d.category==='Other'&&n===1))return null;
   return {shares,cents:d.kind==='Payment'?total:-total};
+}
+
+/** Reuse the existing entry form only where it can represent the saved entry exactly.
+ * Opening balances retain their original account/member identity. */
+export function editableLedgerDraft(row:Entry):Draft|null{
+  if(row.voided||row.kind==='Wine split'||!operations.includes(row.kind as Operation))return null;
+  const ids=Object.keys(row.shares),players=row.category==='Other'&&row.kind==='Payment'?Object.keys(row.names):ids;
+  const amount=Math.abs(row.cents||Object.values(row.shares)[0]||0);
+  const draft:Draft={id:row.id,kind:row.kind as Operation,category:row.category,day:row.day,note:row.category==='Other'?row.note:'',amount:(amount/100).toFixed(2),players,credit:row.kind==='Opening balance'&&(row.cents||Object.values(row.shares)[0]||0)<0,paidByClub:false};
+  const values=allocation(draft);
+  if(!values||values.cents!==row.cents||JSON.stringify(Object.entries(values.shares).sort())!==JSON.stringify(Object.entries(row.shares).sort()))return null;
+  return draft;
 }
 
 export function balances(rows:Entry[],names:Record<string,string>){

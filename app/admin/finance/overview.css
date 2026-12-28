@@ -119,3 +119,19 @@
  .command .finance-recent-rows>.book-row:nth-child(n+5){display:none}
  .command .finance-cash-flow{align-self:start}
 }
+/* Income/expense semantics mirror the Bank Transactions page. */
+.command .finance-overview-actions a.bank-payment{background:#176348;border-color:#52b790;color:#f0fff7}
+.command .finance-overview-actions a.bank-expense{background:#922633;border-color:#ff6a6a80;color:#fff0f0}
+.command .finance-overview-actions a.bank-payment:hover{background:#217b59;color:#fff}
+.command .finance-overview-actions a.bank-expense:hover{background:#ad303d;color:#fff}
+.command .finance-income :is(svg:first-child,strong),.command .finance-member-counts[data-money]>div:first-child>strong,.command .finance-chart-detail>span:nth-child(2)>b{color:#72dfbb}
+.command .finance-metric.finance-expense>svg:first-child,.command .finance-expense strong,.command .finance-member-counts[data-money]>div:nth-child(2)>strong,.command .finance-chart-detail>span:nth-child(3)>b{color:#ff8b91}
+.command :is(.finance-green,.finance-red){width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.command .finance-green,.command .finance-income-bar{background:#72dfbb}
+.command .finance-red,.command .finance-expense-bar{background:#ff8b91}
+/* Raised balance hero, with a subtle bright lip and lower physical edge. */
+.command .finance-overview .glass.finance-balance{
+ background:linear-gradient(142deg,#25304a 0%,#191f32 38%,#101522 100%);
+ border-color:#667da68c;border-left:3px solid #6692ff;border-top-color:#8aa2ce9c;
+ box-shadow:inset 0 1px 1px #d5e2ff40,inset 0 -3px 2px #05070d80,0 4px 0 #080b15,0 6px 0 -1px #28354f,0 12px 19px -5px #000b,0 18px 35px -14px #02040be8;
+}
