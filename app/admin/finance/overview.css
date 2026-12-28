@@ -113,3 +113,9 @@
  .command .dock[data-finance] :is(button,.nav-page-link){font-size:10px}
  .command .dock[data-finance] :is(button,.nav-page-link) span{white-space:nowrap}
 }
+/* Desktop overview keeps Recent activity compact; the six-entry source and
+   mobile/tablet list remain unchanged, as does the full ledger. */
+@media(min-width:1051px){
+ .command .finance-recent-rows>.book-row:nth-child(n+5){display:none}
+ .command .finance-cash-flow{align-self:start}
+}

@@ -3,6 +3,7 @@ import {requireAdmin,services} from '@/lib/guardians';
 import {sameOrigin,allowAttempt,digest} from '@/lib/admin-security';
 import {allocation,clubDay,statement,type Draft,type Entry} from '@/lib/ledger';
 import {financeOverview} from '@/lib/finance-dashboard';
+import {capitalizeFinanceDescription} from '@/lib/finance-description';
 import {FieldPath} from 'firebase-admin/firestore';
 import {adjustLedgerSummary,boundedSummary,decodeLedgerSummary,ledgerSummaryPath,ledgerView,summarizeLedger,type LedgerSummary} from '@/lib/ledger-summary';
 
@@ -70,11 +71,18 @@ export async function postEntry(d:Draft){
   // A single document per opening balance also prevents concurrent duplicate imports.
   const key=d.kind==='Opening balance'?digest('opening:'+d.category+':'+(d.players[0]??'club')).slice(0,36):d.id;
   const {db}=services(),ref=db.collection('clubLedger').doc(key);
-  const signature=digest(JSON.stringify([d.day,d.kind,d.category,d.note.trim(),values]));
+  const originalNote=d.note.trim();
+  const note=d.category==='Other'?capitalizeFinanceDescription(originalNote):originalNote;
+  const signatureFor=(value:string)=>digest(JSON.stringify([d.day,d.kind,d.category,value,values]));
+  const signature=signatureFor(note);
   return db.runTransaction(async tx=>{
     const existing=await tx.get(ref);
     if(existing.exists){
-      if(existing.get('by')!==admin.uid||existing.get('signature')!==signature)return false;
+      const savedSignature=existing.get('signature'),savedNote=existing.get('note');
+      // Accept an exact old-signature retry where only the description's first
+      // letter differs. Never rewrite an already posted entry or its signature.
+      const legacyMatch=d.category==='Other'&&typeof savedNote==='string'&&capitalizeFinanceDescription(savedNote)===note&&savedSignature===signatureFor(savedNote);
+      if(existing.get('by')!==admin.uid||savedSignature!==signature&&savedSignature!==signatureFor(originalNote)&&!legacyMatch)return false;
       return {id:key,created:Number(existing.get('created')),day:d.day,kind:d.kind,category:d.category,note:String(existing.get('note')),names:existing.get('names')||{},voided:!!existing.get('voidedAt'),...values} satisfies Entry;
     }
     const summaryRef=db.doc(summaryPath),summary=getSummary(await tx.get(summaryRef));
@@ -87,7 +95,7 @@ export async function postEntry(d:Draft){
         names[p.id]=p.get('firstName')+' '+p.get('surname');
       }
     }
-    const entry={created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.category==='Other'?d.note.trim():d.kind,names,...values};
+    const entry={created:Date.now(),day:d.day,kind:d.kind,category:d.category,note:d.category==='Other'?note:d.kind,names,...values};
     const result={id:key,voided:false,...entry} satisfies Entry;
     if(summary){try{writeSummary(tx,summaryRef,adjustLedgerSummary(summary,result,1))}catch{tx.delete(summaryRef)}}
     tx.create(ref,{signature,by:admin.uid,...entry});

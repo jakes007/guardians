@@ -9,6 +9,7 @@ const hook=registerHooks({resolve(name,ctx,next){
  if(name==='@/lib/ledger')return next(new URL('../lib/ledger.ts',import.meta.url).href,ctx);
  if(name==='@/lib/ledger-summary')return next(new URL('../lib/ledger-summary.ts',import.meta.url).href,ctx);
  if(name==='@/lib/finance-dashboard')return next(new URL('../lib/finance-dashboard.ts',import.meta.url).href,ctx);
+ if(name==='@/lib/finance-description')return next(new URL('../lib/finance-description.ts',import.meta.url).href,ctx);
  return next(name,ctx)
 }});
 const {accountsData,financeDashboardData,postEntry,deleteEntry}=await import('../app/admin/finance/actions.ts');
@@ -81,4 +82,21 @@ test('new wine splits retain supplier cents and chosen mode through the actual l
  assert(await deleteEntry(previous.id,previous.created));assert.equal((await accountsData('bank')).bankTotals[2],0);
  assert.equal((await accountsData('wine')).members.find(p=>p.id===member).due,8000);
  assert(await deleteEntry(next.id,next.created));assert.equal((await accountsData('wine')).members.find(p=>p.id===member).due,0);
+});
+
+test('new finance descriptions capitalize conservatively and old signed retries never rewrite history',async()=>{
+ globalThis.financeAdmin=true;
+ const draft={id:id(3000),kind:'Payment',category:'Other',note:'club supplies. paid by eWallet ref-123',day:'2026-12-03',amount:'10',players:[],paidByClub:false};
+ const entry=await postEntry(draft);assert.equal(entry.note,'Club supplies. Paid by eWallet ref-123');
+ const before=writes.length;assert.equal((await postEntry({...draft,note:'Club supplies. Paid by eWallet ref-123'})).note,entry.note);assert.equal(writes.length,before);
+ const old={...draft,id:id(3001),note:'board repair. paid cash'};
+ const oldEntry={id:old.id,created:100,day:old.day,kind:old.kind,category:old.category,note:old.note,cents:1000,shares:{},names:{},voided:false};
+ const oldSignature=createHash('sha256').update(JSON.stringify([old.day,old.kind,old.category,old.note,{shares:{},cents:1000}])).digest('hex');
+ rows.set('clubLedger/'+old.id,{...oldEntry,by:'admin',signature:oldSignature});
+ const saved=structuredClone(rows.get('clubLedger/'+old.id)),beforeRetry=writes.length;
+ assert.equal((await postEntry({...old,note:'Board repair. Paid cash'})).note,old.note);
+ assert.equal(await postEntry({...old,note:'Board repair. Unpaid cash'}),false);
+ assert.equal(await postEntry({...old,note:'Board repair. Paid cash',amount:'11'}),false);
+ assert.deepEqual(rows.get('clubLedger/'+old.id),saved);assert.equal(writes.length,beforeRetry);
+ globalThis.financeAdmin=false;
 });

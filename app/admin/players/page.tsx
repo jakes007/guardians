@@ -22,5 +22,5 @@ export default async function PlayersPage({searchParams}:{searchParams:Promise<{
   } catch {
     loadError = true;
   }
-  return <Dashboard name={admin.name || 'Admin'}><PlayersDirectory action={action} guestName={guestName} initialPlayers={players} initialLoadError={loadError} /></Dashboard>;
+  return <Dashboard profileMode={admin.dashboardMode} name={admin.name || 'Admin'}><PlayersDirectory action={action} guestName={guestName} initialPlayers={players} initialLoadError={loadError} /></Dashboard>;
 }

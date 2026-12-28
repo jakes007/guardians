@@ -5,6 +5,7 @@ import {ArrowDownLeft,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,S
 import {accounts,allocation,clubDay,wineRoundingOptions,wineEntryAmounts,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,deleteEntry,accountStatement} from './actions';
 import {DialogSkeleton} from '@/app/modal-skeleton';
+import {capitalizeFinanceDescription} from '@/lib/finance-description';
 import {TransactionRow,TransactionDetails,money,date} from './transaction-row';
 import {WineSplitOptions} from './wine-rounding';
 
@@ -84,7 +85,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     if(draft&&!allocation(draft)){fail(draft.category==='Bank'?'Enter a valid date and positive amount.':draft.category==='Other'?'Enter a description, date and positive amount.':'Check date, amount and player selection.');return}
     wait(true);fail('');say('');
     try{
-      const ok=draft?await postEntry(draft):detail&&await deleteEntry(detail.id,detail.created);
+      const ok=draft?await postEntry(draft.category==='Other'?{...draft,note:capitalizeFinanceDescription(draft.note)}:draft):detail&&await deleteEntry(detail.id,detail.created);
       if(!ok){fail(bank&&opening?'Refresh the ledger to check for an existing bank opening balance.':'Check the entry and selected members.');return}
       close();say(draft?'Entry recorded':'Entry deleted');
       await refresh();
@@ -131,7 +132,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       <div className="line"><h2>{member?'Player statement':draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
       {draft&&<form onSubmit={e=>{e.preventDefault();void save()}}>
         {bank&&!opening&&<div className="book-options">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
-        {draft.category==='Other'&&<label>Description (visible to members)<input placeholder="Reference or description" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})}/></label>}
+        {draft.category==='Other'&&<label>Description (visible to members)<input placeholder="Reference or description" autoCapitalize="sentences" maxLength={100} value={draft.note} onChange={e=>patch({note:e.target.value})} onBlur={e=>patch({note:capitalizeFinanceDescription(e.currentTarget.value)})}/></label>}
         <div className="book-fields"><div className="day-field"><label>Date<input inputMode="numeric" placeholder="DD/MM/YYYY" value={dateText} onChange={e=>{
           const digits=e.target.value.replace(/\D/g,'').slice(0,8);
           setDateText([digits.slice(0,2),digits.slice(2,4),digits.slice(4)].filter(Boolean).join('/'));

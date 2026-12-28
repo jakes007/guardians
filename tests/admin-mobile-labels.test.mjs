@@ -27,7 +27,7 @@ test('finance transaction heading includes a semantic date and a vertical divide
   assert.ok(ledger.indexOf('className="book-row-heading"')<ledger.indexOf('className="book-row-details"'));
   assert.ok(ledger.indexOf('className="book-row-date numeric-data"')<ledger.indexOf('className="book-row-name"'));
   assert.ok(css.includes('.book-row-name{border-inline-start:1px solid var(--line)'));
-  assert.ok(css.includes('text-overflow:ellipsis'));
+  assert.ok(css.includes('text-overflow:ellipsis'));assert.ok(css.includes('align-items:center;gap:8px;min-width:0;text-align:left;line-height:1.3em'));assert.ok(css.includes('align-self:center;line-height:inherit'));
   assert.ok(css.includes('.book-row-details{grid-area:2 / 2 / 3 / 3'));
   assert.ok(css.includes('.book-row>svg:first-child{grid-area:1 / 1 / 2 / 2'));
   assert.ok(css.includes('.book-row>svg:last-child{grid-area:2 / 4 / 3 / 5'));
@@ -63,6 +63,21 @@ test('finance overview and ledger share transaction rows and local graph control
  assert.ok(overview.includes("useState<PaymentTab>('subs')"));assert.ok(overview.includes('aria-pressed={tab===key} onClick={()=>select(key)}'));
  assert.ok(overview.includes("href={'/admin/finance/'+tab}"));assert.doesNotMatch(overview,/finance-ledger-links/);
  assert.ok(overview.includes('aria-label="View bank transactions"'));
- assert.ok(dashboard.includes("const financeDock=overviewMode==='finance'"));assert.ok(dashboard.includes("financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>"));
+ assert.ok(dashboard.includes("const financeDock=financeProfile||overviewMode==='finance'"));assert.ok(dashboard.includes("financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>"));
  assert.ok(dashboard.includes("!['Overview','Finance','Notifications'].includes(page)"));
+});
+test('finance navigation visibility follows verified account profile, not overview query, on every admin shell',()=>{
+ const dashboard=readFileSync('app/admin/dashboard.tsx','utf8');
+ assert.ok(dashboard.includes("financeProfile=profileMode==='finance'"));
+ assert.ok(dashboard.includes("navigation.filter(page=>!['Fixtures','Live boards','Rankings'].includes(page))"));
+ assert.ok(dashboard.includes('visibleNavigation.map(nav)'));assert.ok(dashboard.includes('visibleNavigation.filter(p=>p.toLowerCase()'));
+ assert.ok(dashboard.includes("panel==='Search'&&!financeProfile"));assert.ok(dashboard.includes('!financeProfile&&newEvent'));
+ for(const file of ['finance/[section]/page.tsx','fixtures/[id]/page.tsx','fixtures/page.tsx','notifications/page.tsx','players/page.tsx','teams/page.tsx']){
+   const page=readFileSync('app/admin/'+file,'utf8');assert.ok(page.includes('requireAdmin()'));assert.equal((page.match(/<Dashboard /g)||[]).length,(page.match(/<Dashboard profileMode=\{admin\.dashboardMode\}/g)||[]).length,file);
+ }
+ const root=readFileSync('app/admin/page.tsx','utf8');assert.equal((root.match(/<Dashboard profileMode=\{user\.dashboardMode\}/g)||[]).length,2);assert.ok(root.includes('resolveAdminDashboard(user.dashboardMode,dashboard)'));
+});
+test('desktop Recent activity hides only the fifth and later loaded rows, not other views or the ledger',()=>{
+ const css=readFileSync('app/admin/finance/overview.css','utf8');
+ assert.match(css,/@media\(min-width:1051px\)\{\s*\.command \.finance-recent-rows>\.book-row:nth-child\(n\+5\)\{display:none\}/);
 });

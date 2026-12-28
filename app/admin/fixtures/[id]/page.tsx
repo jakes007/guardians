@@ -12,7 +12,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
   if(!/^[a-f0-9]{64}$/.test(id))notFound();
   const result=await loadFixturePage(id);
   if(!result)notFound();
-  if(result.kind==='team')return <Dashboard name={admin.name||'Admin'} eventName={result.draft.name}><TeamDraftEditor initial={result.draft}/></Dashboard>;
-  if(result.kind==='doubles')return <Dashboard name={admin.name||'Admin'} eventName={result.data.plan.name}><DoublesLiveEditor id={id} initial={result.data}/></Dashboard>;
-  return <Dashboard name={admin.name||'Admin'} eventName={result.data.plan.name}><Editor id={id} initial={result.data}/></Dashboard>
+  if(result.kind==='team')return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} eventName={result.draft.name}><TeamDraftEditor initial={result.draft}/></Dashboard>;
+  if(result.kind==='doubles')return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} eventName={result.data.plan.name}><DoublesLiveEditor id={id} initial={result.data}/></Dashboard>;
+  return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} eventName={result.data.plan.name}><Editor id={id} initial={result.data}/></Dashboard>
 }

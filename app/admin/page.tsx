@@ -11,7 +11,7 @@ export default async function AdminPage({searchParams}:{searchParams:Promise<{da
   const mode=resolveAdminDashboard(user.dashboardMode,dashboard);
   if(mode==='finance'){
     const data=await financeDashboardData().catch(()=>null);
-    return <Dashboard name={user.name||'Admin'} overviewMode="finance"><FinanceOverview data={data}/></Dashboard>;
+    return <Dashboard profileMode={user.dashboardMode} name={user.name||'Admin'} overviewMode="finance"><FinanceOverview data={data}/></Dashboard>;
   }
-  return <Dashboard name={user.name||'Admin'} overviewMode="club"/>;
+  return <Dashboard profileMode={user.dashboardMode} name={user.name||'Admin'} overviewMode="club"/>;
 }

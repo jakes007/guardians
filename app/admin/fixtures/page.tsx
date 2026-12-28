@@ -7,5 +7,5 @@ import './list.css';
 export default async function FixturesPage(){
   const admin=await requireAdmin();
   const initial=await fixturePage();
-  return <Dashboard name={admin.name||'Admin'} fixtures><FixtureList initial={initial}/></Dashboard>
+  return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} fixtures><FixtureList initial={initial}/></Dashboard>
 }

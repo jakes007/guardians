@@ -27,7 +27,9 @@ function SignOutForm({iconOnly=false}:{iconOnly?:boolean}){
   const [pending,setPending]=useState(false);
   return <form action={logout} className={iconOnly?'header-logout':undefined} onSubmit={()=>setPending(true)}><button aria-label={pending?'Signing out':'Sign out'} title="Sign out" disabled={pending} aria-busy={pending}><LogOut aria-hidden="true"/>{!iconOnly&&<span>{pending?'Signing out.':'Sign out'}</span>}</button></form>
 }
-export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false,notifications=false,overviewMode}:{notifications?:boolean;finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode;overviewMode?:AdminDashboardMode}) {
+export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false,notifications=false,overviewMode,profileMode}:{notifications?:boolean;finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode;overviewMode?:AdminDashboardMode;profileMode:AdminDashboardMode}) {
+  const financeProfile=profileMode==='finance';
+  const visibleNavigation=financeProfile?navigation.filter(page=>!['Fixtures','Live boards','Rankings'].includes(page)):navigation;
   const [fold,setFold]=useState(false);
   useEffect(()=>{try{setFold(sessionStorage.getItem('clubRail')==='closed')}catch{}},[]);
   const [panel,setPanel]=useState<Panel>('');
@@ -48,13 +50,13 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   }
   useEffect(()=>{
     function update(){
-      if(document.hidden||!(panel==='Calendar'||panel==='Search')) return;
+      if(document.hidden||!(panel==='Calendar'||panel==='Search'&&!financeProfile)) return;
       void refresh();
     }
     update();
     document.addEventListener('visibilitychange',update);
     return ()=>{document.removeEventListener('visibilitychange',update)};
-  },[panel]);
+  },[panel,financeProfile]);
   useEffect(()=>{
     function shortcut(event:KeyboardEvent){
       if(document.querySelector(".player-modal,.expanded,dialog[open]"))return;
@@ -70,7 +72,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     if(panel) modal.current?.showModal();
     else modal.current?.close();
     setSearch('');
-  },[panel]);
+  },[panel,financeProfile]);
 
   const lit=useRef<HTMLElement|null>(null);
   function clearLight(){
@@ -86,7 +88,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   }
   const inFixtures=fixtures||!!eventName;
   const isOverview=!!overviewMode||!children;
-  const financeDock=overviewMode==='finance';
+  const financeDock=financeProfile||overviewMode==='finance';
   const nav=(page:Page)=>{
     const Icon=pages[page];
     if(page==='Finance'||page==='Rankings')return <Link key={page} href={page==='Finance'?'/admin/finance/bank':'/rankings'} className={finance&&page==='Finance'?'nav-page-link selected':'nav-page-link'} aria-label={page} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
@@ -102,7 +104,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   const [liveEvents,setLiveEvents]=useState<Awaited<ReturnType<typeof liveBoards>>>();
   const [boardError,setBoardError]=useState(false);
   useEffect(()=>{
-    if(panel!=='Live boards')return;
+    if(panel!=='Live boards'||financeProfile)return;
     let active=true,loading=false,nextRead=0;
     const gate=new LiveReadGate();
     async function update(){
@@ -119,7 +121,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     void update();
     const timer=setInterval(update,3500);
     return ()=>{active=false;clearInterval(timer)};
-  },[panel]);
+  },[panel,financeProfile]);
   const boards=boardError?<p role="alert">Unable to refresh boards. Retrying…</p>:
     !liveEvents?<DialogSkeleton label="Loading boards" rows={5}/>:!liveEvents.length?<p>No live fixtures.</p>:
     liveEvents.map(event=><section key={event.id} className="live-event">
@@ -150,12 +152,12 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     <aside onMouseOver={e=>hint(e.target)} onMouseLeave={()=>setTip(undefined)} onFocus={e=>hint(e.target)} onBlur={()=>setTip(undefined)} onScroll={()=>setTip(undefined)}>
       <div className="line"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
       <button aria-label={fold?'Expand sidebar':'Collapse sidebar'} onClick={()=>{setTip(undefined);setFold(!fold);try{sessionStorage.setItem('clubRail',fold?'open':'closed')}catch{}}}>{fold?<ChevronRight/>:<ChevronLeft/>}</button></div>
-      <nav>{navigation.map(nav)}</nav>
+      <nav>{visibleNavigation.map(nav)}</nav>
       {signOut}
     </aside>
     <main>
       <header className="line">
-        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<><Link href="/admin/fixtures">Fixtures</Link>{eventName&&' | '+eventName}</>:finance||overviewMode==='finance'?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
+        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<>{financeProfile?'Fixtures':<Link href="/admin/fixtures">Fixtures</Link>}{eventName&&' | '+eventName}</>:finance||overviewMode==='finance'?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         <button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>
         <Link className="home-link" href="/home" aria-label="Home"><House/></Link>
@@ -171,12 +173,12 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     <nav className="dock" data-finance={financeDock||undefined}>{financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>:navigation.slice(0,3).map(nav)}<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button></nav>
     <dialog id="admin-panel-dialog" aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar data-loading-modal calendar-data-modal':panel==='Search'||panel==='Live boards'?'panel-dialog data-loading-modal':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
-      {panel==='More'&&<div className="more-links">{(financeDock?navigation.filter(page=>!['Overview','Finance','Notifications'].includes(page)):navigation.slice(3)).map(page=>nav(page))}</div>}
-      {panel==='Search'&&<><input aria-label="Search" placeholder="Search pages and events" autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
-        {navigation.filter(p=>p.toLowerCase().includes(search.toLowerCase())).map(nav)}
-        {!data&&!error&&<DialogSkeleton label="Loading fixtures" rows={3}/>}
-        {data?.events.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())).map(e=><Link className="nav-page-link" key={e.id} href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>{e.name}<ChevronRight/></Link>)}{newEvent}</>}
-      {panel==='Live boards'&&boards}
+      {panel==='More'&&<div className="more-links">{(financeDock?visibleNavigation.filter(page=>!['Overview','Finance','Notifications'].includes(page)):visibleNavigation.slice(3)).map(page=>nav(page))}</div>}
+      {panel==='Search'&&<><input aria-label="Search" placeholder={financeProfile?'Search pages':'Search pages and events'} autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
+        {visibleNavigation.filter(p=>p.toLowerCase().includes(search.toLowerCase())).map(nav)}
+        {!financeProfile&&!data&&!error&&<DialogSkeleton label="Loading fixtures" rows={3}/>}
+        {!financeProfile&&data?.events.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())).map(e=><Link className="nav-page-link" key={e.id} href={"/admin/fixtures/"+e.id} onClick={()=>setPanel("")}>{e.name}<ChevronRight/></Link>)}{!financeProfile&&newEvent}</>}
+      {panel==='Live boards'&&!financeProfile&&boards}
 
       {(panel==='Account'||panel==='Settings')&&<><p>{name} | Administrator</p>{panel==='Settings'&&<><form noValidate onSubmit={async e=>{
         e.preventDefault();
@@ -194,7 +196,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         {passwordError&&<p role="alert">{passwordError}</p>}
         <button className="orange password-save" disabled={saving}>{saving?'Changing password…':'Change password'}</button>
       </form></>}{signOut}</>}
-      {(panel==='Calendar'||panel==='Search')&&error&&<button onClick={refresh}>Retry loading fixtures</button>}
+      {(panel==='Calendar'||panel==='Search'&&!financeProfile)&&error&&<button onClick={refresh}>Retry loading fixtures</button>}
       {panel==='Calendar'&&(data?<ClubCalendar events={data.events} close={()=>setPanel('')}/>:empty)}
 
       </div>
