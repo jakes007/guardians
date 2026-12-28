@@ -5,6 +5,7 @@ import {ArrowDownLeft,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,S
 import {accounts,allocation,clubDay,wineRoundingOptions,wineCustomPerMemberOption,wineEntryAmounts,editableLedgerDraft,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,editEntry,deleteEntry,accountStatement} from './actions';
 import {DialogSkeleton} from '@/app/modal-skeleton';
+import {DateCalendar} from '../date-calendar';
 import {capitalizeFinanceDescription} from '@/lib/finance-description';
 import {TransactionRow,TransactionDetails,money,date} from './transaction-row';
 import {WineSplitOptions} from './wine-rounding';
@@ -18,7 +19,9 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const [dateText,setDateText]=useState('');
   const [draft,change]=useState<Draft>(),[detail,inspect]=useState<Entry>(),[confirm,ask]=useState(false);
   const [busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState('');
-  const dialog=useRef<HTMLDialogElement>(null);
+  const dialog=useRef<HTMLDialogElement>(null),dateDialog=useRef<HTMLDialogElement>(null);
+  const [dateOpen,setDateOpen]=useState(false);
+  useEffect(()=>{if(dateOpen){dateDialog.current?.showModal()}else{dateDialog.current?.close()}},[dateOpen]);
   const index=tabs.indexOf(section),bank=index===2,wine=index===1;
   const [member,view]=useState(''),[account,select]=useState('');
   const [report,setReport]=useState<Awaited<ReturnType<typeof accountStatement>>>();
@@ -68,7 +71,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     if(draft||detail||member){if(!dialog.current?.open)dialog.current?.showModal()}
     else dialog.current?.close();
   },[!!draft,!!detail,!!member]);
-  function close(){if(!busy){view('');change(undefined);inspect(undefined);fail('');ask(false)}}
+  function close(){if(!busy){setDateOpen(false);view('');change(undefined);inspect(undefined);fail('');ask(false)}}
   function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value,...(draft.kind==='Wine split'&&('amount' in value||'players' in value||('wineCustomPerMember' in value&&draft.wineRounding==='custom-per-member'))?{wineRounding:'original' as const}:{})})}}
   const ready=data.period===period&&data.query===query;
   const bankOpening=bank?data.bankOpening:undefined;
@@ -148,9 +151,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
           const day=digits.slice(4)+'-'+digits.slice(2,4)+'-'+digits.slice(0,2);
           patch({day:digits.length===8&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().startsWith(day)?day:''});
         }}/></label>
-        <label className="calendar-pick"><CalendarDays/><input aria-label="Pick date" type="date" value={draft.day} onChange={e=>{
-          setDateText(e.target.value.split('-').reverse().join('/'));patch({day:e.target.value});
-        }}/></label></div>
+        <button type="button" className="calendar-pick" aria-label="Pick date" aria-haspopup="dialog" aria-expanded={dateOpen} disabled={busy} onClick={()=>setDateOpen(true)}><CalendarDays aria-hidden="true"/></button></div>
         <label>{draft.kind==='Subscription'?'Per member':draft.kind==='Wine split'?'Supplier bill':'Amount'} (R)<input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={e=>patch({amount:e.target.value.replace(',','.')})}/></label></div>
         {opening&&<div className="book-options">{(draft.category==='Bank'?['In funds','Overdraft']:['Amount owed','Credit']).map((label,i)=><button key={label} type="button" aria-pressed={draft.credit===!!i} onClick={()=>patch({credit:!!i})}>{label}</button>)}</div>}
         {needsPlayer&&<>
@@ -188,5 +189,10 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       </>}
       {error&&<p role="alert">{error}</p>}
     </div></dialog>
+    <dialog ref={dateDialog} className="guardian-date-dialog" aria-label="Pick date" onCancel={e=>{e.preventDefault();setDateOpen(false)}}>
+      {dateOpen&&draft&&<div><div className="line"><h2>Pick date</h2><button type="button" aria-label="Close calendar" onClick={()=>setDateOpen(false)}><X/></button></div>
+        <DateCalendar value={draft.day} onSelect={day=>{setDateText(day.split('-').reverse().join('/'));patch({day});setDateOpen(false)}}/>
+      </div>}
+    </dialog>
   </div>;
 }

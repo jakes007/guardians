@@ -257,3 +257,20 @@
 #admin-panel-dialog .password-save{background:#ff7a1a;color:#090a10;font-weight:750;justify-content:center}
 #admin-panel-dialog.dock-menu .more-links>:is(button,a)>svg:last-child{width:20px;height:20px;stroke-width:2.6;color:#ff7a1a}
 #admin-panel-dialog.dock-menu .more-links>:is(button,a){font-size:17px;background:#202945}
+
+/* Shared local date picker: mirrors the club calendar, never the OS popup. */
+.guardian-admin .guardian-date-calendar{display:grid;gap:10px;min-width:0}
+.guardian-admin .date-calendar-heading{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;text-align:center}
+.guardian-admin .date-calendar-heading button{width:44px;height:44px;justify-content:center;padding:0}
+.guardian-admin .date-calendar-heading strong{font:600 16px/1.25 var(--font-body);white-space:normal}
+.guardian-admin .date-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.guardian-admin .date-calendar-grid small{color:#99addd;font:600 11px/1.2 var(--font-body);padding:5px 0}
+.guardian-admin .guardian-date-calendar .date-calendar-grid button,.guardian-admin .date-calendar-grid>span{min-width:0;min-height:44px;height:44px;padding:0;display:grid;place-items:center;place-content:center;text-align:center;border-radius:9px;font:600 15px/1 var(--font-body);font-variant-numeric:lining-nums proportional-nums}
+.guardian-admin .guardian-date-calendar .date-calendar-grid button{background:transparent;border:1px solid transparent;color:inherit}
+.guardian-admin .guardian-date-calendar .date-calendar-grid button[aria-current=date]{border-color:var(--orange);color:#ff984e}
+.guardian-admin .guardian-date-calendar .date-calendar-grid button[aria-pressed=true]{background:var(--blue);border-color:#6895ff;color:white;box-shadow:inset 0 1px 0 #ffffff26}
+.guardian-admin .guardian-date-calendar .date-calendar-grid button[aria-current=date][aria-pressed=true]{border-color:var(--orange)}
+.guardian-admin .guardian-date-calendar button:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.guardian-admin .date-calendar-today{justify-content:center;min-height:44px;color:var(--orange)}
+@media(hover:hover){.guardian-admin .guardian-date-calendar .date-calendar-grid button[aria-pressed=false]:hover{background:#2f6bff26;border-color:#6895ff}}
+@media(max-width:375px){.guardian-admin .date-calendar-grid{gap:1px}.guardian-admin .guardian-date-calendar .date-calendar-grid button,.guardian-admin .date-calendar-grid>span{min-height:40px;height:40px}}

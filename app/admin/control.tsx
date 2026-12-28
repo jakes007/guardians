@@ -2,9 +2,9 @@
 
 import {navigateDocument} from '@/app/route-handoff';
 import {useEffect,useState,useRef} from 'react';
-import {clubDay} from '@/lib/ledger';
+import {DateCalendar} from './date-calendar';
 import Link from '@/app/page-link';
-import {CalendarDays,Clock3,ChevronRight,ChevronLeft,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Workflow,GitFork,Repeat2,Shield} from 'lucide-react';
+import {CalendarDays,Clock3,ChevronRight,Check,Users,Plus,Minus,Wallet,Coins,Wine,Landmark,IdCard,Link2,ArrowRight,Network,Workflow,GitFork,Repeat2,Shield} from 'lucide-react';
 import {fixtureRoster,createFixtures} from './control-actions';
 import {DialogSkeleton} from '../modal-skeleton';
 import {GuestPicker,useGuestRoster} from './guest-picker';
@@ -14,16 +14,16 @@ import TeamRosterPicker,{type TeamPickerCache} from './team-roster-picker';
 import {createTeamFixture} from './team-fixture-actions';
 
 const formatIcons={ 'Round robin':Network, 'Knockout':GitFork, 'Double elimination':Repeat2, Both:Workflow };
-const pad=(n:number)=>String(n).padStart(2,'0');
+
 export function Control(){
   const [mode,open]=useState('');
   const dialog=useRef<HTMLDialogElement>(null);
   const [name,setName]=useState(''),[date,setDate]=useState(''),[time,setTime]=useState('');
-  const [month,setMonth]=useState(new Date());
+
   useEffect(()=>{
     const value=new URLSearchParams(location.search).get('date');
     if(value&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))){
-      setDate(value);setMonth(new Date(value+'T12:00'));
+      setDate(value);
     }
   },[]);
   const [format,choose]=useState<FixtureFormat>(fixtureFormats[0]);
@@ -39,9 +39,9 @@ export function Control(){
   const guestList=useGuestRoster(mode==='Select players'&&playerTab==='guests');
   const guestCount=Object.keys(guests).length,total=ids.length+guestCount;
   const [busy,setBusy]=useState(false),[message,say]=useState(''),[error,fail]=useState('');
-  const today=clubDay(Date.now());
+
   const allSelected=players.length>0&&ids.length===players.length;
-  const y=month.getFullYear(),m=month.getMonth();
+
   useEffect(()=>{
     if(!mode){dialog.current?.close();return;}
     dialog.current?.showModal();
@@ -82,7 +82,7 @@ export function Control(){
       <h2>Create fixtures</h2>
       <label>Event name<input placeholder="e.g. Practice night" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>
       <div className="pair">{['Date','Start time'].map((v,i)=><div key={v}>{v}<button onClick={()=>{
-        if(!i)setMonth(new Date((date||today)+'T12:00'));
+
         open(v);
       }}>{i?<Clock3/>:<CalendarDays/>}{i?time||'Start time':date?date.split('-').reverse().join('/'):'Select date'}</button></div>)}</div>
       <div>Participant type<div className="participant-types" role="group" aria-label="Participant type">{participantTypes.map(type=><button key={type} aria-pressed={participant===type} disabled={busy} onClick={()=>{setParticipant(type);say('')}}>{type}</button>)}</div></div>
@@ -108,12 +108,7 @@ export function Control(){
     <dialog ref={dialog} className={mode==='Select players'?'data-loading-modal roster-data-modal fixture-picker-modal':undefined} aria-label={mode} onCancel={e=>{e.preventDefault();if(!busy)open('')}}><div>
       <div className="line"><h2>{mode}</h2><button onClick={()=>open('')}>Close</button></div>
       {error&&mode!=='Select players'&&<p role="alert">{error}</p>}
-      {mode==='Date'&&<>
-        <div className="line"><button aria-label="Previous month" onClick={()=>setMonth(new Date(y,m-1,1))}><ChevronLeft/></button>{month.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}<button aria-label="Next month" onClick={()=>setMonth(new Date(y,m+1,1))}><ChevronRight/></button></div>
-        <div className="days">{'MTWTFSS'.split('').map((v,i)=><b key={i}>{v}</b>)}{Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{
-          const value=y+'-'+pad(m+1)+'-'+pad(i+1);
-          return <button key={i} style={{gridColumn:i?undefined:(new Date(y,m,1).getDay()+6)%7+1}} aria-current={today===value?'date':undefined} aria-pressed={date===value} onClick={()=>{setDate(value);open('')}}><span className="numeric-data">{i+1}</span></button>
-        })}</div></>}
+      {mode==='Date'&&<DateCalendar value={date} onSelect={value=>{setDate(value);open('')}}/>}
       {mode==='Start time'&&<form noValidate onSubmit={e=>{e.preventDefault();const t=String(new FormData(e.currentTarget).get('time'));if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))return fail('Enter a time such as 19:30.');setTime(t);open('')}}><label>Time | 24 hours<input name="time" inputMode="numeric" onChange={e=>{
         const digits=e.target.value.replace(/\D/g,'').slice(0,4);
         e.target.value=digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits;
