@@ -1226,3 +1226,12 @@ dialog .individual-stats>section{border:1px solid var(--line);border-radius:12px
  .auth-screen--signin .auth-panel .switch-copy{margin-top:6px}
  .auth-screen{overflow-y:auto;align-items:safe center}
 }
+
+/* Shared statement row: description and signed amount share one baseline;
+   the running balance is always a separate bottom line. */
+:is(.guardian-admin,.member) .statement-entry{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-items:start;min-width:0}
+:is(.guardian-admin,.member) .statement-entry .statement-charge-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;margin:0;text-align:left}
+:is(.guardian-admin,.member) .statement-charge-row>div{min-width:0;overflow-wrap:anywhere;text-align:left}
+:is(.guardian-admin,.member) .statement-charge-row>strong{white-space:nowrap;text-align:right;align-self:center}
+:is(.guardian-admin,.member) .statement-entry .statement-balance{display:block;margin:0;text-align:right}
+:is(.guardian-admin,.member) .statement-entry .statement-date{margin:0}

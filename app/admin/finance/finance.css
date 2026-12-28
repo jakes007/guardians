@@ -74,9 +74,9 @@
 
 .guardian-admin .ledger{
  & dialog.statement{width:min(620px,95vw);max-height:90dvh;scrollbar-color:#41517b #090a10}
- & .statement-line{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 0;font-variant-numeric:lining-nums proportional-nums}
- & .statement-line>div{display:grid;gap:5px;overflow-wrap:anywhere}
- & .statement-line>div:last-child{text-align:right;flex-shrink:0}
+ & .statement-line{display:grid;gap:5px;border-top:1px solid var(--line);padding:12px 0;font-variant-numeric:lining-nums proportional-nums}
+ & .statement-line>div{min-width:0;overflow-wrap:anywhere}
+ & .statement-line .statement-balance{text-align:right}
  & .statement-line small{color:var(--soft)}
  & .statement h3{overflow-wrap:anywhere}
  & .statement .book-summary strong{overflow-wrap:anywhere}

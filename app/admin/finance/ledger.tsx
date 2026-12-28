@@ -178,12 +178,22 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         <div className="line"><span>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</span><span>Opening {money(report.opening)}</span></div>
         <div className="book-summary">{['Charges','Payments',report.closing<0?'Credit':'Due'].map((label,i)=><div key={label}><span>{label}</span><strong>{money([report.charges,report.payments,Math.abs(report.closing)][i])}</strong></div>)}</div>
         {!report.items.length&&!report.opening&&<p>No entries for this period.</p>}
-        {report.items.map(({entry:r,value,balance})=><div className="statement-line" key={r.id}>
-          <div><small>{date(r.day)}</small><strong>{r.category} | {r.kind==='Additional charge'?'Additional charge':value<0?'Payment':'Charge'}</strong>
-          {r.kind==='Wine split'&&<small>Supplier bill {money(wineEntryAmounts(r)!.supplierCents)} | {money(wineEntryAmounts(r)!.charged)} charged to {Object.keys(r.shares).length} members</small>}
-          {r.note&&r.note!==r.kind&&<small>{r.note}</small>}</div>
-          <div><strong className={value<0?'paid':'due'}>{value<0?'−':'+'}{money(Math.abs(value))}</strong><small>{balance<0?'Credit':'Balance'} {money(Math.abs(balance))}</small></div>
-        </div>)}
+        {report.items.map(({entry:r,value,balance})=>{
+          const description=r.note&&r.note!==r.kind?r.note:'';
+          const wineDetail=r.kind==='Wine split';
+          const heading=r.category+' | '+(r.kind==='Additional charge'?'Additional charge':value<0?'Payment':'Charge');
+          return <div className="statement-line statement-entry" key={r.id}>
+            <small className="statement-date">{date(r.day)}</small>
+            {(description||wineDetail)&&<strong className="statement-heading">{heading}</strong>}
+            <div className="statement-charge-row">
+              <div>{description?<span>{description}</span>:!wineDetail?<strong>{heading}</strong>:null}
+                {wineDetail&&<small>Supplier bill {money(wineEntryAmounts(r)!.supplierCents)} | {money(wineEntryAmounts(r)!.charged)} charged to {Object.keys(r.shares).length} members</small>}
+              </div>
+              <strong className={value<0?'paid':'due'}>{value<0?'-':'+'}{money(Math.abs(value))}</strong>
+            </div>
+            <small className="statement-balance">{balance<0?'Credit':'Balance'} {money(Math.abs(balance))}</small>
+          </div>;
+        })}
         {detail&&<button onClick={()=>view('')}><ChevronLeft/>Back to entry</button>}
       </>}
       {detail&&!member&&!draft&&<>
