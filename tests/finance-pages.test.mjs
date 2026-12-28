@@ -7,9 +7,10 @@ const hook=registerHooks({resolve(name,ctx,next){
  if(name==='@/lib/admin-security')return {shortCircuit:true,url:'data:text/javascript,import {createHash} from "node:crypto";export const sameOrigin=async()=>true;export const allowAttempt=async()=>true;export const digest=s=>createHash("sha256").update(s).digest("hex")'};
  if(name==='@/lib/ledger')return next(new URL('../lib/ledger.ts',import.meta.url).href,ctx);
  if(name==='@/lib/ledger-summary')return next(new URL('../lib/ledger-summary.ts',import.meta.url).href,ctx);
+ if(name==='@/lib/finance-dashboard')return next(new URL('../lib/finance-dashboard.ts',import.meta.url).href,ctx);
  return next(name,ctx)
 }});
-const {accountsData,postEntry,deleteEntry}=await import('../app/admin/finance/actions.ts');
+const {accountsData,financeDashboardData,postEntry,deleteEntry}=await import('../app/admin/finance/actions.ts');
 const {ledgerSummaryPath,decodeLedgerSummary,memberLedgerBalances}=await import('../lib/ledger-summary.ts');
 hook.deregister();
 const id=n=>String(n).padStart(36,'0');
@@ -31,4 +32,20 @@ test('ledger migration reconciles all rows, uses selected page reads, and atomic
  assert(await deleteEntry(payment.id,payment.created));assert.equal((await accountsData('subs')).members[0].due,6000);
  rows.delete('clubLedger/'+id(1));reads.length=0;assert.equal((await accountsData('subs')).members[0].due,5900);assert(reads.includes('scan:clubLedger'));
  globalThis.financeAdmin=false;await assert.rejects(accountsData('subs'),/denied/);
+});
+
+test('finance overview uses the same warm summary and bounds bank document reads to six, without player scan or writes',async()=>{
+ globalThis.financeAdmin=true;
+ for(let i=0;i<9;i++){
+   const draft={id:id(2000+i),kind:'Payment',category:'Other',note:'Synthetic bank entry '+i,day:'2026-12-03',amount:'10',players:[],paidByClub:false};
+   assert(await postEntry(draft));
+ }
+ reads.length=0;writes.length=0;
+ const overview=await financeDashboardData();
+ assert.equal(overview.rows.length,6);assert.equal(overview.balance,9000);assert.equal(overview.income,9000);
+ assert.equal(overview.outstanding,5900);assert.deepEqual(overview.members,{paid:0,outstanding:1,assessed:1});
+ assert.equal(reads.filter(s=>s.startsWith('clubLedger/')).length,6);
+ assert.equal(reads.filter(s=>s===ledgerSummaryPath).length,1);assert.equal(reads.filter(s=>s==='count:clubLedger').length,1);
+ assert(!reads.includes('scan:clubLedger'));assert(!reads.includes('scan:players'));assert.equal(writes.length,0);
+ globalThis.financeAdmin=false;reads.length=0;await assert.rejects(financeDashboardData(),/denied/);assert.equal(reads.length,0);
 });

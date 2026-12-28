@@ -2,6 +2,7 @@
 import {requireAdmin,services} from '@/lib/guardians';
 import {sameOrigin,allowAttempt,digest} from '@/lib/admin-security';
 import {allocation,clubDay,statement,type Draft,type Entry} from '@/lib/ledger';
+import {financeOverview} from '@/lib/finance-dashboard';
 import {FieldPath} from 'firebase-admin/firestore';
 import {adjustLedgerSummary,boundedSummary,decodeLedgerSummary,ledgerSummaryPath,ledgerView,summarizeLedger,type LedgerSummary} from '@/lib/ledger-summary';
 
@@ -26,10 +27,10 @@ async function ledgerNames(){
   const names:Record<string,string>={};for(const p of players.docs)names[p.id]=p.get('firstName')+' '+p.get('surname');
   nameCache={names,at:Date.now()};return names;
 }
-export async function accountsData(section='subs',period='',query='',page=0){
+async function readAccountsData(section:string,period:string,query:string,page:number,overview=false){
   await requireAdmin();
   if(!['subs','wine','bank'].includes(section)||period&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||typeof query!=='string'||query.length>240||!Number.isSafeInteger(page)||page<0)throw Error('Invalid ledger query');
-  const {db}=services(),ref=db.doc(summaryPath),names=await ledgerNames();
+  const {db}=services(),ref=db.doc(summaryPath),names=overview?{}:await ledgerNames();
   // Transaction reads both summary and selected entry documents from the same
   // database snapshot. The first access builds the exact rollup from legacy data.
   return db.runTransaction(async tx=>{
@@ -37,14 +38,22 @@ export async function accountsData(section='subs',period='',query='',page=0){
     const ledger=db.collection('clubLedger').orderBy('created','desc');
     if(summary&&(await tx.get(ledger.count())).data().count!==Object.keys(summary.index).length)summary=undefined;
     if(!summary){legacy=(await tx.get(ledger)).docs.map(entry);summary=summarizeLedger(legacy)}
-    const view=ledgerView(summary,section,period,query,page,names);
-    const ids=[...new Set([...view.ids,...(section==='bank'&&view.bankOpening?[view.bankOpening]:[])])];
+    const view=ledgerView(summary,section,period,query,page,names,overview?6:24);
+    const ids=[...new Set([...view.ids,...(!overview&&section==='bank'&&view.bankOpening?[view.bankOpening]:[])])];
     const byId=new Map((legacy??(ids.length?(await tx.getAll(...ids.map(id=>db.collection('clubLedger').doc(id)))).filter(doc=>doc.exists).map(entry):[])).map(row=>[row.id,row]));
     if(view.ids.some(id=>!byId.has(id)))throw Error('Ledger summary needs reconciliation');
     if(legacy&&(!saved.get('overflow')||boundedSummary(summary)))writeSummary(tx,ref,summary);
     const {ids:_,bankOpening,...rest}=view;
-    return {...rest,section,period,query,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null};
+    return {...rest,section,period,query,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null,...(overview?{overview:financeOverview(summary,clubDay(Date.now()))}:{})};
   });
+}
+export async function accountsData(section='subs',period='',query='',page=0){
+  return readAccountsData(section,period,query,page);
+}
+export async function financeDashboardData(){
+  const data=await readAccountsData('bank','','',0,true);
+  if(!data.overview)throw Error('Finance overview needs reconciliation');
+  return {...data.overview,rows:data.rows};
 }
 export async function accountStatement(id:string,category:string,period:string){
   await requireAdmin();

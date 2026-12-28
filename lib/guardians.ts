@@ -7,6 +7,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {notificationDestination} from './notification-navigation';
+import {adminDashboardMode} from './admin-dashboard';
 import {activeMemberGrants,findMemberGrant,memberIdleDeadline,parseMemberCookie} from './member-session-policy';
 
 export const cookieName = '__Host-guardians';
@@ -20,9 +21,11 @@ export function services() {
   return { auth: getAuth(app), db: getFirestore(app) };
 }
 
+async function adminRole(uid:string){
+  return services().db.collection('admins').doc(uid).get();
+}
 export async function isAdmin(uid: string) {
-  const role = await services().db.collection('admins').doc(uid).get();
-  return role.get('active') === true;
+  return (await adminRole(uid)).get('active') === true;
 }
 
 export async function currentAdmin() {
@@ -31,7 +34,10 @@ export async function currentAdmin() {
     try {
       const token = await services().auth.verifySessionCookie(session, true);
       const proof = await services().db.doc('adminSessions/' + createHash('sha256').update(session).digest('hex')).get();
-      if (proof.get('uid') === token.uid && proof.get('grantHash') === createHash('sha256').update(grant).digest('hex') && proof.get('expiresAt') > Date.now() && await isAdmin(token.uid)) return token;
+      if (proof.get('uid') === token.uid && proof.get('grantHash') === createHash('sha256').update(grant).digest('hex') && proof.get('expiresAt') > Date.now()){
+        const role=await adminRole(token.uid);
+        if(role.get('active')===true)return {...token,name:typeof token.name==='string'?token.name:undefined,dashboardMode:adminDashboardMode(role.get('dashboardMode'))};
+      }
     } catch {
       // Verification and database failures both deny access.
     }
