@@ -3,6 +3,8 @@ import {useEffect} from 'react';
 
 // Match the existing keyboard-first scorer breakpoint rather than changing touch UI.
 export const scorerDesktop='(min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none)';
+// Desktop-only optional tools use the primary pointer, not an attached secondary mouse.
+export const scorerDesktopTools='(min-width:960px) and (pointer:fine) and (hover:hover), (min-width:960px) and (pointer:none)';
 const focusable='button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])';
 const direction={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]} as const;
 type Arrow=keyof typeof direction;

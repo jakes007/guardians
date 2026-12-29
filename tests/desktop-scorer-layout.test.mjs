@@ -29,3 +29,16 @@ test('Join board header follows the logo-first pattern and desktop loading rings
  assert.match(page,/<header><img src="\/brand\/guardians-dart-club\.webp" alt="Guardians Dart Club"\/><Link[^>]*aria-label="Live fixtures"><ArrowLeft\/><\/Link><\/header>/);
  assert.match(css,/\.board-page :is\(\.resume-game,\.fixture,\.ko-match header\) \.loading-ring\{animation:club-spin \.8s linear infinite\}/);
 });
+
+test('external display and keyboard help are desktop-only across match and practice scorers',()=>{
+ const keyboard=readFileSync('app/scorer-keyboard.ts','utf8'),css=readFileSync('app/scorer-keyboard.css','utf8'),display=readFileSync('app/score-display/open-display.tsx','utf8');
+ assert.match(keyboard,/scorerDesktopTools='\(min-width:960px\) and \(pointer:fine\) and \(hover:hover\)/);
+ assert.match(css,/header \.scorer-desktop-option\{display:none\}/);
+ assert.match(css,/header button\.scorer-desktop-option\{display:inline-flex\}/);
+ assert.match(css,/header i\.scorer-desktop-option\{display:block\}/);
+ assert.match(display,/open-score-display scorer-desktop-option/);assert.match(display,/if\(!window.matchMedia\(scorerDesktopTools\).matches\)return/);
+ for(const path of ['app/board/scorer.tsx','app/practice/page.tsx']){
+  const source=readFileSync(path,'utf8');assert.match(source,/scorer-key-help scorer-desktop-option/);assert.match(source,/e.key==='\?'&&window.matchMedia\(scorerDesktopTools\).matches/);
+ }
+ assert.match(readFileSync('app/board/scorer.tsx','utf8'),/<i className="scorer-desktop-option" aria-hidden="true"\/>/);
+});

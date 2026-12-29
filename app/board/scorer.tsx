@@ -12,7 +12,7 @@ import {OpenScoreDisplay} from '../score-display/open-display';
 import {frameFromRows,combineFrames,type StatsFrame} from '@/lib/match-stats';
 import {MAX_DISPLAY_LEGS,type DisplayStatsFrame} from '../score-display/protocol';
 import './scorer.css';
-import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,useScorerNavigation} from '../scorer-keyboard';
+import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,scorerDesktopTools,useScorerNavigation} from '../scorer-keyboard';
 import '../scorer-keyboard.css';
 
 type Props={
@@ -145,7 +145,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       }
       const desktop=window.matchMedia(scorerDesktop).matches,letter=e.key.toLowerCase();
       if(desktop&&!busy){
-        if(e.key==='?'){e.preventDefault();show('help');return}
+        if(e.key==='?'&&window.matchMedia(scorerDesktopTools).matches){e.preventDefault();show('help');return}
         if(letter==='s'){e.preventDefault();show('stats');return}
         if(!review&&!result){
           if(letter==='m'){e.preventDefault();show('menu');return}
@@ -199,8 +199,8 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
         <OpenScoreDisplay scope={statsEvent?statsEvent.id+':'+statsEvent.roundIndex+':'+statsEvent.gameId:'board:'+board+':'+match.key} snapshot={{kind:'match',stats:displayStats,title:'Board '+board,format:(rule.best?'Best of ':'First to ')+rule.legs,status:review?'Final':recovery?'Reconnecting':busy?'Saving score':score.draw?'Draw':finished?'Match won':result?'Leg won':setup?'Setting throwing order':recovery?'Reconnecting':'Live',sides:players.map((name,p)=>{
           const member=displayedMember(p)??0,pair=members?.[p],last=rows.slice().reverse().find(row=>row.player===p);
           return {name,...(pair?{member:pair[member],partner:pair[1-member]}:{}),left:left[p],legs:legs[p],average:score.averages[p].toFixed(2),last:last?String(last.value)+(last.remaining===0?' ×'+game.checkout:''):'',tons:tons?.[p]??null,...(starterKnown&&p===game.starter?{starter:true as const}:{}),checkout:[],state:outcome?.player===p?(outcome.kind==='match'?'winner':'leg'):!result&&!setup&&!recovery&&p===nextSide?'throw':'idle'};
-        })}}/><i/>
-        <button aria-label="Leg stats" aria-keyshortcuts="S" onClick={()=>show('stats')}><ChartNoAxesColumn/></button><button type="button" className="scorer-key-help" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>show('help')}><Keyboard aria-hidden="true"/></button>{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
+        })}}/><i className="scorer-desktop-option" aria-hidden="true"/>
+        <button aria-label="Leg stats" aria-keyshortcuts="S" onClick={()=>show('stats')}><ChartNoAxesColumn/></button><button type="button" className="scorer-key-help scorer-desktop-option" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>show('help')}><Keyboard aria-hidden="true"/></button>{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
       </div>
     </header>
     <section className="players" data-outcome={outcome?.kind}>
