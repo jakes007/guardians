@@ -1,10 +1,26 @@
 'use client';
-import {useEffect} from 'react';
+import {useEffect,useSyncExternalStore} from 'react';
 
 // Match the existing keyboard-first scorer breakpoint rather than changing touch UI.
 export const scorerDesktop='(min-width:960px) and (any-pointer:fine), (min-width:960px) and (pointer:none)';
-// Desktop-only optional tools use the primary pointer, not an attached secondary mouse.
-export const scorerDesktopTools='(min-width:960px) and (pointer:fine) and (hover:hover), (min-width:960px) and (pointer:none)';
+// Optional tools are stricter than the physical-keyboard scoring layout. Desktop-site
+// mode can spoof the UA and primary pointer, so also reject exposed touch hardware.
+const scorerDesktopTools='(min-width:1051px) and (pointer:fine) and (hover:hover), (min-width:1051px) and (pointer:none)';
+const touchPointer='(any-pointer:coarse)';
+export function desktopToolsAllowed(desktopMedia:boolean,touchPoints:number,hasCoarsePointer:boolean,userAgent:string){
+  return desktopMedia&&touchPoints===0&&!hasCoarsePointer&&!/Android|iPad|iPhone|iPod|Mobile/i.test(userAgent);
+}
+export function canUseScorerDesktopTools(){
+  return typeof window!=='undefined'&&desktopToolsAllowed(window.matchMedia(scorerDesktopTools).matches,navigator.maxTouchPoints??0,window.matchMedia(touchPointer).matches,navigator.userAgent);
+}
+function subscribeDesktopTools(change:()=>void){
+  const media=window.matchMedia(scorerDesktopTools),touch=window.matchMedia(touchPointer);
+  media.addEventListener('change',change);touch.addEventListener('change',change);window.addEventListener('resize',change);
+  return ()=>{media.removeEventListener('change',change);touch.removeEventListener('change',change);window.removeEventListener('resize',change)};
+}
+export function useScorerDesktopTools(){
+  return useSyncExternalStore(subscribeDesktopTools,canUseScorerDesktopTools,()=>false);
+}
 const focusable='button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])';
 const direction={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]} as const;
 type Arrow=keyof typeof direction;

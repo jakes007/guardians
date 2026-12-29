@@ -4,8 +4,8 @@
   outline-offset:-2px;
 }
 [data-scorer-navigation]:focus{outline:none}
-[data-scorer-navigation] header .scorer-desktop-option{display:none}
-@media(min-width:960px) and (pointer:fine) and (hover:hover),(min-width:960px) and (pointer:none){
+/* Desktop tools are rendered only after the shared device check succeeds. */
+@media(min-width:1051px){
   [data-scorer-navigation] header button.scorer-desktop-option{display:inline-flex}
   [data-scorer-navigation] header i.scorer-desktop-option{display:block}
   [data-scorer-navigation] .scorer-key-help{align-items:center;justify-content:center;min-height:40px;gap:5px;white-space:nowrap}

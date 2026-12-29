@@ -8,7 +8,7 @@ import {remaining,startTarget,step,reachable,checkVisit,practiceTargets,type Rac
 import {practiceKeyboardDesktop,readPracticeScoreSide,savePracticeScoreSide,swapPracticeScoreSide,type PracticeScoreSide} from './hero-layout';
 import './practice.css';
 import {OpenScoreDisplay} from '../score-display/open-display';
-import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,scorerDesktopTools,useScorerNavigation} from '../scorer-keyboard';
+import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,canUseScorerDesktopTools,useScorerDesktopTools,useScorerNavigation} from '../scorer-keyboard';
 import '../scorer-keyboard.css';
 
 type Session={board:number;code:string;token:string;backend?:'realtime'};
@@ -40,6 +40,8 @@ export default function Practice(){
   const [fullscreen,allowFull]=useState(false);
   const [busy,wait]=useState(false),[offline,lost]=useState(false),[full,expand]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null),lock=useRef(false),level=useRef(startTarget);
+  const desktopTools=useScorerDesktopTools();
+  useEffect(()=>{if(!desktopTools&&panel==='help')show('')},[desktopTools,panel]);
   useScorerNavigation('[data-scorer-navigation=practice]');
   const done=visits.length===3,left=remaining(target,visits),turn=(offset+visits.length)%players+1;
   const thrown=[...history.flatMap(h=>h.visits),...visits];
@@ -181,7 +183,7 @@ export default function Practice(){
       }
       const desktop=window.matchMedia(scorerDesktop).matches,letter=e.key.toLowerCase();
       if(desktop&&!busy){
-        if(e.key==='?'&&window.matchMedia(scorerDesktopTools).matches){e.preventDefault();open('help');return}
+        if(e.key==='?'&&canUseScorerDesktopTools()){e.preventDefault();open('help');return}
         if(letter==='s'){e.preventDefault();open('stats');return}
         if(letter==='g'||letter==='m'){e.preventDefault();open('group');return}
         if(letter==='t'&&!room&&target){e.preventDefault();open('target');return}
@@ -209,8 +211,8 @@ export default function Practice(){
   return <main className="nine" data-scorer-navigation="practice" tabIndex={-1}><div className="practice-shell">
     <header><button aria-label="Home" onClick={()=>{leaving(true);room?open('leave'):(beginRouteHandoff('/home'),router.push('/home'))}}><House/></button><h1>Niners</h1>
       <button onClick={()=>open('group')}><Users/>{room?'Board '+room.board:players===1?'Solo':'Group '+players}</button>
-      <OpenScoreDisplay scope='practice' snapshot={{kind:'practice',title:room?'Niners | Board '+room.board:'Niners',status:offline?'Reconnecting':!target?'Ladder complete':done?'Attempt complete':'Practice',target,left,attempt:attempts,darts:Math.max(0,9-3*visits.length),closed:room&&race?race.wins[room.board-1]:wins.length,player:players>1?'Player '+turn:'Solo',visits:[0,1,2].map(i=>visits[i]?.points??null),checkout:done?[]:route??[]}}/>
-      <button aria-label="Session stats" aria-keyshortcuts="S" onClick={()=>open('stats')}><ChartNoAxesColumn/></button><button type="button" className="scorer-key-help scorer-desktop-option" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>open('help')}><Keyboard aria-hidden="true"/></button>
+      <OpenScoreDisplay enabled={desktopTools} scope='practice' snapshot={{kind:'practice',title:room?'Niners | Board '+room.board:'Niners',status:offline?'Reconnecting':!target?'Ladder complete':done?'Attempt complete':'Practice',target,left,attempt:attempts,darts:Math.max(0,9-3*visits.length),closed:room&&race?race.wins[room.board-1]:wins.length,player:players>1?'Player '+turn:'Solo',visits:[0,1,2].map(i=>visits[i]?.points??null),checkout:done?[]:route??[]}}/>
+      <button aria-label="Session stats" aria-keyshortcuts="S" onClick={()=>open('stats')}><ChartNoAxesColumn/></button>{desktopTools&&<button type="button" className="scorer-key-help scorer-desktop-option" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>open('help')}><Keyboard aria-hidden="true"/></button>}
       {fullscreen&&<button aria-label="Full screen" onClick={()=>void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>error('Full screen unavailable.'))}>{full?<Minimize/>:<Maximize/>}</button>}
     </header>
     <div className="play">

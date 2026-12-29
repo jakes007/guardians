@@ -12,7 +12,7 @@ import {OpenScoreDisplay} from '../score-display/open-display';
 import {frameFromRows,combineFrames,type StatsFrame} from '@/lib/match-stats';
 import {MAX_DISPLAY_LEGS,type DisplayStatsFrame} from '../score-display/protocol';
 import './scorer.css';
-import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,scorerDesktopTools,useScorerNavigation} from '../scorer-keyboard';
+import {focusScorerDialog,focusScorerEntry,isScorerControl,isScorerInput,scorerDesktop,canUseScorerDesktopTools,useScorerDesktopTools,useScorerNavigation} from '../scorer-keyboard';
 import '../scorer-keyboard.css';
 
 type Props={
@@ -63,6 +63,8 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
   const displayedMember=(side:number)=>result?(rows.slice().reverse().find(row=>row.player===side)?.member??game.order?.[side]):memberFor(game,rows.length+(nextSide===side?0:1));
   const title=orderPanel?'Choose throwing order':panel==='swap'?'Swap all scores':awaitingResult?(score.draw?'Match drawn':players[winner]+(finished?' wins the match':' wins the leg')):
     panel==='checkout'?'Checkout':panel==='stats'?'Match and leg stats':panel==='help'?'Keyboard controls':'Match options';
+  const desktopTools=useScorerDesktopTools();
+  useEffect(()=>{if(!desktopTools&&panel==='help')show('')},[desktopTools,panel]);
   useScorerNavigation('[data-scorer-navigation=match]');
 
   const dismissStats=panel==='stats'&&!awaitingResult&&!setup;
@@ -145,7 +147,7 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       }
       const desktop=window.matchMedia(scorerDesktop).matches,letter=e.key.toLowerCase();
       if(desktop&&!busy){
-        if(e.key==='?'&&window.matchMedia(scorerDesktopTools).matches){e.preventDefault();show('help');return}
+        if(e.key==='?'&&canUseScorerDesktopTools()){e.preventDefault();show('help');return}
         if(letter==='s'){e.preventDefault();show('stats');return}
         if(!review&&!result){
           if(letter==='m'){e.preventDefault();show('menu');return}
@@ -196,11 +198,11 @@ export function Scorer({version,game,match,round,names,board,send,busy,message,r
       <button className="scorer-exit" aria-label="Exit" onClick={()=>review?onReviewExit?.():show('menu')} disabled={busy&&!review}><LogOut aria-hidden="true"/><span>Exit</span></button>
       <div className="meta"><strong>{!result&&!recovery&&<span className="board-signal" role="status" aria-label="Live"/>}{review?'Final | ':''}Board {board}</strong><i/><span className="match-header-format">{round.game}<i/>{rule.best?'Best of ':'First to '}{rule.legs}</span></div>
       <div className="tools">
-        <OpenScoreDisplay scope={statsEvent?statsEvent.id+':'+statsEvent.roundIndex+':'+statsEvent.gameId:'board:'+board+':'+match.key} snapshot={{kind:'match',stats:displayStats,title:'Board '+board,format:(rule.best?'Best of ':'First to ')+rule.legs,status:review?'Final':recovery?'Reconnecting':busy?'Saving score':score.draw?'Draw':finished?'Match won':result?'Leg won':setup?'Setting throwing order':recovery?'Reconnecting':'Live',sides:players.map((name,p)=>{
+        <OpenScoreDisplay enabled={desktopTools} scope={statsEvent?statsEvent.id+':'+statsEvent.roundIndex+':'+statsEvent.gameId:'board:'+board+':'+match.key} snapshot={{kind:'match',stats:displayStats,title:'Board '+board,format:(rule.best?'Best of ':'First to ')+rule.legs,status:review?'Final':recovery?'Reconnecting':busy?'Saving score':score.draw?'Draw':finished?'Match won':result?'Leg won':setup?'Setting throwing order':recovery?'Reconnecting':'Live',sides:players.map((name,p)=>{
           const member=displayedMember(p)??0,pair=members?.[p],last=rows.slice().reverse().find(row=>row.player===p);
           return {name,...(pair?{member:pair[member],partner:pair[1-member]}:{}),left:left[p],legs:legs[p],average:score.averages[p].toFixed(2),last:last?String(last.value)+(last.remaining===0?' ×'+game.checkout:''):'',tons:tons?.[p]??null,...(starterKnown&&p===game.starter?{starter:true as const}:{}),checkout:[],state:outcome?.player===p?(outcome.kind==='match'?'winner':'leg'):!result&&!setup&&!recovery&&p===nextSide?'throw':'idle'};
-        })}}/><i className="scorer-desktop-option" aria-hidden="true"/>
-        <button aria-label="Leg stats" aria-keyshortcuts="S" onClick={()=>show('stats')}><ChartNoAxesColumn/></button><button type="button" className="scorer-key-help scorer-desktop-option" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>show('help')}><Keyboard aria-hidden="true"/></button>{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
+        })}}/>{desktopTools&&<i className="scorer-desktop-option" aria-hidden="true"/>}
+        <button aria-label="Leg stats" aria-keyshortcuts="S" onClick={()=>show('stats')}><ChartNoAxesColumn/></button>{desktopTools&&<button type="button" className="scorer-key-help scorer-desktop-option" aria-label="Keyboard controls" title="Keyboard controls (?)" aria-keyshortcuts="?" onClick={()=>show('help')}><Keyboard aria-hidden="true"/></button>}{!review&&<><i/><button aria-label="Match options" onClick={()=>show('menu')}><Ellipsis/></button></>}
       </div>
     </header>
     <section className="players" data-outcome={outcome?.kind}>

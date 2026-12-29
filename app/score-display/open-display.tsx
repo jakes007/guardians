@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Monitor} from 'lucide-react';
-import {scorerDesktopTools} from '../scorer-keyboard';
+import {canUseScorerDesktopTools} from '../scorer-keyboard';
 import {acceptsDisplayMessage,displayMessage,displayRoute,type ScoreDisplaySnapshot} from './protocol';
 import './display-launch.css';
 
@@ -12,7 +12,7 @@ const sessions=new Map<string,Session>();
 function publish(session:Session,type:'snapshot'|'ended'){
   if(session.peer&&!session.peer.closed&&session.channel)session.peer.postMessage(displayMessage(session.channel,type,type==='snapshot'?session.latest:undefined),window.location.origin);
 }
-export function OpenScoreDisplay({snapshot,scope}:{snapshot:ScoreDisplaySnapshot;scope:string}){
+export function OpenScoreDisplay({snapshot,scope,enabled}:{snapshot:ScoreDisplaySnapshot;scope:string;enabled:boolean}){
   const session=useRef<Session|null>(null);
   const [blocked,setBlocked]=useState(false);
   const serialized=JSON.stringify(snapshot);
@@ -43,7 +43,7 @@ export function OpenScoreDisplay({snapshot,scope}:{snapshot:ScoreDisplaySnapshot
     const timer=window.setTimeout(()=>setBlocked(false),6500);return ()=>clearTimeout(timer);
   },[blocked]);
   function open(){
-    if(!window.matchMedia(scorerDesktopTools).matches)return;
+    if(!enabled||!canUseScorerDesktopTools())return;
     const current=session.current;
     if(!current)return;
     if(current.peer&&!current.peer.closed){current.peer.focus();return}
@@ -51,5 +51,6 @@ export function OpenScoreDisplay({snapshot,scope}:{snapshot:ScoreDisplaySnapshot
     current.peer=window.open(displayRoute+'#'+current.channel,'_blank','popup,width=1280,height=720');
     setBlocked(!current.peer);
   }
+  if(!enabled)return null;
   return <><button type="button" className="open-score-display scorer-desktop-option" aria-label="Open external score display" title="Open external score display" onClick={open}><Monitor aria-hidden="true"/></button>{blocked&&<span className="display-popup-notice" role="alert">Allow pop-ups for Guardians, then select the display icon again.</span>}</>;
 }
