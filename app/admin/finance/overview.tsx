@@ -106,7 +106,7 @@ export default function FinanceOverview({data}:{data:Data|null}){
   return <div className="finance-overview">
     <div className="finance-overview-top">
       <section className="glass finance-balance" aria-labelledby="finance-balance-title">
-        <div className="finance-knight-art" aria-hidden="true"><img src="/guardians/guardian-folded.webp" alt="" className="finance-knight"/></div>
+        <div className="finance-knight-art" aria-hidden="true"><img src="/guardians/guardian-plumed-640.webp" alt="" className="finance-knight"/></div>
         <div className="finance-balance-content"><div className="finance-balance-heading"><h2 id="finance-balance-title">Club balance</h2><Link className="finance-balance-link" href="/admin/finance/bank" prefetch={false} aria-label="View finance" title="View finance"><ChevronRight aria-hidden="true"/></Link></div><strong className="finance-balance-value" data-negative={data.balance<0||undefined}>{money(data.balance)}</strong><p>{data.bankRecorded?'Recorded ledger balance | All dates':'No bank entries recorded'}</p></div>
       </section>
     <div className="finance-overview-metrics">
