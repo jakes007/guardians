@@ -37,11 +37,11 @@ export function adjustLedgerSummary(summary:LedgerSummary,row:Entry,direction:1|
   return summary;
 }
 export function summarizeLedger(rows:Entry[]){const summary=emptySummary();for(const row of rows)adjustLedgerSummary(summary,row,1);return summary}
-export function ledgerView(summary:LedgerSummary,section:string,period:string,query:string,page:number,names:Record<string,string>,size=24){
+export function ledgerView(summary:LedgerSummary,section:string,period:string,query:string,page:number,names:Record<string,string>,size=24,flow:"all"|"in"|"out"="all"){
   const bank=section==='bank',category=section==='subs'?'Member subs':'Wine bill';
   const all=Object.values(summary.index).sort((a,b)=>b.day.localeCompare(a.day)||b.created-a.created||a.id.localeCompare(b.id));
   const scope=all.filter(r=>(bank?r.cents!==0:r.category===category)&&r.day.startsWith(period));
-  const matching=scope.filter(r=>r.search.includes(query.trim().toLowerCase()));
+  const matching=scope.filter(r=>r.search.includes(query.trim().toLowerCase())&&(!bank||flow==="all"||(!r.voided&&r.kind!=="Opening balance"&&(flow==="in"?r.cents>0:r.cents<0))));
   const last=Math.max(0,Math.ceil(matching.length/size)-1);page=Math.max(0,Math.min(last,page));
   const people=new Map<string,Member&{id:string;name:string}>(Object.entries(names).map(([id,name])=>[id,{id,name,...member()}]));
   const former:Record<string,string>={};for(const row of scope)if(!row.voided)for(const [id,name] of Object.entries(row.names))former[id]??=name;

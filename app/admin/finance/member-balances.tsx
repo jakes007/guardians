@@ -14,21 +14,24 @@ export function memberMetrics(members:Member[]){
     return sum
   },{subs:0,additional:0,paid:0,outstanding:0,assessed:0,settled:0});
 }
-export function MemberBalanceSummary({members,ready,loading}:{members:Member[];ready:boolean;loading:boolean}){
+export function MemberBalanceSummary({members,ready,loading,section="subs",bankTotals}:{members:Member[];ready:boolean;loading:boolean;section?:"subs"|"wine"|"bank";bankTotals?:number[]|null}){
   const [hidden,hide]=useState(false),totals=memberMetrics(members);
-  const amount=memberAmount(totals.outstanding,true);
+  const bank=section==="bank",wine=section==="wine";
+  const amount=memberAmount(bank?(bankTotals?.[3]??0):totals.outstanding,true);
+  const metrics=bank?([["Opening",bankTotals?.[0]??0],["Money in",bankTotals?.[1]??0],["Money out",bankTotals?.[2]??0]] as const):wine?([["Charged",totals.subs+totals.additional],["Paid",totals.paid]] as const):([["Subs",totals.subs],["Additional",totals.additional],["Paid",totals.paid]] as const);
+  const artwork=section==="wine"?{full:"/guardians/guardian-slotted-full.webp",desktop:"/guardians/guardian-slotted-640.webp"}:bank?{full:"/guardians/guardian-folded.webp",desktop:"/guardians/guardian-folded-640.webp"}:{full:"/guardians/guardian-plumed-full.webp",desktop:"/guardians/guardian-plumed-640.webp"};
   const EyeIcon=hidden?EyeOff:Eye;
-  return <section className="member-balance-summary" aria-label="Member account summary" aria-busy={loading}>
-    <div className="subs-knight-art" aria-hidden="true"><picture><source media="(max-width:1050px), (max-width:1366px) and (hover:none) and (pointer:coarse)" srcSet="/guardians/guardian-plumed-full.webp"/><img src="/guardians/guardian-plumed-640.webp" alt=""/></picture></div>
+  return <section className="member-balance-summary" aria-label={bank?"Club bank summary":"Member account summary"} aria-busy={loading}>
+    <div className="subs-knight-art" aria-hidden="true"><picture><source media="(max-width:1050px), (max-width:1366px) and (hover:none) and (pointer:coarse)" srcSet={artwork.full}/><img src={artwork.desktop} alt=""/></picture></div>
     <div className="subs-hero-content">
-      <div className="subs-hero-heading"><h2>Outstanding</h2><button type="button" aria-label={hidden?'Show summary amounts':'Hide summary amounts'} aria-pressed={hidden} onClick={()=>hide(!hidden)}><EyeIcon aria-hidden="true"/></button></div>
+      <div className="subs-hero-heading"><h2>{bank?"Club balance":"Outstanding"}</h2><button type="button" aria-label={hidden?'Show summary amounts':'Hide summary amounts'} aria-pressed={hidden} onClick={()=>hide(!hidden)}><EyeIcon aria-hidden="true"/></button></div>
       <strong className="subs-outstanding numeric-data" style={{'--subs-amount-size':Math.min(11.6,118/amount.length)+'cqi',fontSize:'min(var(--subs-amount-size), 124px)'} as React.CSSProperties}>{!ready?'\u2014':hidden?'\u2022\u2022\u2022\u2022\u2022\u2022':amount}</strong>
-      <div className="subs-hero-metrics">{([['Subs',totals.subs],['Additional',totals.additional],['Paid',totals.paid]] as const).map(([label,value])=><div key={label} data-tone={label==='Paid'?'paid':undefined}><span>{label}</span><strong className="numeric-data">{!ready?'\u2014':hidden?'\u2022\u2022\u2022\u2022':memberAmount(value)}</strong></div>)}</div>
+      <div className="subs-hero-metrics">{metrics.map(([label,value])=><div key={label} data-tone={label==='Paid'||label==='Money in'?'paid':label==='Money out'?'expense':undefined}><span>{label}</span><strong className="numeric-data">{!ready?'\u2014':hidden?'\u2022\u2022\u2022\u2022':memberAmount(value)}</strong></div>)}</div>
     </div>
   </section>;
 }
 const PAGE_SIZE=5;
-export function MemberBalances({members,ready,onStatement}:{members:Member[];ready:boolean;onStatement:(id:string)=>void}){
+export function MemberBalances({members,ready,onStatement,wine=false}:{members:Member[];ready:boolean;onStatement:(id:string)=>void;wine?:boolean}){
   const [query,search]=useState(''),[requestedPage,setPage]=useState(0);
   const field=useRef<HTMLInputElement>(null);
   const totals=memberMetrics(members);
@@ -44,10 +47,10 @@ export function MemberBalances({members,ready,onStatement}:{members:Member[];rea
     </div>
     {!onPage.length?<p className="member-empty">{!ready?'Loading member balances.':query?'No matching members.':'No members found.'}</p>:
       <table className="member-balances-table" role="table" aria-label="Member balances">
-        <thead role="rowgroup"><tr role="row">{['Player','Opening','Subs','Extra','Paid','Due'].map(label=><th role="columnheader" scope="col" key={label}>{label}</th>)}<th scope="col"><span className="member-visually-hidden">Statement</span></th></tr></thead>
+        <thead role="rowgroup"><tr role="row">{(wine?['Player','Charged','Paid','Due']:['Player','Opening','Subs','Extra','Paid','Due']).map(label=><th role="columnheader" scope="col" key={label}>{label}</th>)}<th scope="col"><span className="member-visually-hidden">Statement</span></th></tr></thead>
         <tbody role="rowgroup">{onPage.map(p=>{
           const additional=p.additionalCharged||0;
-          const values=[['Opening',p.opening],['Subs',p.charged-additional],['Extra',additional],['Paid',p.paid]] as const;
+          const values=wine?([['Charged',p.charged],['Paid',p.paid]] as const):([['Opening',p.opening],['Subs',p.charged-additional],['Extra',additional],['Paid',p.paid]] as const);
           const tone=p.due>0?'outstanding':p.due<0?'credit':p.opening||p.charged||p.paid?'settled':'none';
           return <tr role="row" key={p.id}>
             <th role="rowheader" scope="row"><button type="button" onClick={()=>onStatement(p.id)} aria-label={'View statement for '+p.name}>{p.name}</button></th>

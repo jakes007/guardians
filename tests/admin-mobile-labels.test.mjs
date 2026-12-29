@@ -99,8 +99,8 @@ test('Finance opens the overview while bank and member ledgers retain their acti
  assert.ok(ledger.includes("aria-label={i===2?'Bank transactions':titles[i]}"));assert.ok(ledger.includes('className="finance-bank-short">Bank'));
  assert.ok(readFileSync('app/admin/finance/overview.tsx','utf8').includes('<h1>Finance</h1>'));
  assert.ok(ledger.indexOf('className="ledger-summary-region"')<ledger.indexOf('className="book-actions"'));
- assert.ok(ledger.indexOf('className="book-actions"')<ledger.indexOf('className="book-filter"'));
- assert.ok(ledger.includes('bank?[3,0,1,2][i]:i'));
+ assert.ok(ledger.indexOf('className="book-actions"')<ledger.indexOf('className="subs-activity-filter"'));
+ assert.ok(ledger.includes('bankTotals={totals}'));
 });
 
 test('finance hero uses the plumed guardian and a separate balance visibility control',()=>{
@@ -114,11 +114,11 @@ test('finance hero uses the plumed guardian and a separate balance visibility co
 
 test('opening balance is retained in ledger history, not the routine action strip',()=>{
  const source=readFileSync('app/admin/finance/ledger.tsx','utf8');
- const actions=source.slice(source.indexOf('className="book-actions"'),source.indexOf('className="book-filter"'));
+ const actions=source.slice(source.indexOf('className="book-actions"'),source.indexOf('className="subs-activity-filter"'));
  assert.doesNotMatch(actions,/Opening balance/);
  assert.ok(actions.includes('Record payment')&&actions.includes('Add expense')&&actions.includes('Additional charge'));
  assert.ok(source.includes('editableLedgerDraft(detail)')&&source.includes('Edit {detail.kind.toLowerCase()}'));
- assert.match(source,/'Opening balance','Money in','Money out'/);
+ assert.match(readFileSync('app/admin/finance/member-balances.tsx','utf8'),/\["Opening",bankTotals\?\.\[0\]/);
 });
 
 test('finance-profile dock has Finance, Notifications, quick actions, month and Settings only; preview stays unchanged',()=>{

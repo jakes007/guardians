@@ -28,9 +28,9 @@ async function ledgerNames(){
   const names:Record<string,string>={};for(const p of players.docs)names[p.id]=p.get('firstName')+' '+p.get('surname');
   nameCache={names,at:Date.now()};return names;
 }
-async function readAccountsData(section:string,period:string,query:string,page:number,overview=false){
+async function readAccountsData(section:string,period:string,query:string,page:number,overview=false,flow:"all"|"in"|"out"="all"){
   await requireAdmin();
-  if(!['subs','wine','bank'].includes(section)||period&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||typeof query!=='string'||query.length>240||!Number.isSafeInteger(page)||page<0)throw Error('Invalid ledger query');
+  if(!['all','in','out'].includes(flow)||(!['bank'].includes(section)&&flow!=='all')||!['subs','wine','bank'].includes(section)||period&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||typeof query!=='string'||query.length>240||!Number.isSafeInteger(page)||page<0)throw Error('Invalid ledger query');
   const {db}=services(),ref=db.doc(summaryPath),names=overview?{}:await ledgerNames();
   // Transaction reads both summary and selected entry documents from the same
   // database snapshot. The first access builds the exact rollup from legacy data.
@@ -39,20 +39,20 @@ async function readAccountsData(section:string,period:string,query:string,page:n
     const ledger=db.collection('clubLedger').orderBy('created','desc');
     if(summary&&(await tx.get(ledger.count())).data().count!==Object.keys(summary.index).length)summary=undefined;
     if(!summary){legacy=(await tx.get(ledger)).docs.map(entry);summary=summarizeLedger(legacy)}
-    const view=ledgerView(summary,section,period,query,page,names,overview?3:24);
+    const view=ledgerView(summary,section,period,query,page,names,overview?3:section==="bank"?7:24,flow);
     // Opening balances are reached through the original transaction history, so do not fetch the off-page entry.
     const ids=view.ids;
     const byId=new Map((legacy??(ids.length?(await tx.getAll(...ids.map(id=>db.collection('clubLedger').doc(id)))).filter(doc=>doc.exists).map(entry):[])).map(row=>[row.id,row]));
     if(view.ids.some(id=>!byId.has(id)))throw Error('Ledger summary needs reconciliation');
     if(legacy&&(!saved.get('overflow')||boundedSummary(summary)))writeSummary(tx,ref,summary);
     const {ids:_,bankOpening,...rest}=view;
-    return {...rest,section,period,query,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null,...(overview?{overview:financeOverview(summary,clubDay(Date.now()),period)}:{})};
+    return {...rest,section,period,query,flow,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null,...(overview?{overview:financeOverview(summary,clubDay(Date.now()),period)}:{})};
   });
 }
 // Quick-entry forms need only registered names, not a ledger page or rollup.
 export async function financeQuickActionNames(){await requireAdmin();return ledgerNames();}
-export async function accountsData(section='subs',period='',query='',page=0){
-  return readAccountsData(section,period,query,page);
+export async function accountsData(section='subs',period='',query='',page=0,flow:'all'|'in'|'out'='all'){
+  return readAccountsData(section,period,query,page,false,flow);
 }
 export async function financeDashboardData(period=''){
   if(typeof period!=='string'||(period&&!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(period)))throw Error('Invalid finance month');

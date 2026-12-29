@@ -116,9 +116,9 @@ html[data-admin-shell=finance] .route-finance-overview>.route-filters>.route-bon
 }
 
 /* Member Subs is a dedicated route with its reference-aligned skeleton card geometry. */
-.route-admin[data-route-loading=subs] .route-admin-main{max-width:1440px}
-.route-admin[data-route-loading=subs] .route-admin-header>.route-logo-bone{display:block;width:clamp(66px,17vw,158px)}
-.route-admin[data-route-loading=subs] .route-admin-header>.route-breadcrumb-bone{display:block;width:clamp(90px,24vw,270px)}
-.route-admin[data-route-loading=subs] .route-admin-header .route-header-finder{display:none}
-.route-admin[data-route-loading=subs] .route-finance-hero{min-height:clamp(184px,28vw,355px)}
-@media(max-width:600px){.route-admin[data-route-loading=subs] .route-finance-hero{min-height:184px}.route-admin[data-route-loading=subs] .route-finance-hero .route-finance-art>.route-bone{height:150px!important}}
+.route-admin:is([data-route-loading=subs],[data-route-loading=wine],[data-route-loading=bank]) .route-admin-main{max-width:1440px}
+.route-admin:is([data-route-loading=subs],[data-route-loading=wine],[data-route-loading=bank]) .route-admin-header>.route-logo-bone{display:block;width:clamp(66px,17vw,158px)}
+.route-admin:is([data-route-loading=subs],[data-route-loading=wine],[data-route-loading=bank]) .route-admin-header>.route-breadcrumb-bone{display:block;width:clamp(90px,24vw,270px)}
+.route-admin:is([data-route-loading=subs],[data-route-loading=wine],[data-route-loading=bank]) .route-admin-header .route-header-finder{display:none}
+.route-admin:is([data-route-loading=subs],[data-route-loading=wine],[data-route-loading=bank]) .route-finance-hero{min-height:clamp(184px,28vw,355px)}
+@media(max-width:600px){.route-admin:is([data-route-loading=subs],[data-route-loading=wine],[data-route-loading=bank]) .route-finance-hero{min-height:184px}.route-admin:is([data-route-loading=subs],[data-route-loading=wine],[data-route-loading=bank]) .route-finance-hero .route-finance-art>.route-bone{height:150px!important}}

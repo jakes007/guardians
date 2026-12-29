@@ -163,9 +163,9 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
       <nav>{visibleNavigation.map(nav)}{financeHome&&<button aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search</span></button>}</nav>
       {signOut}
     </aside>}
-    <main className={financeHome?'finance-main':financeSection==='subs'?'finance-ledger-main':undefined}>
-      {!financeHome&&financeSection==='subs'&&<header className="subs-header"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><h1>Member subs</h1>{!financeProfile&&<FinancePeriodPicker period={dockPeriod} current={currentMonth} hrefBase="/admin/finance/subs"/>}<Link className="home-link" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></header>}
-        {!financeHome&&financeSection!=='subs'&&<header className="line">
+    <main className={financeHome?'finance-main':financeSection?'finance-ledger-main':undefined}>
+      {!financeHome&&financeSection&&<header className="subs-header"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><h1>{financeSection==="subs"?"Member subs":financeSection==="wine"?"Wine bill":"Bank transactions"}</h1>{!financeProfile&&<FinancePeriodPicker period={dockPeriod} current={currentMonth} hrefBase={"/admin/finance/"+financeSection}/>}<Link className="home-link" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></header>}
+        {!financeHome&&!financeSection&&<header className="line">
         <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<>{financeProfile?'Fixtures':<Link href="/admin/fixtures">Fixtures</Link>}{eventName&&' | '+eventName}</>:finance?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         {!financeProfile&&<button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>}

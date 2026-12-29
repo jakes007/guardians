@@ -24,3 +24,14 @@ test('atomic additive and subtractive rollup preserves exact balances, search an
  const result=ledgerView(summary,'wine','','Entry 1',0,people);assert.deepEqual(result.ids,sorted.filter(row=>row.category==='Wine bill'&&[row.note,row.category,row.kind,...Object.values(row.names)].join(' ').toLowerCase().includes('entry 1')).slice(0,24).map(r=>r.id));
  for(const row of sorted)adjustLedgerSummary(summary,row,-1);check(summary,[]);
 });
+
+test('bank direction filters are applied before seven-entry pages without changing totals',()=>{
+ const summary=summarizeLedger(sorted);
+ for(const flow of ['all','in','out']){
+  const expected=sorted.filter(r=>r.cents!==0&&(flow==='all'||!r.voided&&r.kind!=='Opening balance'&&(flow==='in'?r.cents>0:r.cents<0)));
+  const result=ledgerView(summary,'bank','','',0,people,7,flow);assert.equal(result.total,expected.length);
+  assert.deepEqual(result.bankTotals,bankTotals(sorted,''));
+  const ids=[];for(let page=0;page<Math.ceil(result.total/7);page++)ids.push(...ledgerView(summary,'bank','','',page,people,7,flow).ids);
+  assert.deepEqual(ids,expected.map(r=>r.id));assert(result.ids.length<=7);
+ }
+});

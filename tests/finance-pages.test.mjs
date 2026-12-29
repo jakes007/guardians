@@ -208,3 +208,16 @@ test('opening balance remains an editable historical entry without an extra off-
  const corrected=await editEntry({...draft,id:opening.id,amount:'125.75'},opening.created,0);assert.ok(corrected);assert.equal(corrected.cents,12575);
  assert.equal((await accountsData('bank','','opening balance')).rows.find(r=>r.id===opening.id).cents,12575);
 });
+
+test('bank transaction page and flow filters read at most seven indexed records and preserve balances',async()=>{
+ globalThis.financeAdmin=true;
+ const all=await accountsData('bank');assert.equal(all.size,7);
+ for(const flow of ['in','out']){
+  reads.length=0;writes.length=0;
+  const data=await accountsData('bank','','',0,flow);
+  assert.equal(data.flow,flow);assert.equal(data.size,7);assert.deepEqual(data.bankTotals,all.bankTotals);
+  assert(data.rows.every(r=>!r.voided&&r.kind!=='Opening balance'&&(flow==='in'?r.cents>0:r.cents<0)));
+  assert(reads.filter(s=>s.startsWith('clubLedger/')).length<=7);assert(!reads.includes('scan:clubLedger'));assert.equal(writes.length,0);
+ }
+ await assert.rejects(accountsData('bank','','',0,'invalid'),/Invalid/);
+});
