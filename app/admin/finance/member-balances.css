@@ -11,7 +11,7 @@
 .guardian-admin.command .subs-header .header-logout{margin:0;flex:none}
 .guardian-admin.command .subs-header .finance-period{display:flex;gap:7px;border:0;white-space:nowrap;background:none;padding:5px;border-radius:8px;font-size:clamp(12px,1.8cqi,18px)}
 .guardian-admin.command .subs-header .finance-period svg{width:1em;height:1em}
-.guardian-admin.command .ledger.subs-ledger{--sub-panel:#101327dc;--sub-border:#9aa5df55;--sub-gain:#69f5af;container-type:inline-size;gap:clamp(12px,1.6cqi,20px);padding:0 0 24px}
+.guardian-admin.command .ledger.subs-ledger{--sub-panel:#101327dc;--sub-border:#9aa5df55;--sub-gain:#69f5af;container-type:inline-size;isolation:isolate;gap:clamp(12px,1.6cqi,20px);padding:0 0 24px}
 .guardian-admin .ledger.subs-ledger nav.finance-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid #b1b7df78;padding:0;min-width:0}
 .guardian-admin .ledger.subs-ledger nav.finance-destinations a{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(5px,1.55cqi,18px);min-height:clamp(52px,6.6cqi,68px);min-width:0;padding:7px 5px 12px;background:none;color:#f4f5fb;border:0;border-radius:0;font-size:clamp(13px,2.4cqi,26px);font-weight:650;white-space:normal;line-height:1.2}
 .guardian-admin .ledger.subs-ledger nav.finance-destinations a+a::before{content:"";position:absolute;left:0;top:23%;height:52%;border-left:1px solid #b1b7df78}
@@ -19,9 +19,9 @@
 .guardian-admin .ledger.subs-ledger nav.finance-destinations a[aria-current]::after{position:absolute;content:"";left:0;right:0;bottom:-1px;height:5px;border-radius:5px;background:#078bff;box-shadow:0 0 10px #168bff45}
 .guardian-admin .ledger.subs-ledger nav.finance-destinations a svg{width:1.35em;height:1.35em;flex:none;stroke-width:2.3}
 .guardian-admin .ledger.subs-ledger nav.finance-destinations a:hover{color:#87ceff}
-.guardian-admin .ledger.subs-ledger .member-balance-summary{position:relative;display:flex;align-items:center;min-height:clamp(184px,28cqi,355px);padding:clamp(6px,1.2cqi,15px) 1.3cqi;isolation:isolate;overflow:hidden}
-.guardian-admin .ledger.subs-ledger .subs-knight-art{position:absolute;inset:-1cqi 0 0 auto;width:40%;max-width:490px;pointer-events:none;overflow:hidden;mask-image:linear-gradient(black 83%,transparent 100%);z-index:-1}
-.guardian-admin .ledger.subs-ledger .subs-knight-art img{display:block;width:100%;height:auto;max-width:none;position:absolute;right:0;top:0;filter:drop-shadow(-12px 6px 24px #691b8660)}
+.guardian-admin .ledger.subs-ledger .member-balance-summary{position:relative;display:flex;align-items:center;min-height:clamp(184px,28cqi,355px);padding:clamp(6px,1.2cqi,15px) 1.3cqi;overflow:visible}
+.guardian-admin .ledger.subs-ledger .subs-knight-art{position:absolute;inset:-1cqi 0 auto auto;width:40%;max-width:490px;pointer-events:none;mask-image:linear-gradient(black 78%,transparent 100%);z-index:-1}
+.guardian-admin .ledger.subs-ledger .subs-knight-art img{display:block;width:100%;height:auto;max-width:none;filter:drop-shadow(-12px 6px 24px #691b8660)}
 .guardian-admin .ledger.subs-ledger .subs-hero-content{display:grid;gap:clamp(5px,.8cqi,11px);width:66%;min-width:0;text-shadow:0 2px 6px #090a10b0}
 .guardian-admin .ledger.subs-ledger .subs-hero-heading{display:flex;align-items:center;gap:clamp(6px,1.3cqi,18px)}
 .guardian-admin .ledger.subs-ledger :is(.subs-hero-heading h2,.member-balances-heading h2,.subs-recent-heading h2){margin:0;font:400 clamp(23px,3.6cqi,44px)/1.15 var(--font-title);letter-spacing:.01em;text-transform:uppercase}
@@ -43,7 +43,7 @@
 .guardian-admin .ledger.subs-ledger .book-actions button:active{transform:translateY(1px) scale(.985);box-shadow:inset 0 3px 8px #0008}
 .guardian-admin .ledger.subs-ledger .books.subs-books{grid-template-columns:minmax(0,1fr);gap:clamp(12px,1.6cqi,20px)}
 .guardian-admin .ledger.subs-ledger :is(.member-balances-panel,.subs-recent){background:var(--sub-panel);border:1px solid var(--sub-border);border-radius:clamp(12px,1.4cqi,18px);padding:clamp(12px,1.8cqi,22px);min-width:0;box-shadow:inset 0 1px 1px #d4dcff17,0 8px 24px #02051435}
-.guardian-admin .ledger.subs-ledger .member-balances-panel{container-type:inline-size}
+.guardian-admin .ledger.subs-ledger .member-balances-panel{container-type:inline-size;background:linear-gradient(105deg,#101327ee 20%,#101327a6 100%);backdrop-filter:none;-webkit-backdrop-filter:none}
 .guardian-admin .ledger.subs-ledger .member-balances-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .guardian-admin .ledger.subs-ledger .member-balances-search,.guardian-admin .ledger.subs-ledger .subs-activity-filter label{display:flex;position:relative;align-items:center;gap:9px;background:#242639;border:1px solid #777d9c;border-radius:12px;padding:0 10px;color:#e9ebf7;min-width:0}
 .guardian-admin .ledger.subs-ledger .member-balances-search{width:min(36%,360px)}
@@ -83,9 +83,11 @@
 .guardian-admin .ledger.subs-ledger .subs-view-all svg{width:1.05em;height:1.05em}
 .guardian-admin .ledger.subs-ledger .subs-activity-filter{display:flex;align-items:center;gap:7px;margin:8px 0}
 .guardian-admin .ledger.subs-ledger .subs-activity-filter label{flex:1}
-.guardian-admin .ledger.subs-ledger .subs-recent .book-row{font-size:clamp(13px,2cqi,22px);padding-block:12px}
+.guardian-admin .ledger.subs-ledger .subs-recent .book-row{font-size:clamp(13px,2cqi,22px);padding-block:9px;row-gap:2px;line-height:1.18}
+.guardian-admin .ledger.subs-ledger .subs-recent .book-row-heading{gap:5px;line-height:1.15}
+.guardian-admin .ledger.subs-ledger .subs-recent .book-row-name{padding-inline-start:5px}
+.guardian-admin .ledger.subs-ledger .subs-recent .book-row-details{margin-top:0;line-height:1.2}
 @container(max-width:600px){
- .guardian-admin .ledger.subs-ledger .subs-knight-art{width:44%;inset:0 0 0 auto}
  .guardian-admin .ledger.subs-ledger .subs-hero-content{width:100%;padding-top:6px}
  .guardian-admin .ledger.subs-ledger .subs-hero-metrics{width:100%;padding-top:12px;background:linear-gradient(90deg,#090a10c0,#090a1080,transparent)}
  .guardian-admin .ledger.subs-ledger .subs-hero-metrics strong{font-size:clamp(17px,5cqi,27px)}
@@ -95,17 +97,7 @@
  .guardian-admin .ledger.subs-ledger nav.finance-destinations a{flex-direction:column;gap:4px;font-size:clamp(12px,3.3cqi,17px)}
  .guardian-admin .ledger.subs-ledger .member-balances-heading{align-items:flex-start;flex-wrap:wrap;gap:7px}
  .guardian-admin .ledger.subs-ledger .member-balances-search{width:100%}
- .guardian-admin .ledger.subs-ledger .member-balances-table{display:block}
- .guardian-admin .ledger.subs-ledger .member-balances-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .guardian-admin .ledger.subs-ledger .member-balances-table tbody{display:grid;gap:7px}
- .guardian-admin .ledger.subs-ledger .member-balances-table tbody tr{display:grid;position:relative;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border:1px solid #7785b444;border-radius:12px;padding:8px;background:#1c233660}
- .guardian-admin .ledger.subs-ledger .member-balances-table tbody :is(th,td){border:0;width:auto;min-width:0;padding:3px 6px;text-align:left}
- .guardian-admin .ledger.subs-ledger .member-balances-table tbody th:first-child{grid-area:1/1/2/4;padding-right:44px;width:auto;border-bottom:1px solid #68718a66}
- .guardian-admin .ledger.subs-ledger .member-balances-table tbody td:last-child{position:absolute;top:7px;right:5px;width:44px;padding:0}
- .guardian-admin .ledger.subs-ledger .member-balances-table tbody th button{min-height:37px;font-size:15px}
- .guardian-admin .ledger.subs-ledger .member-balances-table .member-cell-caption,.guardian-admin .ledger.subs-ledger .member-balances-table .member-balance-status{display:block;font-size:12px;color:#c1cbe1;margin-bottom:4px}
- .guardian-admin .ledger.subs-ledger .member-balances-table .member-balance-due{grid-column:2/4;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #7884a14a}
- .guardian-admin .ledger.subs-ledger .member-balances-table td[data-tone=credit] strong{color:var(--sub-gain)}
+
 }
 @media(max-width:600px){
  .guardian-admin.command main.finance-ledger-main .subs-header{flex-wrap:wrap;gap:7px}
@@ -139,7 +131,6 @@
  .guardian-admin .ledger.subs-ledger .member-payment-progress{margin-bottom:8px}
 }
 @container(max-width:600px){
- .guardian-admin .ledger.subs-ledger .subs-knight-art{bottom:54px;mask-image:linear-gradient(black 78%,transparent)}
  .guardian-admin .ledger.subs-ledger .subs-hero-metrics{background:none}
  .guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:61px;font-size:clamp(12px,3.5cqi,18px);overflow-wrap:normal;text-align:center}
  .guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button svg{width:18px;height:18px}
@@ -147,3 +138,29 @@
 
 .guardian-admin .ledger.subs-ledger .additional-label-compact{display:none}
 @media(max-width:360px){.guardian-admin .ledger.subs-ledger .additional-label-wide{display:none}.guardian-admin .ledger.subs-ledger .additional-label-compact{display:inline}}
+/* The knight is a page layer, never a clipped hero illustration. Cards remain above it. */
+@media(max-width:1050px),(max-width:1366px) and (hover:none) and (pointer:coarse){
+ .guardian-admin .ledger.subs-ledger .member-balances-panel{background:linear-gradient(105deg,#101327d9 15%,#10132780 100%)}
+ .guardian-admin .ledger.subs-ledger .subs-knight-art{width:min(90%,560px);max-width:none;inset:0 0 auto auto;opacity:.30;mask-image:linear-gradient(black 0%,black 83%,transparent 100%)}
+ .guardian-admin .ledger.subs-ledger .subs-knight-art img{filter:saturate(.72) brightness(.8)}
+ .guardian-admin .ledger.subs-ledger .member-balances-table{display:block}
+ .guardian-admin .ledger.subs-ledger .member-balances-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody{display:grid;gap:7px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody tr{display:grid;position:relative;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border:1px solid #7785b444;border-radius:12px;padding:8px;background:#1c233629}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody :is(th,td){border:0;width:auto;min-width:0;padding:3px 4px;text-align:center}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody th:first-child{grid-column:1/-1;padding-right:44px;width:auto;border-bottom:1px solid #68718a66}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody td:last-child{position:absolute;top:7px;right:5px;width:44px;padding:0}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody th button{min-height:37px;font-size:clamp(15px,2.1cqi,20px)}
+ .guardian-admin .ledger.subs-ledger .member-balances-table .member-cell-caption{display:block;font-size:clamp(11px,1.7cqi,15px);color:#c1cbe1;margin-bottom:3px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table .member-balance-due{grid-column:1/-1;display:flex;justify-content:center;align-items:baseline;gap:9px;border-top:1px solid #7884a14a;padding:7px 4px 3px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table .member-balance-status{display:inline;font-size:clamp(13px,2cqi,17px);color:#c1cbe1;font-weight:650}
+ .guardian-admin .ledger.subs-ledger .member-balances-table .member-balance-due strong{font-size:clamp(20px,3.6cqi,30px);font-weight:750}
+ .guardian-admin .ledger.subs-ledger .member-balances-table .member-credit-prefix{display:none}
+}
+@media(max-width:600px){
+ .guardian-admin .ledger.subs-ledger .subs-knight-art{width:92%;right:0;opacity:.33}
+}
+@media(max-width:375px){
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody :is(th,td){padding-inline:2px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody td:not(.member-balance-due) strong{font-size:13px}
+}

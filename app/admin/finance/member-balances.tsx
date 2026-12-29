@@ -19,7 +19,7 @@ export function MemberBalanceSummary({members,ready,loading}:{members:Member[];r
   const amount=memberAmount(totals.outstanding,true);
   const EyeIcon=hidden?EyeOff:Eye;
   return <section className="member-balance-summary" aria-label="Member account summary" aria-busy={loading}>
-    <div className="subs-knight-art" aria-hidden="true"><img src="/guardians/guardian-plumed-640.webp" alt=""/></div>
+    <div className="subs-knight-art" aria-hidden="true"><picture><source media="(max-width:1050px), (max-width:1366px) and (hover:none) and (pointer:coarse)" srcSet="/guardians/guardian-plumed-full.webp"/><img src="/guardians/guardian-plumed-640.webp" alt=""/></picture></div>
     <div className="subs-hero-content">
       <div className="subs-hero-heading"><h2>Outstanding</h2><button type="button" aria-label={hidden?'Show summary amounts':'Hide summary amounts'} aria-pressed={hidden} onClick={()=>hide(!hidden)}><EyeIcon aria-hidden="true"/></button></div>
       <strong className="subs-outstanding numeric-data" style={{'--subs-amount-size':Math.min(11.6,118/amount.length)+'cqi',fontSize:'min(var(--subs-amount-size), 124px)'} as React.CSSProperties}>{!ready?'\u2014':hidden?'\u2022\u2022\u2022\u2022\u2022\u2022':amount}</strong>
@@ -52,7 +52,7 @@ export function MemberBalances({members,ready,onStatement}:{members:Member[];rea
           return <tr role="row" key={p.id}>
             <th role="rowheader" scope="row"><button type="button" onClick={()=>onStatement(p.id)} aria-label={'View statement for '+p.name}>{p.name}</button></th>
             {values.map(([label,cents])=><td role="cell" key={label} data-value={label==='Paid'?'paid':undefined}><span aria-hidden="true" className="member-cell-caption">{label}</span><strong className="numeric-data">{memberAmount(cents)}</strong></td>)}
-            <td role="cell" className="member-balance-due" data-tone={tone}><span className="member-balance-status">{p.due>0?'Due':p.due<0?'Credit':tone==='settled'?'Settled':'No balance'}</span><strong className="numeric-data">{p.due<0?'Credit ':''}{memberAmount(Math.abs(p.due))}</strong></td>
+            <td role="cell" className="member-balance-due" data-tone={tone}><span className="member-balance-status">{p.due>0?'Due':p.due<0?'Credit':tone==='settled'?'Settled':'No balance'}</span><strong className="numeric-data">{p.due<0&&<span className="member-credit-prefix">Credit </span>}{memberAmount(Math.abs(p.due))}</strong></td>
             <td className="member-statement-cell"><button type="button" onClick={()=>onStatement(p.id)} aria-label={'Open statement for '+p.name}><ChevronRight aria-hidden="true"/></button></td>
           </tr>;
         })}</tbody>
