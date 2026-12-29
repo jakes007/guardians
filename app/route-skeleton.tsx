@@ -1,12 +1,13 @@
 import './route-skeleton.css';
-export type SkeletonKind='admin'|'finance'|'fixtures'|'fixture'|'players'|'teams'|'notifications'|'player'|'results'|'rankings'|'event'|'events'|'watch'|'board';
-const labels:Record<SkeletonKind,string>={admin:'Overview',finance:'Finance',fixtures:'Fixtures',fixture:'Fixture settings',players:'Players',teams:'Team register',notifications:'Notifications',player:'Player dashboard',results:'Match results',rankings:'Club rankings',event:'Public fixtures',events:'Club events',watch:'Watch live',board:'Join board'};
+export type SkeletonKind='admin'|'finance'|'subs'|'fixtures'|'fixture'|'players'|'teams'|'notifications'|'player'|'results'|'rankings'|'event'|'events'|'watch'|'board';
+const labels:Record<SkeletonKind,string>={admin:'Overview',finance:'Finance',subs:'Member subs',fixtures:'Fixtures',fixture:'Fixture settings',players:'Players',teams:'Team register',notifications:'Notifications',player:'Player dashboard',results:'Match results',rankings:'Club rankings',event:'Public fixtures',events:'Club events',watch:'Watch live',board:'Join board'};
 export function Bone({width='100%',height=18}: {width?:string;height?:number}){return <span className="route-bone" style={{width,height}} aria-hidden="true"/>}
 export function PlaceholderRows({count=5}:{count?:number}){return <div className="route-placeholder-rows" aria-hidden="true">{Array.from({length:count},(_,i)=><div className="route-placeholder-row" key={i}><Bone width="32px" height={32}/><div><Bone width="72%"/><Bone width="46%" height={12}/></div><Bone width="64px" height={20}/></div>)}</div>}
 function Blocks({count=3,height=112}:{count?:number;height?:number}){return <div className="route-block-grid">{Array.from({length:count},(_,i)=><section key={i} className="route-card"><Bone width="55%"/><Bone width="78%" height={height===112?36:height-72}/><Bone width="65%" height={12}/></section>)}</div>}
 function Filters({count=3}:{count?:number}){return <div className="route-filters">{Array.from({length:count},(_,i)=><Bone key={i} height={44}/>)}</div>}
 function AdminBody({kind}:{kind:SkeletonKind}){
   if(kind==='players'||kind==='teams')return <><Filters/><div className="route-block-grid route-directory">{Array.from({length:6},(_,i)=><section className="route-card" key={i}><div className="route-pair"><Bone width="44px" height={44}/><Bone width="64%" height={25}/></div><Bone width="80%"/><Bone width="66%"/><Bone width="100%" height={44}/></section>)}</div></>;
+  if(kind==='subs')return <><Filters count={3}/><section className="route-finance-hero"><div><Bone width="45%" height={36}/><Bone width="92%" height={100}/><Filters count={3}/></div><span className="route-finance-art"><Bone height={205}/></span></section><Filters count={3}/><section className="route-card"><div className="route-pair"><Bone width="48%" height={34}/><Bone width="36%" height={44}/></div><Bone height={18}/><PlaceholderRows count={5}/></section><section className="route-card"><Bone width="50%" height={32}/><PlaceholderRows count={1}/></section></>;
   if(kind==='finance')return <><Filters count={3}/><div className="route-finance-summary"><Blocks count={4}/></div><Filters count={3}/><Filters count={2}/><section className="route-card"><PlaceholderRows count={6}/></section></>;
   if(kind==='fixtures')return <section className="route-card"><Filters/><PlaceholderRows count={6}/></section>;
   if(kind==='fixture')return <><Filters count={2}/><div className="route-two"><section className="route-card"><Bone width="45%" height={26}/><PlaceholderRows count={4}/></section><section className="route-card"><Bone width="60%" height={26}/><PlaceholderRows count={4}/></section></div></>;
@@ -25,13 +26,13 @@ function AdminSkeletonHeader(){
 function PublicSkeletonHeader({navigation=false}:{navigation?:boolean}){
   return <header className="route-shell-header route-public-header"><span className="route-logo-bone"><Bone height={38}/></span>{navigation&&<span className="route-public-nav-bone"><Bone width="84px" height={42}/><Bone width="84px" height={42}/></span>}<span className="route-header-spacer"/><Bone width="44px" height={44}/></header>;
 }
-const adminKinds=['admin','finance','fixtures','fixture','players','teams','notifications'];
+const adminKinds=['admin','finance','subs','fixtures','fixture','players','teams','notifications'];
 export function RouteSkeleton({kind}:{kind:SkeletonKind}){
   const label=labels[kind];
   if(adminKinds.includes(kind))return <div data-route-loading={kind} className="route-skeleton route-admin" aria-busy="true" role="status" aria-label={'Loading '+label}>
     <aside className="route-rail" aria-hidden="true"><Bone width="155px" height={46}/>{Array.from({length:6},(_,i)=><Bone key={i} height={44}/>)}</aside>
     <div className="route-admin-main" aria-hidden="true"><AdminSkeletonHeader/>
-      <div className="route-standard-body"><div className="route-title"><Bone width="clamp(130px,35%,300px)" height={40}/><Bone width="120px" height={44}/></div><AdminBody kind={kind}/></div>
+      <div className="route-standard-body">{kind!=='subs'&&<div className="route-title"><Bone width="clamp(130px,35%,300px)" height={40}/><Bone width="120px" height={44}/></div>}<AdminBody kind={kind}/></div>
       {kind==='admin'&&<FinanceOverviewSkeleton/>}
     </div>
     <div className="route-dock" aria-hidden="true">{Array.from({length:5},(_,i)=><span className="route-dock-item" key={i}>{i===2?<Bone width="56px" height={56}/>:<><Bone width="24px" height={24}/><Bone width="62%" height={12}/></>}</span>)}</div>

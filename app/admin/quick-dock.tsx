@@ -17,13 +17,27 @@ const categories=[
 ] as const;
 type Stage='closed'|'fan'|'actions'|'loading'|'error'|'form';
 type Choice={kind:QuickOperation;label:string};
-const LIFT_MS=340, FAN_MS=630, HANDOFF_MS=60;
+const LIFT_MS=340, FAN_MS=630, HANDOFF_MS=60, SOFT_FAN_MS=340, SOFT_EXIT_MS=180;
 const actionIcons={
   'Payment':ArrowDownLeft,'Expense':ArrowUpRight,'Wine split':Split,
   'Subscription':Coins,'Additional charge':ReceiptText,
 };
 const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Reduced motion keeps every icon in its final position and fades it in sequence.
+// The same reversible timeline provides right-to-left dismissal without sweeping
+// motion, scaling, or spinning an element when the OS prefers less motion.
+function animateSoftFan(root:HTMLDivElement):Animation[]{
+  const icons=[...root.querySelectorAll<HTMLButtonElement>('.quick-category')];
+  const timing={duration:SOFT_FAN_MS,fill:'both' as const};
+  const animations=icons.map((icon,i)=>icon.animate([
+    {opacity:0,offset:0},{opacity:0,offset:i*.23},
+    {opacity:1,offset:i*.23+.54},{opacity:1,offset:1}
+  ],timing));
+  const path=root.querySelector<SVGPathElement>('.quick-dock-arc path');
+  if(path)animations.push(path.animate([{opacity:0},{opacity:1}],timing));
+  return animations;
+}
 // Every icon travels from its predecessor's centre, on one reversible timeline.
 function animateFan(root:HTMLDivElement,delay:number,buttonHeight:number):Animation[]{
   const icons=[...root.querySelectorAll<HTMLButtonElement>('.quick-category')];
@@ -76,7 +90,7 @@ export default function QuickDock({financeDock,financeOverview,desktopDock=false
   function open(){
     if(active.current)return;
     active.current=true;
-    fanDelay.current=LIFT_MS-HANDOFF_MS;setReturnDelay(0);
+    fanDelay.current=LIFT_MS-HANDOFF_MS;if(reducedMotion())fanDelay.current=0;setReturnDelay(0);
     setVisible(false);setStage('fan');setChoice(undefined);setFormReady(false);
     dialog.current?.showModal();
     requestAnimationFrame(()=>requestAnimationFrame(()=>{if(active.current&&!timer.current)setVisible(true)}));
@@ -86,10 +100,11 @@ export default function QuickDock({financeDock,financeOverview,desktopDock=false
     ++generation.current;setVisible(false);
     const finish=()=>{timer.current=undefined;active.current=false;dialog.current?.close();restoreFocus.current=true;setStage('closed');setChoice(undefined)};
     const elapsed=stage==='fan'&&fanAnimations.current.length?Math.max(...fanAnimations.current.map(a=>Number(a.currentTime)||0)):0;
-    const delay=Math.max(0,elapsed-fanDelay.current-HANDOFF_MS);
+    const reduce=reducedMotion();
+    const delay=reduce?Math.min(SOFT_FAN_MS,elapsed):Math.max(0,elapsed-fanDelay.current-HANDOFF_MS);
     setReturnDelay(delay);
-    const duration=delay+LIFT_MS+30;
-    if(reducedMotion())finish();else timer.current=setTimeout(finish,duration);
+    const duration=reduce?Math.max(delay,SOFT_EXIT_MS)+30:delay+LIFT_MS+30;
+    timer.current=setTimeout(finish,duration);
   }
   function backToFan(){++generation.current;fanDelay.current=0;setStage('fan');setChoice(undefined)}
   function backToActions(){++generation.current;setFormReady(false);setStage('actions');setChoice(undefined)}
@@ -141,10 +156,10 @@ export default function QuickDock({financeDock,financeOverview,desktopDock=false
       fanAnimations.current.forEach(a=>a.cancel());fanAnimations.current=[];
       return;
     }
-    if(reducedMotion()||!fan.current)return;
+    if(!fan.current)return;
     if(visible){
       fanAnimations.current.forEach(a=>a.cancel());
-      fanAnimations.current=animateFan(fan.current,fanDelay.current,closeTrigger.current?.getBoundingClientRect().height||56);
+      fanAnimations.current=reducedMotion()?animateSoftFan(fan.current):animateFan(fan.current,fanDelay.current,closeTrigger.current?.getBoundingClientRect().height||56);
     }
     else if(timer.current)fanAnimations.current.forEach(a=>{if(a.playbackRate>0)a.reverse()});
   },[stage,visible]);

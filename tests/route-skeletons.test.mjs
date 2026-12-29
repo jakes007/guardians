@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 const read=(p)=>readFileSync(p,'utf8');
 test('all server-heavy route boundaries select the layout of their own destination',()=>{
   const layouts={
-    'admin/(overview)':'admin','admin/finance/[section]':'finance','admin/fixtures/(list)':'fixtures','admin/fixtures/[id]':'fixture',
+    'admin/(overview)':'admin','admin/finance/[section]':'finance','admin/finance/subs':'subs','admin/fixtures/(list)':'fixtures','admin/fixtures/[id]':'fixture',
     'admin/players/(directory)':'players','admin/players/[id]':'player','admin/teams':'teams','admin/notifications':'notifications',
     player:'player',results:'results',rankings:'rankings'
   };

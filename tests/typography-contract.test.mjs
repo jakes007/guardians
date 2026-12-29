@@ -23,7 +23,7 @@ test('Anton is confined to headings and the approved Finance balance and actions
     const matches=[...source.matchAll(/([^{}]+)\{([^{}]*var\(--font-title\)[^{}]*)\}/g)];
     for(const [,selector] of matches){
       const financeDisplay=path===join('app','admin','finance','overview.css')&&
-        ['& .finance-balance-value','& .finance-text-link,& .finance-overview-actions a'].includes(selector.trim());
+        ['& .finance-balance-value','& .finance-text-link,& .finance-overview-actions a'].includes(selector.trim()) || path===join('app','admin','finance','member-balances.css')&&['.guardian-admin .ledger.subs-ledger .subs-outstanding','.guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button'].includes(selector.trim());
       assert.ok(financeDisplay||/\bh[123]\b|\.watch-title>span/.test(selector),path+' uses Anton outside a heading: '+selector.trim());
     }
   }

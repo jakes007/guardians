@@ -61,7 +61,7 @@ test('finance overview opens the ledger, shares transaction details and keeps ch
  assert.ok(overview.includes('<TransactionDetails row={detail}/>'));assert.ok(ledger.includes('<TransactionDetails row={detail} onMember={showStatement}/>'));
  assert.ok(row.includes('type="button" className="book-row"'));
  assert.ok(overview.includes('aria-pressed={i===selected}')&&overview.includes('finance-chart-detail'));
- assert.ok(overview.includes("href={'/admin/finance/'+section}")&&overview.includes('href={bank}'));
+ assert.ok(overview.includes("href={'/admin/finance/'+section+'?month='+(period||'all')}")&&overview.includes('href={bank}'));
  assert.ok(overview.includes('Show balance')&&overview.includes('Hide balance'));
  assert.ok(dashboard.includes("page==='Finance'?'/admin?dashboard=finance'"));
  assert.ok(dashboard.includes("const financeDock=financeProfile||overviewMode==='finance'"));assert.ok(dashboard.includes("<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>}"));assert.ok(dashboard.includes("nav(financeDock?'Notifications':'Live boards')"));
@@ -96,7 +96,7 @@ test('Finance opens the overview while bank and member ledgers retain their acti
    assert.ok(source.includes("['Member subs','Wine bill','Finance']"));
    assert.doesNotMatch(source,/bank-label-wide|bank-label-mobile/);
  }
- assert.match(ledger,/aria-label=\{titles\[i\]\}/);
+ assert.ok(ledger.includes("aria-label={i===2?'Bank transactions':titles[i]}"));assert.ok(ledger.includes('className="finance-bank-short">Bank'));
  assert.ok(readFileSync('app/admin/finance/overview.tsx','utf8').includes('<h1>Finance</h1>'));
  assert.ok(ledger.indexOf('className="ledger-summary-region"')<ledger.indexOf('className="book-actions"'));
  assert.ok(ledger.indexOf('className="book-actions"')<ledger.indexOf('className="book-filter"'));
@@ -124,7 +124,7 @@ test('opening balance is retained in ledger history, not the routine action stri
 test('finance-profile dock has Finance, Notifications, quick actions, month and Settings only; preview stays unchanged',()=>{
  const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),overview=readFileSync('app/admin/finance/overview.tsx','utf8'),picker=readFileSync('app/admin/finance/period-picker.tsx','utf8'),css=readFileSync('app/admin/finance/overview.css','utf8');
  assert.ok(dashboard.includes("left={financeProfile?<>{nav('Finance')}{nav('Notifications')}</>"));
- assert.ok(dashboard.includes('right={financeProfile?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome}/>'));
+ assert.ok(dashboard.includes('right={financeProfile?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome} hrefBase={financeSection?\'/admin/finance/\'+financeSection:undefined}/>'));
  assert.ok(dashboard.includes("more={financeProfile?nav('Settings'):"));
  assert.ok(dashboard.includes("panel==='More'&&!financeProfile"));
  assert.ok(dashboard.includes('{!financeProfile&&<button className="finder"'));
@@ -134,7 +134,7 @@ test('finance-profile dock has Finance, Notifications, quick actions, month and 
  assert.ok(css.includes('.guardian-admin.command.finance-profile header .home-link{margin-left:auto;flex:none}'));
  assert.ok(picker.includes("shortMonth(period)")&&picker.includes("period.slice(2,4)"));
  for(const original of ['Previous year','Next year','All dates','This month','Finance month'])assert.ok(picker.includes(original));
- assert.match(picker,/router\.replace\('\/admin\?dashboard=finance&month='/);
+ assert.ok(picker.includes("hrefBase?hrefBase+'?month=':'/admin?dashboard=finance&month='"));
  assert.doesNotMatch(picker,/readDashboard|accountsData|financeDashboardData|firestore/);
 });
 test('finance admin uses desktop-sized dock with no sidebar, other admin keeps rail',()=>{

@@ -29,7 +29,7 @@ type Panel = Page | 'More' | 'Search' | 'Account' | 'Calendar' | '';
 const navigation = Object.keys(pages) as Page[];
 
 
-export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false,notifications=false,overviewMode,profileMode,financePeriod,financeCurrent}:{notifications?:boolean;finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode;overviewMode?:AdminDashboardMode;profileMode:AdminDashboardMode;financePeriod?:string;financeCurrent?:string}) {
+export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false,notifications=false,overviewMode,profileMode,financePeriod,financeCurrent,financeSection}:{notifications?:boolean;finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode;overviewMode?:AdminDashboardMode;profileMode:AdminDashboardMode;financePeriod?:string;financeCurrent?:string;financeSection?:string}) {
   const quickSource=useRef<QuickLedgerAccess|null>(null);
   const financeProfile=profileMode==='finance';
   // Presentation hint only: the destination loading shell never makes an auth or data request.
@@ -163,8 +163,9 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
       <nav>{visibleNavigation.map(nav)}{financeHome&&<button aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search</span></button>}</nav>
       {signOut}
     </aside>}
-    <main className={financeHome?'finance-main':undefined}>
-      {!financeHome&&<header className="line">
+    <main className={financeHome?'finance-main':financeSection==='subs'?'finance-ledger-main':undefined}>
+      {!financeHome&&financeSection==='subs'&&<header className="subs-header"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><h1>Member subs</h1>{!financeProfile&&<FinancePeriodPicker period={dockPeriod} current={currentMonth} hrefBase="/admin/finance/subs"/>}<Link className="home-link" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></header>}
+        {!financeHome&&financeSection!=='subs'&&<header className="line">
         <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<>{financeProfile?'Fixtures':<Link href="/admin/fixtures">Fixtures</Link>}{eventName&&' | '+eventName}</>:finance?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         {!financeProfile&&<button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>}
@@ -177,7 +178,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         <Control/>
       </>}
     </main>
-    <QuickDock desktopDock={financeProfile} financeDock={financeDock} financeOverview={overviewMode==='finance'} left={financeProfile?<>{nav('Finance')}{nav('Notifications')}</>:<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>} right={financeProfile?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome}/>:nav(financeDock?'Notifications':'Live boards')} more={financeProfile?nav('Settings'):<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button>}/>
+    <QuickDock desktopDock={financeProfile} financeDock={financeDock} financeOverview={overviewMode==='finance'} left={financeProfile?<>{nav('Finance')}{nav('Notifications')}</>:<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>} right={financeProfile?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome} hrefBase={financeSection?'/admin/finance/'+financeSection:undefined}/>:nav(financeDock?'Notifications':'Live boards')} more={financeProfile?nav('Settings'):<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button>}/>
     <dialog id="admin-panel-dialog" aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar data-loading-modal calendar-data-modal':panel==='Search'||panel==='Live boards'?'panel-dialog data-loading-modal':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
       {panel==='More'&&!financeProfile&&<div className="more-links">{(financeDock?visibleNavigation.filter(page=>!['Overview','Finance','Notifications'].includes(page)):visibleNavigation.slice(3)).map(page=>nav(page))}

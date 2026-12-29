@@ -122,7 +122,20 @@
  }
 @media(max-width:360px){.guardian-admin.command .quick-dock-dialog .quick-dock-fan{--fan-icon:50px}.guardian-admin.command .quick-dock-fan .quick-category{width:90px}.guardian-admin.command .dock.quick-dock>:is(button,.nav-page-link){font-size:10px}}
 .guardian-admin.command .quick-dock-dialog .quick-category-action:disabled{cursor:wait}
-@media(prefers-reduced-motion:reduce){.guardian-admin.command .dock.quick-dock *{transition:none!important}.guardian-admin.command .quick-dock-fan[data-open] .quick-category{opacity:1}.guardian-admin.command .quick-dock-fan[data-open] .quick-dock-arc{stroke-dashoffset:0}.guardian-admin.command .quick-dock-dialog::backdrop,.guardian-admin.command .quick-dock-dialog *{animation:none!important;transition:none!important;transition-delay:0ms!important}}
+/* Less motion is not no feedback: preserve the category sequence with opacity
+   only, keeping every icon and the +/X in its resting position. */
+@media(prefers-reduced-motion:reduce){
+ .guardian-admin.command .dock.quick-dock *{transition:none!important}
+ .guardian-admin.command .dock.quick-dock[data-raised]>.quick-dock-shape path{d:path("M1 24Q1 2 23 2H112C128 2 130 2 160 2C190 2 192 2 208 2H297Q319 2 319 24V57Q319 79 297 79H23Q1 79 1 57Z")}
+ .guardian-admin.command .quick-dock-dialog[open]{--quick-lift:0px!important}
+ .guardian-admin.command .quick-dock-arc{stroke-dashoffset:0}
+ .guardian-admin.command .quick-dock-arc path{opacity:0}
+ .guardian-admin.command .quick-dock-dialog::backdrop,.guardian-admin.command .quick-dock-dialog *{animation:none!important;transition:none!important;transition-delay:0ms!important}
+ .guardian-admin.command .quick-dock-dialog::backdrop{transition:background .16s ease!important}
+ .guardian-admin.command .quick-dock-dialog>.quick-dock-fan{transition:opacity .16s ease!important}
+ .guardian-admin.command .quick-dock-dialog>.quick-dock-sheet{transform:translateX(-50%);transition:opacity .16s ease!important}
+ .guardian-admin.command .quick-dock-dialog[data-visible] .quick-dock-close{translate:-50% 0}
+}
 .guardian-admin.command .quick-entry dialog :is(.quick-entry-payment,.quick-entry-expense){justify-content:center;text-align:center}
 
 /* Same closed rim and animation, with a roomier desktop-only finance profile. */

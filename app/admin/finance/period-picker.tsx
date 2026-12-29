@@ -9,14 +9,14 @@ const fullMonth=(period:string)=>monthDate(period).toLocaleDateString('en-GB',{m
 const shortMonth=(period:string)=>monthDate(period).toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'});
 
 // Both locations use exactly the same original month selection and year navigation.
-export default function FinancePeriodPicker({period,current,dock=false,isOverview=true}:{period:string;current:string;dock?:boolean;isOverview?:boolean}){
+export default function FinancePeriodPicker({period,current,dock=false,isOverview=true,hrefBase}:{period:string;current:string;dock?:boolean;isOverview?:boolean;hrefBase?:string}){
   const picker=useRef<HTMLDialogElement>(null);
   const [year,setYear]=useState(Number((period||current).slice(0,4)));
   const [pending,start]=useTransition();
   const router=useRouter();
   function change(month:string){
     picker.current?.close();
-    if(!isOverview||month!==period)start(()=>router.replace('/admin?dashboard=finance&month='+(month||'all'),{scroll:false}));
+    if(month!==period||(!isOverview&&!hrefBase))start(()=>router.replace((hrefBase?hrefBase+'?month=':'/admin?dashboard=finance&month=')+(month||'all'),{scroll:false}));
   }
   const label=period?fullMonth(period):'All dates';
   return <>

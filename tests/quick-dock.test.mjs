@@ -31,3 +31,14 @@ test('quick actions rest inside a closed rim and lift before the fan opens',()=>
   assert.equal(rest.replace(/[^A-Z]/g,''),raised.replace(/[^A-Z]/g,''),'rim paths must be interpolable');
   assert.notEqual(rest,raised);
 });
+
+test('reduced motion preserves a short reversible category sequence without movement',()=>{
+  const soft=dock.slice(dock.indexOf('function animateSoftFan'),dock.indexOf('// Every icon travels'));
+  assert.ok(soft.includes('opacity:0,offset:i*.23'));
+  assert.ok(soft.includes('opacity:1,offset:i*.23+.54'));
+  assert.doesNotMatch(soft,/transform|translate|scale|rotate/);
+  assert.ok(dock.includes('reducedMotion()?animateSoftFan(fan.current):animateFan'));
+  assert.ok(dock.includes('Math.max(delay,SOFT_EXIT_MS)'));
+  assert.ok(css.includes('--quick-lift:0px!important'));
+  assert.ok(css.includes('transition:opacity .16s ease!important'));
+});

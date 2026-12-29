@@ -1,7 +1,7 @@
 'use client';
 import {useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
-import {ArrowDownLeft,ChevronLeft,ChevronRight,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
+import {ArrowDown,ArrowDownLeft,ArrowRight,ChevronLeft,ChevronRight,Coins,Users,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
 import {accounts,allocation,clubDay,wineRoundingOptions,wineCustomPerMemberOption,wineEntryAmounts,editableLedgerDraft,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,editEntry,deleteEntry,accountStatement} from './actions';
 import {DialogSkeleton} from '@/app/modal-skeleton';
@@ -26,7 +26,8 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
   const dialog=useRef<HTMLDialogElement>(null),dateDialog=useRef<HTMLDialogElement>(null),entryMotion=useRef<Animation|null>(null),closingQuick=useRef(false);
   const [dateOpen,setDateOpen]=useState(false);
   useEffect(()=>{if(dateOpen){dateDialog.current?.showModal()}else{dateDialog.current?.close()}},[dateOpen]);
-  const index=tabs.indexOf(section),bank=index===2,wine=index===1;
+  const index=tabs.indexOf(section),bank=index===2,wine=index===1,subs=index===0;
+  const [activityExpanded,setActivityExpanded]=useState(false);
   const [member,view]=useState(''),[account,select]=useState('');
   const [report,setReport]=useState<Awaited<ReturnType<typeof accountStatement>>>();
   const [,setReportLoading]=useState(false);
@@ -77,7 +78,7 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
     if(quick){open(quick.operation);return}
     if(location.search&&(action==='payment'||action==='expense')){
       open(action==='payment'?'Payment':'Expense');
-      history.replaceState(history.state,'',location.pathname);
+      const url=new URL(location.href);url.searchParams.delete('action');history.replaceState(history.state,'',url.pathname+url.search);
     }
   },[action,quick?.operation]);
   useLayoutEffect(()=>{
@@ -148,45 +149,46 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
     setPage(0);month(new Date(Date.UTC(y,m-1+step,1)).toISOString().slice(0,7));
   };
   const create=bank?'Expense':wine?'Wine split':'Subscription';
-  return <div className={quick?"ledger quick-entry":"ledger"}>
+  return <div className={quick?"ledger quick-entry":subs?"ledger subs-ledger":"ledger"}>
     {!quick&&data&&<>
-    <div className="book-title"><h1>{titles[index]}</h1></div>
-    <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-label={titles[i]} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
+    {!subs&&<div className="book-title"><h1>{titles[index]}</h1></div>}
+    <nav className="finance-destinations" aria-label="Finance sections">{tabs.map((s,i)=>{const Icon=[Users,Wine,Landmark][i];return <Link href={'/admin/finance/'+s+(period?'?month='+period:'?month=all')} prefetch={false} aria-label={i===2?'Bank transactions':titles[i]} aria-current={s===section?'page':undefined} key={s}><Icon aria-hidden="true"/><span>{i===2?<><span className="finance-bank-long">Bank transactions</span><span className="finance-bank-short">Bank</span></>:titles[i]}</span></Link>})}</nav>
     <section className="ledger-summary-region" aria-label="Financial summary">
-      <div className="ledger-summary-heading"><h2>{bank?'Balance':wine?'Wine bill summary':'Member account summary'}</h2><span>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</span></div>
-    {!bank&&!wine?<MemberBalanceSummary members={members} ready={ready} loading={loading}/>:<div aria-busy={loading} className={bank?'book-summary bank-summary':'book-summary'}>{(bank?[period?'Closing balance':'Ledger balance','Opening balance','Money in','Money out']:['Charged','Paid','Outstanding']).map((label,i)=>
+      {!subs&&<div className="ledger-summary-heading"><h2>{bank?'Balance':'Wine bill summary'}</h2><span>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</span></div>}
+    {!bank&&!wine?<MemberBalanceSummary members={members} ready={data?.period===period} loading={false}/>:<div aria-busy={loading} className={bank?'book-summary bank-summary':'book-summary'}>{(bank?[period?'Closing balance':'Ledger balance','Opening balance','Money in','Money out']:['Charged','Paid','Outstanding']).map((label,i)=>
       <div key={label} data-tone={bank?['balance','opening','income','expense'][i]:undefined}><span>{label}</span><strong>{ready?money((totals??[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[bank?[3,0,1,2][i]:i]):'-'}</strong></div>)}</div>}
     </section>
     <div className="book-actions" data-section={section} aria-label="Finance actions">
-      <button className="bank-payment" onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
+      <button className="bank-payment" onClick={()=>open('Payment')}>{subs?<ArrowDown/>:<ArrowDownLeft/>}Record payment</button>
       <button className={bank?"bank-expense":"orange"} onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
-      {!bank&&!wine&&<button className="additional-charge-button" onClick={()=>open('Additional charge')}><Plus/>Additional charge</button>}
+      {!bank&&!wine&&<button className="additional-charge-button" aria-label="Additional charge" onClick={()=>open('Additional charge')}><Plus/><span className="additional-label-wide">Additional charge</span><span className="additional-label-compact">Add charge</span></button>}
     </div>
-    <div className="book-filter"><div>
+    {!subs&&<div className="book-filter"><div>
       <button aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft/></button>
       <button aria-label={period?"Show all dates":"Show current month"} onClick={()=>{setPage(0);month(period?'':clubDay(Date.now()).slice(0,7))}}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}{period&&<X aria-hidden='true'/>}</button>
       <button aria-label="Next month" onClick={()=>shift(1)}><ChevronRight/></button>
 
     </div><label><Search/><input aria-label="Search records" placeholder="Search records" value={query} maxLength={240} onChange={e=>{setPage(0);search(e.target.value)}}/></label>
-    <button aria-label="Refresh records" disabled={busy||loading} onClick={()=>void refresh()}><RotateCw className={loading?'spin':''}/></button></div>
+    <button aria-label="Refresh records" disabled={busy||loading} onClick={()=>void refresh()}><RotateCw className={loading?'spin':''}/></button></div>}
     {notice&&<p role="status">{notice}</p>}
     {loadError&&<p role="alert">{loadError} <button onClick={()=>void refresh()}>Retry</button></p>}
     {loading&&<p role="status">Loading records…</p>}
     <div className={bank?'books bank':wine?'books':'books subs-books'}>
-      {!bank&&!wine&&<MemberBalances members={filtered} ready={ready} onStatement={showStatement}/>}
+      {!bank&&!wine&&<MemberBalances members={members} ready={data?.period===period} onStatement={showStatement}/>}
       {wine&&<article className="glass"><h2>Member balances</h2>
         {!filtered.length?<p>{ready?'No members found':'Loading member balances.'}</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
           <tbody>{filtered.map(p=><tr key={p.id}><th><button onClick={()=>showStatement(p.id)}>{p.name}</button></th>
             <td>{money(p.opening)}</td><td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
       </article>}
-      <article className="glass"><h2>{bank?'Transactions':'Activity'}</h2>
+      <article className={'glass'+(subs?' subs-recent':'')}>{subs?<div className="subs-recent-heading"><h2>Recent activity</h2><button type="button" className="subs-view-all" aria-expanded={activityExpanded} onClick={()=>{setActivityExpanded(v=>!v);if(activityExpanded){setPage(0);search('')}}}>{activityExpanded?'Show less':'View all'}<ArrowRight aria-hidden="true"/></button></div>:<h2>{bank?'Transactions':'Activity'}</h2>}
+        {subs&&activityExpanded&&<div className="subs-activity-filter"><label><Search aria-hidden="true"/><input aria-label="Search records" placeholder="Search records" value={query} maxLength={240} onChange={e=>{setPage(0);search(e.target.value)}}/>{query&&<button type="button" aria-label="Clear record search" onClick={()=>{setPage(0);search('')}}><X/></button>}</label><button type="button" aria-label="Refresh records" disabled={busy||loading} onClick={()=>void refresh()}><RotateCw className={loading?'spin':''}/></button></div>}
         {!list.length&&!loading&&ready&&<p>No entries found</p>}
-        {list.map(r=><TransactionRow key={r.id} row={r} bank={bank} wine={wine} onInspect={inspect}/>)}
-        {data.total>data.size&&<div className="ledger-pages" aria-label="Transaction pages"><button disabled={loading||data.page===0} onClick={()=>setPage(data.page-1)} aria-label="Previous transaction page"><ChevronLeft/></button><span>{data.page*data.size+1}–{Math.min(data.total,(data.page+1)*data.size)} of {data.total}</span><button disabled={loading||(data.page+1)*data.size>=data.total} onClick={()=>setPage(data.page+1)} aria-label="Next transaction page"><ChevronRight/></button></div>}
+        {(subs&&!activityExpanded?list.slice(0,1):list).map(r=><TransactionRow key={r.id} row={r} bank={bank} wine={wine} onInspect={inspect}/>)}
+        {(!subs||activityExpanded)&&data.total>data.size&&<div className="ledger-pages" aria-label="Transaction pages"><button disabled={loading||data.page===0} onClick={()=>setPage(data.page-1)} aria-label="Previous transaction page"><ChevronLeft/></button><span>{data.page*data.size+1}–{Math.min(data.total,(data.page+1)*data.size)} of {data.total}</span><button disabled={loading||(data.page+1)*data.size>=data.total} onClick={()=>setPage(data.page+1)} aria-label="Next transaction page"><ChevronRight/></button></div>}
       </article>
     </div>
     </>}
-    <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":editing?'Edit '+draft.kind.toLowerCase():draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
+    <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":editing?'Edit '+draft.kind.toLowerCase():draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}><div>
       <div className="line"><h2>{member?'Player statement':editing?'Edit '+draft.kind.toLowerCase():draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
       {draft&&<form noValidate onSubmit={e=>{e.preventDefault();void save()}}>
         {bank&&!opening&&!editing&&<div className="book-options entry-categories" role="group" aria-label="Transaction category">{accounts.map(a=><button type="button" key={a} aria-pressed={draft.category===a} onClick={()=>patch({category:a,players:[],note:''})}>{a}</button>)}</div>}
@@ -247,7 +249,7 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
       </>}
       {error&&<p role="alert">{error}</p>}
     </div></dialog>
-    <dialog ref={dateDialog} className="guardian-date-dialog" aria-label="Pick date" onCancel={e=>{e.preventDefault();setDateOpen(false)}}>
+    <dialog ref={dateDialog} className="guardian-date-dialog" aria-label="Pick date" onCancel={e=>{e.preventDefault();setDateOpen(false)}} onClick={e=>{if(e.target===e.currentTarget)setDateOpen(false)}}>
       {dateOpen&&draft&&<div><div className="line"><h2>Pick date</h2><button type="button" aria-label="Close calendar" onClick={()=>setDateOpen(false)}><X/></button></div>
         <DateCalendar value={draft.day} onSelect={day=>{setDateText(day.split('-').reverse().join('/'));patch({day});setDateOpen(false)}}/>
       </div>}

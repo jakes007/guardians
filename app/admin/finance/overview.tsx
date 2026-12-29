@@ -50,7 +50,7 @@ function Balance({data,period}:{data:Data;period:string}){
   </section>;
 }
 
-function MemberPayments({data}:{data:Data}){
+function MemberPayments({data,period}:{data:Data;period:string}){
   const count=data.members.assessed+data.wine.assessed;
   const paid=data.members.paid+data.wine.paid;
   const fraction=count?paid/count:0;
@@ -60,7 +60,7 @@ function MemberPayments({data}:{data:Data}){
       {Array.from({length:10},(_,i)=><span key={i}><i style={{width:Math.min(100,Math.max(0,100*(fraction*10-i)))+'%'}}/></span>)}
     </div>
     {([['subs','Member subs',data.members,data.outstanding,Users],['wine','Wine bill',data.wine,data.wine.amountDue,Wine]] as const).map(([section,label,accounts,due,Icon])=>
-      <Link className="finance-account" key={section} href={'/admin/finance/'+section}>
+      <Link className="finance-account" key={section} href={'/admin/finance/'+section+'?month='+(period||'all')}>
         <Icon className="finance-symbol" aria-hidden="true"/>
         <span>{label}<small>{accounts.assessed?accounts.paid+' of '+accounts.assessed+' paid':'No charges yet'}</small></span>
         <span className="finance-due">{amount(due)}<small>due</small></span><ChevronRight aria-hidden="true"/>
@@ -134,7 +134,7 @@ export default function FinanceOverview({data,period,current,financeProfile=fals
         <Link className="bank-payment" href="/admin/finance/bank?action=payment"><ArrowDown aria-hidden="true"/>Record payment</Link>
         <Link className="bank-expense" href="/admin/finance/bank?action=expense"><ArrowUp aria-hidden="true"/>Add expense</Link>
       </div>
-      <div className="finance-overview-lower"><CashFlow key={period} months={data.cashFlow}/><MemberPayments data={data}/></div>
+      <div className="finance-overview-lower"><CashFlow key={period} months={data.cashFlow}/><MemberPayments data={data} period={period}/></div>
       <RecentActivity key={period} rows={data.rows} period={period}/>
     </>}
   </div>;

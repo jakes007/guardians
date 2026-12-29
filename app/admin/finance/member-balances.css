@@ -1,63 +1,149 @@
+/* Member Subs: the approved finance reference, using the existing Guardians artwork and ledger. */
+.guardian-admin.command:has(.finance-ledger-main)::before{
+  background:url('/auth/auth-smoke-overlay.webp') center top/cover no-repeat,#190f28;
+  background-blend-mode:luminosity;opacity:.56;
+}
+.guardian-admin.command main.finance-ledger-main{gap:0;max-width:1440px;width:100%;margin-inline:auto;container-type:inline-size}
+.guardian-admin.command main.finance-ledger-main .subs-header{display:flex;align-items:center;justify-content:flex-start;gap:clamp(7px,1.5cqi,20px);min-height:70px;padding:10px 4px;border-bottom:1px solid #a4a8cf52}
+.guardian-admin.command main.finance-ledger-main .subs-header>img{display:block;width:clamp(66px,17cqi,158px);max-width:none;flex:none}
+.guardian-admin.command main.finance-ledger-main .subs-header h1{margin:0;flex:1;min-width:0;font:400 clamp(20px,4cqi,44px)/1.15 var(--font-title);text-transform:uppercase;border-left:1px solid #ccd0ed82;padding-left:clamp(8px,2cqi,22px)}
+.guardian-admin.command .subs-header .home-link{margin-left:auto;width:44px;height:44px;min-width:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--edge);color:var(--orange)}
+.guardian-admin.command .subs-header .header-logout{margin:0;flex:none}
+.guardian-admin.command .subs-header .finance-period{display:flex;gap:7px;border:0;white-space:nowrap;background:none;padding:5px;border-radius:8px;font-size:clamp(12px,1.8cqi,18px)}
+.guardian-admin.command .subs-header .finance-period svg{width:1em;height:1em}
+.guardian-admin.command .ledger.subs-ledger{--sub-panel:#101327dc;--sub-border:#9aa5df55;--sub-gain:#69f5af;container-type:inline-size;gap:clamp(12px,1.6cqi,20px);padding:0 0 24px}
+.guardian-admin .ledger.subs-ledger nav.finance-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid #b1b7df78;padding:0;min-width:0}
+.guardian-admin .ledger.subs-ledger nav.finance-destinations a{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(5px,1.55cqi,18px);min-height:clamp(52px,6.6cqi,68px);min-width:0;padding:7px 5px 12px;background:none;color:#f4f5fb;border:0;border-radius:0;font-size:clamp(13px,2.4cqi,26px);font-weight:650;white-space:normal;line-height:1.2}
+.guardian-admin .ledger.subs-ledger nav.finance-destinations a+a::before{content:"";position:absolute;left:0;top:23%;height:52%;border-left:1px solid #b1b7df78}
+.guardian-admin .ledger.subs-ledger nav.finance-destinations a[aria-current]{background:none;color:#47b9ff}
+.guardian-admin .ledger.subs-ledger nav.finance-destinations a[aria-current]::after{position:absolute;content:"";left:0;right:0;bottom:-1px;height:5px;border-radius:5px;background:#078bff;box-shadow:0 0 10px #168bff45}
+.guardian-admin .ledger.subs-ledger nav.finance-destinations a svg{width:1.35em;height:1.35em;flex:none;stroke-width:2.3}
+.guardian-admin .ledger.subs-ledger nav.finance-destinations a:hover{color:#87ceff}
+.guardian-admin .ledger.subs-ledger .member-balance-summary{position:relative;display:flex;align-items:center;min-height:clamp(184px,28cqi,355px);padding:clamp(6px,1.2cqi,15px) 1.3cqi;isolation:isolate;overflow:hidden}
+.guardian-admin .ledger.subs-ledger .subs-knight-art{position:absolute;inset:-1cqi 0 0 auto;width:40%;max-width:490px;pointer-events:none;overflow:hidden;mask-image:linear-gradient(black 83%,transparent 100%);z-index:-1}
+.guardian-admin .ledger.subs-ledger .subs-knight-art img{display:block;width:100%;height:auto;max-width:none;position:absolute;right:0;top:0;filter:drop-shadow(-12px 6px 24px #691b8660)}
+.guardian-admin .ledger.subs-ledger .subs-hero-content{display:grid;gap:clamp(5px,.8cqi,11px);width:66%;min-width:0;text-shadow:0 2px 6px #090a10b0}
+.guardian-admin .ledger.subs-ledger .subs-hero-heading{display:flex;align-items:center;gap:clamp(6px,1.3cqi,18px)}
+.guardian-admin .ledger.subs-ledger :is(.subs-hero-heading h2,.member-balances-heading h2,.subs-recent-heading h2){margin:0;font:400 clamp(23px,3.6cqi,44px)/1.15 var(--font-title);letter-spacing:.01em;text-transform:uppercase}
+.guardian-admin .ledger.subs-ledger .subs-hero-heading button{width:44px;height:44px;flex:none;padding:0;border:0;background:none;box-shadow:none;color:#f8f7ff}
+.guardian-admin .ledger.subs-ledger .subs-hero-heading button svg{width:clamp(24px,4cqi,42px);height:auto}
+.guardian-admin .ledger.subs-ledger .subs-outstanding{font-family:var(--font-title);font-weight:400;line-height:1.04;letter-spacing:.01em;white-space:nowrap}
+.guardian-admin .ledger.subs-ledger .subs-hero-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:.8cqi;max-width:100%}
+.guardian-admin .ledger.subs-ledger .subs-hero-metrics>div{min-width:0;display:grid;gap:4px;padding:0 clamp(4px,1.5cqi,20px);border-left:1px solid #d8d9ee75}
+.guardian-admin .ledger.subs-ledger .subs-hero-metrics>div:first-child{border:0;padding-left:0}
+.guardian-admin .ledger.subs-ledger .subs-hero-metrics span{font-weight:650;font-size:clamp(12px,2.2cqi,24px);line-height:1.2}
+.guardian-admin .ledger.subs-ledger .subs-hero-metrics strong{font-weight:760;font-size:clamp(16px,3.7cqi,42px);overflow-wrap:anywhere;line-height:1.12}
+.guardian-admin .ledger.subs-ledger .subs-hero-metrics [data-tone=paid] strong{color:var(--sub-gain)}
+.guardian-admin .ledger.subs-ledger .book-actions[data-section=subs]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.5cqi,16px)}
+.guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button{font:400 clamp(14px,2.7cqi,30px)/1.1 var(--font-title);text-transform:uppercase;letter-spacing:.01em;min-height:clamp(50px,6.5cqi,74px);border-radius:clamp(9px,1.35cqi,15px);padding:8px 5px;gap:.6em;min-width:0;background:#121426c9;color:#fff;border:1.5px solid #c4c8dd;box-shadow:inset 0 1px 1px #fff1}
+.guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button svg{width:1.2em;height:1.2em;stroke-width:2.7}
+.guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] .bank-payment{background:var(--orange);color:white;border-color:#ffb076;box-shadow:inset 0 1px 3px #fff4,0 4px 18px #ff7a1a18;text-shadow:0 1px 3px #74260090}
+.guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] .bank-payment:hover{background:#eb680b;color:white}
+.guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] .additional-charge-button{grid-column:auto}
+.guardian-admin .ledger.subs-ledger .book-actions button:active{transform:translateY(1px) scale(.985);box-shadow:inset 0 3px 8px #0008}
+.guardian-admin .ledger.subs-ledger .books.subs-books{grid-template-columns:minmax(0,1fr);gap:clamp(12px,1.6cqi,20px)}
+.guardian-admin .ledger.subs-ledger :is(.member-balances-panel,.subs-recent){background:var(--sub-panel);border:1px solid var(--sub-border);border-radius:clamp(12px,1.4cqi,18px);padding:clamp(12px,1.8cqi,22px);min-width:0;box-shadow:inset 0 1px 1px #d4dcff17,0 8px 24px #02051435}
+.guardian-admin .ledger.subs-ledger .member-balances-panel{container-type:inline-size}
+.guardian-admin .ledger.subs-ledger .member-balances-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.guardian-admin .ledger.subs-ledger .member-balances-search,.guardian-admin .ledger.subs-ledger .subs-activity-filter label{display:flex;position:relative;align-items:center;gap:9px;background:#242639;border:1px solid #777d9c;border-radius:12px;padding:0 10px;color:#e9ebf7;min-width:0}
+.guardian-admin .ledger.subs-ledger .member-balances-search{width:min(36%,360px)}
+.guardian-admin .ledger.subs-ledger :is(.member-balances-search,.subs-activity-filter label) input{padding:7px 0;border:0;background:none;width:100%;min-width:0;min-height:44px;font-size:clamp(14px,2cqi,21px)}
+.guardian-admin .ledger.subs-ledger :is(.member-balances-search,.subs-activity-filter label) input::placeholder{color:#d4d5e2}
+.guardian-admin .ledger.subs-ledger :is(.member-balances-search,.subs-activity-filter label)>svg{width:24px;height:24px;flex:none}
+.guardian-admin .ledger.subs-ledger :is(.member-balances-search,.subs-activity-filter label)>button{padding:0;background:none;border:0;min-width:32px;height:44px;box-shadow:none}
+.guardian-admin .ledger.subs-ledger .member-payment-progress{display:flex;gap:clamp(8px,2cqi,24px);align-items:center;font-size:clamp(13px,2cqi,23px);font-weight:650;margin:0 0 14px;white-space:nowrap}
+.guardian-admin .ledger.subs-ledger .member-progress-track{flex:1;height:clamp(11px,1.9cqi,21px);background:#373c57;box-shadow:inset 0 1px 2px #d7dafa20;border-radius:20px;overflow:hidden}
+.guardian-admin .ledger.subs-ledger .member-progress-track>span{display:block;height:100%;background:linear-gradient(#1597ff,#0068f1);transition:width .3s ease}
+.guardian-admin .ledger.subs-ledger .member-balances-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;text-align:left;font-size:clamp(14px,2cqi,23px);white-space:normal}
+.guardian-admin .ledger.subs-ledger .member-balances-table :is(th,td){text-align:right;padding:5px 7px;line-height:1.2;min-width:0;border:0}
+.guardian-admin .ledger.subs-ledger .member-balances-table :is(th,td):first-child{text-align:left;width:25%}
+.guardian-admin .ledger.subs-ledger .member-balances-table :is(th,td):last-child{width:44px;padding-inline:0;text-align:center}
+.guardian-admin .ledger.subs-ledger .member-balances-table thead th{background:#202337;border-block:1px solid #8187ae55;font-weight:700;padding-block:10px}
+.guardian-admin .ledger.subs-ledger .member-balances-table thead th:first-child{border-left:1px solid #8187ae55;border-radius:10px 0 0 10px;padding-left:12px}
+.guardian-admin .ledger.subs-ledger .member-balances-table thead th:last-child{border-right:1px solid #8187ae55;border-radius:0 10px 10px 0}
+.guardian-admin .ledger.subs-ledger .member-balances-table tbody :is(th,td){border-bottom:1px solid #a2a9d65e;font-weight:600}
+.guardian-admin .ledger.subs-ledger .member-balances-table tbody th button{padding:3px 5px;display:flex;align-items:center;justify-content:flex-start;text-align:left;min-height:44px;width:100%;font-weight:650;background:none;border:0;border-radius:8px;overflow-wrap:anywhere;white-space:normal;box-shadow:none}
+.guardian-admin .ledger.subs-ledger .member-balances-table tbody td strong{font-weight:650;overflow-wrap:anywhere}
+.guardian-admin .ledger.subs-ledger .member-balances-table td[data-value=paid] strong{color:var(--sub-gain)}
+.guardian-admin .ledger.subs-ledger .member-balances-table td[data-tone=outstanding] strong{color:var(--orange);font-weight:750}
+.guardian-admin .ledger.subs-ledger .member-balances-table td[data-tone=credit] strong{color:var(--sub-gain)}
+.guardian-admin .ledger.subs-ledger .member-balances-table td:is([data-tone=settled],[data-tone=none]) strong{color:#e9eefb}
+.guardian-admin .ledger.subs-ledger .member-statement-cell button{min-width:44px;min-height:44px;padding:0;border:0;background:none;border-radius:10px;box-shadow:none}
+.guardian-admin .ledger.subs-ledger .member-statement-cell svg{width:22px;height:22px}
+.guardian-admin .ledger.subs-ledger .member-cell-caption,.guardian-admin .ledger.subs-ledger .member-balance-status{display:none}
+.guardian-admin .ledger.subs-ledger .member-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.guardian-admin .ledger.subs-ledger .member-page-controls{display:flex;align-items:center;gap:5px;justify-content:flex-end;font-size:clamp(13px,1.9cqi,21px);color:#d8ddeb;padding-top:5px}
+.guardian-admin .ledger.subs-ledger .member-page-controls>span{margin-right:auto}
+.guardian-admin .ledger.subs-ledger .member-page-controls button{width:44px;height:44px;padding:0;background:none;border:0;box-shadow:none}
+.guardian-admin .ledger.subs-ledger .member-page-controls button:disabled{opacity:.35;cursor:default}
+.guardian-admin .ledger.subs-ledger .member-empty{padding:20px 6px;color:var(--soft)}
+.guardian-admin .ledger.subs-ledger .subs-recent{padding-block:clamp(8px,1.2cqi,14px) 6px}
+.guardian-admin .ledger.subs-ledger .subs-recent-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.guardian-admin .ledger.subs-ledger .subs-view-all{background:none;border:0;color:#48baff;box-shadow:none;min-height:44px;padding:3px 0;font-weight:650;font-size:clamp(14px,2.3cqi,24px);white-space:nowrap}
+.guardian-admin .ledger.subs-ledger .subs-view-all svg{width:1.05em;height:1.05em}
+.guardian-admin .ledger.subs-ledger .subs-activity-filter{display:flex;align-items:center;gap:7px;margin:8px 0}
+.guardian-admin .ledger.subs-ledger .subs-activity-filter label{flex:1}
+.guardian-admin .ledger.subs-ledger .subs-recent .book-row{font-size:clamp(13px,2cqi,22px);padding-block:12px}
+@container(max-width:600px){
+ .guardian-admin .ledger.subs-ledger .subs-knight-art{width:44%;inset:0 0 0 auto}
+ .guardian-admin .ledger.subs-ledger .subs-hero-content{width:100%;padding-top:6px}
+ .guardian-admin .ledger.subs-ledger .subs-hero-metrics{width:100%;padding-top:12px;background:linear-gradient(90deg,#090a10c0,#090a1080,transparent)}
+ .guardian-admin .ledger.subs-ledger .subs-hero-metrics strong{font-size:clamp(17px,5cqi,27px)}
 
-/* Member subs only: preserve the ledger's exact amounts, but give each value its own readable surface. */
-.guardian-admin .ledger .member-balance-summary {
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-width:0;
+ .guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button{font-size:clamp(13px,3.7cqi,20px);gap:4px}
+ .guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button svg{width:16px;height:16px}
+ .guardian-admin .ledger.subs-ledger nav.finance-destinations a{flex-direction:column;gap:4px;font-size:clamp(12px,3.3cqi,17px)}
+ .guardian-admin .ledger.subs-ledger .member-balances-heading{align-items:flex-start;flex-wrap:wrap;gap:7px}
+ .guardian-admin .ledger.subs-ledger .member-balances-search{width:100%}
+ .guardian-admin .ledger.subs-ledger .member-balances-table{display:block}
+ .guardian-admin .ledger.subs-ledger .member-balances-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody{display:grid;gap:7px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody tr{display:grid;position:relative;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border:1px solid #7785b444;border-radius:12px;padding:8px;background:#1c233660}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody :is(th,td){border:0;width:auto;min-width:0;padding:3px 6px;text-align:left}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody th:first-child{grid-area:1/1/2/4;padding-right:44px;width:auto;border-bottom:1px solid #68718a66}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody td:last-child{position:absolute;top:7px;right:5px;width:44px;padding:0}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody th button{min-height:37px;font-size:15px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table .member-cell-caption,.guardian-admin .ledger.subs-ledger .member-balances-table .member-balance-status{display:block;font-size:12px;color:#c1cbe1;margin-bottom:4px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table .member-balance-due{grid-column:2/4;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #7884a14a}
+ .guardian-admin .ledger.subs-ledger .member-balances-table td[data-tone=credit] strong{color:var(--sub-gain)}
 }
-.guardian-admin .ledger .member-metric {
-  min-width:0;display:grid;align-content:center;gap:12px;padding:18px 16px;
-  border:1px solid #37415b;border-radius:16px;background:linear-gradient(155deg,#222a42 0%,#12182a 58%,#0e1424 100%);
-  box-shadow:inset 0 1px 0 #ffffff17,0 3px 0 #060912,0 8px 16px #0005;
+@media(max-width:600px){
+ .guardian-admin.command main.finance-ledger-main .subs-header{flex-wrap:wrap;gap:7px}
+ .guardian-admin.command main.finance-ledger-main .subs-header .finance-period{order:4;flex:none;margin-left:auto;min-height:40px}
+ .guardian-admin.command main.finance-ledger-main .subs-header h1{font-size:clamp(19px,5.2vw,32px)}
 }
-.guardian-admin .ledger .member-metric-label {
-  color:#cdd9f2;display:flex;gap:8px;align-items:center;min-width:0;font-weight:600;font-size:clamp(12px,1.3vw,15px);line-height:1.2;
+@media(prefers-reduced-motion:reduce){.guardian-admin .ledger.subs-ledger .member-progress-track>span{transition:none}}
+
+/* Compact wide-screen and small-screen variants of the approved reference. */
+.guardian-admin.command main.finance-ledger-main .subs-header{gap:8px}
+.guardian-admin.command:has(.finance-ledger-main)::before{background-image:radial-gradient(ellipse 48% 44% at 72% 26%,#77238739,transparent),url('/auth/auth-smoke-overlay.webp');background-blend-mode:screen,luminosity}
+.guardian-admin .ledger.subs-ledger .subs-recent .book-row>svg:first-child{width:clamp(32px,4.4cqi,56px);height:auto;padding:clamp(6px,.9cqi,11px);grid-row:1/3;align-self:center;border:1px solid #8794be55;border-radius:12px;background:#232842;box-shadow:inset 0 1px 3px #c2cbff25}
+.guardian-admin .ledger.subs-ledger .subs-recent .book-row>b{font-size:1.12em}
+@media(min-width:1051px) and (max-height:1000px){
+ .guardian-admin.command main.finance-ledger-main .subs-header{min-height:66px;padding-block:5px}
+ .guardian-admin .ledger.subs-ledger{gap:12px}
+ .guardian-admin .ledger.subs-ledger nav.finance-destinations a{min-height:48px;padding-block:5px 10px;font-size:clamp(18px,2cqi,23px)}
+ .guardian-admin .ledger.subs-ledger .member-balance-summary{min-height:clamp(182px,25vh,240px);padding-block:5px}
+ .guardian-admin .ledger.subs-ledger .subs-knight-art{width:clamp(260px,31cqi,355px)}
+ .guardian-admin .ledger.subs-ledger .subs-hero-content{gap:3px}
+ .guardian-admin .ledger.subs-ledger .subs-outstanding{font-size:min(var(--subs-amount-size),96px)!important;line-height:1.05}
+ .guardian-admin .ledger.subs-ledger .subs-hero-heading h2{font-size:clamp(23px,2.8cqi,34px)}
+ .guardian-admin .ledger.subs-ledger .subs-hero-metrics strong{font-size:clamp(23px,2.8cqi,32px)}
+ .guardian-admin .ledger.subs-ledger .subs-hero-metrics span{font-size:clamp(15px,1.7cqi,19px)}
+ .guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button{min-height:54px;font-size:clamp(19px,2.2cqi,27px)}
+ .guardian-admin .ledger.subs-ledger :is(.member-balances-panel,.subs-recent){padding:12px 18px}
+ .guardian-admin .ledger.subs-ledger .member-balances-heading h2,.guardian-admin .ledger.subs-ledger .subs-recent-heading h2{font-size:30px}
+ .guardian-admin .ledger.subs-ledger .member-balances-table{font-size:clamp(15px,1.7cqi,20px)}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody :is(th,td){padding-block:1px}
+ .guardian-admin .ledger.subs-ledger .member-balances-heading{margin-bottom:9px}
+ .guardian-admin .ledger.subs-ledger .member-payment-progress{margin-bottom:8px}
 }
-.guardian-admin .ledger .member-metric-label svg {width:20px;height:20px;flex:none;color:#8fb0ff}
-.guardian-admin .ledger .member-metric>strong {font-size:clamp(20px,2.35vw,34px);font-weight:720;color:#f4f7ff;line-height:1.1;overflow-wrap:anywhere}
-.guardian-admin .ledger .member-metric[data-tone=additional] .member-metric-label svg{color:#a9c0ff}
-.guardian-admin .ledger .member-metric[data-tone=paid] :is(.member-metric-label svg,strong){color:#72dfbb}
-.guardian-admin .ledger .member-metric[data-tone=outstanding]{border-color:#ff7a1a85;background:linear-gradient(150deg,#37271f,#151725 58%,#111523);box-shadow:inset 0 1px 0 #ffffff1c,0 3px 0 #080911,0 8px 16px #0005}
-.guardian-admin .ledger .member-metric[data-tone=outstanding] :is(.member-metric-label svg,strong){color:var(--orange)}
-.guardian-admin .ledger .books.subs-books{grid-template-columns:minmax(0,1fr)}
-.guardian-admin .ledger .member-balances-panel{min-width:0;container-type:inline-size}
-.guardian-admin .ledger .member-balances-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.guardian-admin .ledger .member-balances-heading h2{margin:0}
-.guardian-admin .ledger .member-balances-heading>span{color:#b7c5e0;font-size:13px;white-space:nowrap}
-.guardian-admin .ledger .member-balances-table{width:100%;border-collapse:separate;border-spacing:0 8px;table-layout:fixed;font-size:15px;white-space:normal}
-.guardian-admin .ledger .member-balances-table :is(th,td){text-align:right;padding:10px 8px;line-height:1.25;min-width:0;border:0}
-.guardian-admin .ledger .member-balances-table thead th{color:#b7c5e0;font-weight:600;font-size:13px;padding-top:0;padding-bottom:2px}
-.guardian-admin .ledger .member-balances-table :is(th,td):first-child{text-align:left;width:24%}
-.guardian-admin .ledger .member-balances-table tbody :is(th,td){background:#151d31;border-top:1px solid #39445e;border-bottom:1px solid #29344c;box-shadow:inset 0 1px 0 #ffffff08}
-.guardian-admin .ledger .member-balances-table tbody th{border-left:1px solid #39445e;border-radius:12px 0 0 12px;padding:6px}
-.guardian-admin .ledger .member-balances-table tbody tr>td:last-child{border-right:1px solid #39445e;border-radius:0 12px 12px 0}
-.guardian-admin .ledger .member-balances-table tbody th button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:6px;width:100%;min-height:44px;border:0;border-radius:8px;padding:8px;color:#dbe7ff;background:transparent;white-space:normal;overflow-wrap:anywhere;font-weight:650}
-.guardian-admin .ledger .member-balances-table tbody th button svg{width:15px;height:15px;color:#86aaff;flex:none}
-.guardian-admin .ledger .member-balances-table tbody th button:hover{background:#25395f;color:white}
-.guardian-admin .ledger .member-balances-table tbody th button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
-.guardian-admin .ledger .member-balances-table tbody td>strong{display:block;font-weight:650;color:#f3f6ff;overflow-wrap:anywhere}
-.guardian-admin .ledger .member-balances-table td[data-value=paid]>strong{color:#72dfbb}
-.guardian-admin .ledger .member-balances-table td[data-value=additional]>strong{color:#b4caff}
-.guardian-admin .ledger .member-balance-status{display:block;color:#b7c5e0;font-size:11px;line-height:1.3}
-.guardian-admin .ledger .member-balances-table td[data-tone=outstanding]>strong{color:var(--orange);font-weight:750;font-size:17px}
-.guardian-admin .ledger .member-balances-table td:is([data-tone=credit],[data-tone=settled])>strong{color:#72dfbb}
-.guardian-admin .ledger .member-cell-caption{display:none}
-@media(max-width:760px){
- .guardian-admin .ledger .member-balance-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- .guardian-admin .ledger .member-metric{padding:13px 10px;gap:9px}
- .guardian-admin .ledger .member-metric>strong{font-size:clamp(17px,5vw,26px)}
- .guardian-admin .ledger .member-metric-label svg{width:17px;height:17px}
+@container(max-width:600px){
+ .guardian-admin .ledger.subs-ledger .subs-knight-art{bottom:54px;mask-image:linear-gradient(black 78%,transparent)}
+ .guardian-admin .ledger.subs-ledger .subs-hero-metrics{background:none}
+ .guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:61px;font-size:clamp(12px,3.5cqi,18px);overflow-wrap:normal;text-align:center}
+ .guardian-admin .ledger.subs-ledger .book-actions[data-section=subs] button svg{width:18px;height:18px}
 }
-/* Narrow admin content, including a desktop shell with its sidebar, uses labelled two-column rows. */
-@container (max-width:720px){
- .guardian-admin .ledger .member-balances-table{display:block;position:relative}
- .guardian-admin .ledger .member-balances-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .guardian-admin .ledger .member-balances-table tbody{display:grid;gap:12px}
- .guardian-admin .ledger .member-balances-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #39445e;border-radius:14px;padding:10px 10px 8px;gap:6px;background:linear-gradient(150deg,#1c253a,#12192b);box-shadow:0 3px 0 #070a13,0 5px 10px #0004;min-width:0}
- .guardian-admin .ledger .member-balances-table tbody :is(th,td){width:auto;min-width:0;text-align:left;padding:6px 8px;border:0;border-radius:0;background:none;box-shadow:none}
- .guardian-admin .ledger .member-balances-table tbody th:first-child{grid-column:1/-1;width:auto;padding:0;border-bottom:1px solid #35415a}
- .guardian-admin .ledger .member-balances-table tbody th button{padding:6px 8px;min-height:44px;font-size:15px}
- .guardian-admin .ledger .member-balances-table tbody tr>td:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-top:1px solid #35415a;border-radius:0;padding-top:10px}
- .guardian-admin .ledger .member-cell-caption{display:block;color:#b7c5e0;font-size:12px;margin-bottom:4px}
- .guardian-admin .ledger .member-balances-table tbody td>strong{font-size:15px}
- .guardian-admin .ledger .member-balances-table tbody tr>td:last-child>strong{font-size:20px;text-align:right}
- .guardian-admin .ledger .member-balance-status{font-size:13px}
-}
+
+.guardian-admin .ledger.subs-ledger .additional-label-compact{display:none}
+@media(max-width:360px){.guardian-admin .ledger.subs-ledger .additional-label-wide{display:none}.guardian-admin .ledger.subs-ledger .additional-label-compact{display:inline}}
