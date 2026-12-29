@@ -140,8 +140,9 @@
 @media(max-width:360px){.guardian-admin .ledger.subs-ledger .additional-label-wide{display:none}.guardian-admin .ledger.subs-ledger .additional-label-compact{display:inline}}
 /* The knight is a page layer, never a clipped hero illustration. Cards remain above it. */
 @media(max-width:1050px),(max-width:1366px) and (hover:none) and (pointer:coarse){
+ .guardian-admin.command .ledger.subs-ledger{overflow-x:clip;overflow-y:visible}
  .guardian-admin .ledger.subs-ledger .member-balances-panel{background:linear-gradient(105deg,#101327d9 15%,#10132780 100%)}
- .guardian-admin .ledger.subs-ledger .subs-knight-art{width:min(90%,560px);max-width:none;inset:0 0 auto auto;opacity:.30;mask-image:linear-gradient(black 0%,black 83%,transparent 100%)}
+ .guardian-admin .ledger.subs-ledger .subs-knight-art{width:min(90%,560px);max-width:none;inset:0 0 auto auto;opacity:.30;translate:23% 0;mask-image:linear-gradient(black 0%,black 83%,transparent 100%)}
  .guardian-admin .ledger.subs-ledger .subs-knight-art img{filter:saturate(.72) brightness(.8)}
  .guardian-admin .ledger.subs-ledger .member-balances-table{display:block}
  .guardian-admin .ledger.subs-ledger .member-balances-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

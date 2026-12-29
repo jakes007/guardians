@@ -33,7 +33,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   const quickSource=useRef<QuickLedgerAccess|null>(null);
   const financeProfile=profileMode==='finance';
   // Presentation hint only: the destination loading shell never makes an auth or data request.
-  useLayoutEffect(()=>{document.documentElement.dataset.adminShell=financeProfile?'finance':'club';if(overviewMode)document.documentElement.dataset.adminOverview=overviewMode},[financeProfile,overviewMode]);
+  useLayoutEffect(()=>{document.documentElement.dataset.adminShell=financeProfile?'finance':'club';if(overviewMode)document.documentElement.dataset.adminOverview=overviewMode;try{sessionStorage.setItem('guardians.adminShell',financeProfile?'finance':'club')}catch{}},[financeProfile,overviewMode]);
   const visibleNavigation=financeProfile?navigation.filter(page=>!['Fixtures','Live boards','Rankings'].includes(page)):navigation;
   const [fold,setFold]=useState(false);
   useEffect(()=>{try{setFold(sessionStorage.getItem('clubRail')==='closed')}catch{}},[]);

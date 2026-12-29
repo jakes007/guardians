@@ -38,8 +38,14 @@ test('route fallbacks replace every visible logo, heading and hero image with ne
  assert.doesNotMatch(skeleton,/<img\b|<h1\b|<h2\b|<button\b/);
  assert.match(skeleton,/route-logo-bone/);assert.match(skeleton,/route-header-actions/);assert.match(skeleton,/route-finance-art/);
  assert.match(skeleton,/aria-label=\{'Loading '\+label\}/);
- assert.match(css,/html\[data-admin-shell=finance\] \.route-admin \.route-rail\{display:none\}/);
- assert.match(css,/html\[data-admin-shell=finance\] \.route-dock\{[^}]*width:min\(76vw,860px\)/);
+ assert.match(css,/html:not\(\[data-admin-shell=club\]\) \.route-admin \.route-rail\{display:none\}/);
+ assert.match(css,/html:not\(\[data-admin-shell=club\]\) \.route-dock\{[^}]*width:min\(76vw,860px\)/);
  const dashboard=read('app/admin/dashboard.tsx');assert.match(dashboard,/document\.documentElement\.dataset\.adminShell=financeProfile\?'finance':'club'/);
  assert.match(read('app/admin/sign-out-form.tsx'),/delete document\.documentElement\.dataset\.adminShell/);
+});
+test('cold admin document never shows a speculative desktop club sidebar',()=>{
+ const css=read('app/route-skeleton.css'),layout=read('app/admin/layout.tsx'),dashboard=read('app/admin/dashboard.tsx'),logout=read('app/admin/sign-out-form.tsx');
+ assert.match(css,/html:not\(\[data-admin-shell=club\]\) \.route-admin \.route-rail\{display:none\}/);
+ assert.match(layout,/sessionStorage.getItem\('guardians.adminShell'\)/);assert.match(dashboard,/sessionStorage.setItem\('guardians.adminShell'/);assert.match(logout,/sessionStorage.removeItem\('guardians.adminShell'\)/);
+ assert.doesNotMatch(layout,/fetch\(|requireAdmin\(|firestore/i);
 });

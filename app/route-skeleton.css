@@ -70,8 +70,8 @@
 .route-record-title-bone{display:grid;width:50%;max-width:390px;gap:8px}
 .route-record-hero{display:flex;align-items:center;justify-content:space-between;min-height:160px;gap:16px}
 .route-record-art{width:35%;align-self:center}
-html[data-admin-shell=finance] .route-admin-header>.route-logo-bone{display:block}
-html[data-admin-shell=finance] .route-admin-header>.route-header-finder{display:none}
+html:not([data-admin-shell=club]) .route-admin-header>.route-logo-bone{display:block}
+html:not([data-admin-shell=club]) .route-admin-header>.route-header-finder{display:none}
 html[data-admin-shell=finance] .route-admin[data-route-loading=admin] .route-standard-body{display:none}
 html[data-admin-shell=finance] .route-admin[data-route-loading=admin] .route-finance-overview{display:grid}
 @media(max-width:1050px){
@@ -86,14 +86,14 @@ html[data-admin-shell=finance] .route-admin[data-route-loading=admin] .route-fin
   html[data-admin-shell=finance] .route-admin[data-route-loading=admin] .route-admin-header>.route-logo-bone{width:62px}
 }
 @media(min-width:1051px){
-  html[data-admin-shell=finance] .route-admin{display:block;grid-template-columns:minmax(0,1fr);padding:0 clamp(20px,3vw,56px)}
-  html[data-admin-shell=finance] .route-admin .route-rail{display:none}
-  html[data-admin-shell=finance] .route-admin-main{max-width:1600px;margin:auto;padding:12px 0 148px}
-  html[data-admin-shell=finance] .route-admin[data-route-loading=admin] .route-admin-main{max-width:1440px;padding-top:0}
-  html[data-admin-shell=finance] .route-admin-header>.route-logo-bone{width:clamp(102px,10vw,158px)}
-  html[data-admin-shell=finance] .route-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:50%;bottom:clamp(12px,2vh,24px);translate:-50% 0;width:min(76vw,860px);height:100px;padding:8px 16px;gap:8px;border-radius:26px}
-  html[data-admin-shell=finance] .route-dock-item:nth-child(3)>.route-bone{width:72px!important;height:72px!important}
-  html[data-admin-shell=finance] .route-dock-item:not(:nth-child(3))>.route-bone:first-child{width:30px!important;height:30px!important}
+  html:not([data-admin-shell=club]) .route-admin{display:block;grid-template-columns:minmax(0,1fr);padding:0 clamp(20px,3vw,56px)}
+  html:not([data-admin-shell=club]) .route-admin .route-rail{display:none}
+  html:not([data-admin-shell=club]) .route-admin-main{max-width:1600px;margin:auto;padding:12px 0 148px}
+  html:not([data-admin-shell=club]) .route-admin[data-route-loading=admin] .route-admin-main{max-width:1440px;padding-top:0}
+  html:not([data-admin-shell=club]) .route-admin-header>.route-logo-bone{width:clamp(102px,10vw,158px)}
+  html:not([data-admin-shell=club]) .route-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:50%;bottom:clamp(12px,2vh,24px);translate:-50% 0;width:min(76vw,860px);height:100px;padding:8px 16px;gap:8px;border-radius:26px}
+  html:not([data-admin-shell=club]) .route-dock-item:nth-child(3)>.route-bone{width:72px!important;height:72px!important}
+  html:not([data-admin-shell=club]) .route-dock-item:not(:nth-child(3))>.route-bone:first-child{width:30px!important;height:30px!important}
 }
 @media(max-width:600px){.route-public-nav-bone{flex:1;min-width:0;justify-content:center;gap:6px}.route-public-nav-bone>.route-bone{flex:1;min-width:0;max-width:84px;width:auto!important}}
 /* Match finance's actual title strip, balance and action heights while data loads. */
