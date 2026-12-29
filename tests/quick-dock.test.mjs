@@ -18,3 +18,16 @@ test('fan and category changes are local; final form reuses ledger and names',()
  assert.ok(ledger.includes('if(!source||quick||!data)return;'));
  assert.ok(ledger.includes('await postEntry(normalized)'));
 });
+
+test('quick actions rest inside a closed rim and lift before the fan opens',()=>{
+  assert.ok(dock.includes('data-raised={visible||undefined}'));
+  assert.ok(dock.includes('fanDelay.current=LIFT_MS-HANDOFF_MS'));
+  assert.ok(dock.includes('fanDelay.current=0'));
+  assert.ok(dock.includes('elapsed-fanDelay.current-HANDOFF_MS'));
+  assert.ok(css.includes('translate:-50% calc(-1 * var(--quick-lift))'));
+  assert.ok(css.includes('[data-raised]>.quick-dock-shape path'));
+  const rest=dock.match(/quick-dock-shape[^>]*><path d="([^"]+)"/)[1];
+  const raised=css.match(/d:path\("([^"]+)"\)/)[1];
+  assert.equal(rest.replace(/[^A-Z]/g,''),raised.replace(/[^A-Z]/g,''),'rim paths must be interpolable');
+  assert.notEqual(rest,raised);
+});

@@ -1,69 +1,127 @@
 /* Curved dock with a central recessed notch; original rail remains desktop-only. */
 .guardian-admin.command .quick-dock-dialog:not([open]){display:none}
-.guardian-admin.command .quick-dock-dialog[open]{display:block;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;overscroll-behavior:contain;backdrop-filter:none}
+.guardian-admin.command .quick-dock-dialog[open]{--quick-lift:29px;--quick-plus-bottom:calc(var(--quick-rest-bottom) + var(--quick-lift));animation:none;display:block;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;overscroll-behavior:contain;backdrop-filter:none}
 .guardian-admin.command .quick-dock-dialog::backdrop{background:transparent;backdrop-filter:blur(0);transition:background .24s ease,backdrop-filter .24s ease}
 .guardian-admin.command .quick-dock-dialog[data-visible]::backdrop{background:#080a1852;backdrop-filter:blur(2.5px)}
 .guardian-admin.command .quick-dock-dialog[data-closing][data-stage=fan]::backdrop{transition-delay:var(--quick-close-delay)}
-.guardian-admin.command .quick-dock-dialog>.quick-dock-fan,.guardian-admin.command .quick-dock-dialog>.quick-dock-sheet{position:absolute;left:50%;margin:0;padding:0}
+.guardian-admin.command .quick-dock-dialog>.quick-dock-fan,.guardian-admin.command .quick-dock-dialog>.quick-dock-sheet{position:absolute;left:var(--quick-center);margin:0;padding:0}
 /* A true 180-degree arc; the SVG endpoints and apex share the exact icon centres. */
 .guardian-admin.command .quick-dock-dialog>.quick-dock-fan{--fan-radius:clamp(94px,29.5vw,125px);--fan-icon:56px;bottom:calc(var(--quick-plus-bottom) + 54px);width:min(100vw,390px);height:calc(var(--fan-radius) + var(--fan-icon) + 25px);display:block;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .16s ease}
 .guardian-admin.command .quick-dock-dialog>.quick-dock-fan[data-fan-stage]{opacity:1}
-.guardian-admin.command .quick-dock-arc{position:absolute;left:50%;top:calc(var(--fan-icon) / 2);width:calc(var(--fan-radius) * 2);height:var(--fan-radius);transform:translateX(-50%);overflow:visible;fill:none;stroke:#a7bfe9ba;stroke-width:1.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:1}
-.guardian-admin.command .quick-dock-fan .quick-category{position:absolute;width:94px;padding:0;display:grid;justify-content:center;align-content:start;justify-items:center;gap:8px;border:0;background:none;box-shadow:none;color:#f3f6ff;font:650 clamp(11px,3vw,14px)/1.15 var(--font-body);white-space:nowrap;overflow:visible;opacity:0;translate:-50% 0;transform-origin:center calc(var(--fan-icon) / 2);pointer-events:none}
+.guardian-admin.command .quick-dock-arc{position:absolute;left:50%;top:calc(var(--fan-icon) / 2);width:calc(var(--fan-radius) * 2);height:var(--fan-radius);transform:translateX(-50%);overflow:visible;fill:none;stroke:#a3bfffaa;stroke-width:1.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:1}
+.guardian-admin.command .quick-dock-fan .quick-category{position:absolute;width:94px;padding:0;display:grid;justify-content:center;align-content:start;justify-items:center;gap:8px;border:0;background:none;box-shadow:none;color:#f3f6ff;font:650 clamp(12px,3.2vw,14px)/1.15 var(--font-body);white-space:nowrap;overflow:visible;opacity:0;translate:-50% 0;transform-origin:center calc(var(--fan-icon) / 2);pointer-events:none}
 .guardian-admin.command .quick-dock-fan .quick-category:nth-of-type(1){left:calc(50% - var(--fan-radius));top:var(--fan-radius)}
 .guardian-admin.command .quick-dock-fan .quick-category:nth-of-type(2){left:50%;top:0}
 .guardian-admin.command .quick-dock-fan .quick-category:nth-of-type(3){left:calc(50% + var(--fan-radius));top:var(--fan-radius)}
 .guardian-admin.command .quick-dock-fan[data-open] .quick-category{pointer-events:auto}
 .guardian-admin.command .quick-dock-fan:not([data-fan-stage]) .quick-category{opacity:1}
 .guardian-admin.command .quick-dock-fan:not([data-fan-stage]) .quick-dock-arc{stroke-dashoffset:0}
-.guardian-admin.command .quick-category>span{width:var(--fan-icon);height:var(--fan-icon);display:grid;place-items:center;border-radius:50%;border:1px solid #6076a4;background:linear-gradient(145deg,#2d3b61,#171e34 70%);box-shadow:inset 0 1px 1px #d5e2ff35,0 3px 0 #0b0e1b,0 7px 16px #0009}
-.guardian-admin.command .quick-category>span svg{width:24px;height:24px;color:#c7d7ff}
-.guardian-admin.command .quick-category b{font:inherit;text-shadow:0 1px 4px #000}
-.guardian-admin.command .quick-category:active>span{box-shadow:inset 0 3px 6px #0008;transform:scale(.96)}
-.guardian-admin.command .quick-category:focus-visible{outline:2px solid var(--orange);outline-offset:5px;border-radius:12px}
-.guardian-admin.command .quick-category:hover>span{border-color:#92b5ff}
-.guardian-admin.command .quick-dock-dialog>.quick-dock-sheet{width:min(94vw,400px);bottom:calc(var(--quick-plus-bottom) + 66px);padding:15px;display:grid;gap:9px;background:linear-gradient(155deg,#202b47,#12172b 68%);border:1px solid #53678e;border-radius:20px;box-shadow:inset 0 1px 1px #dbe6ff22,0 12px 35px #000a;opacity:0;transform:translate(-50%,18px) scale(.97);pointer-events:none;transition:transform .24s cubic-bezier(.2,.8,.25,1),opacity .2s ease;max-height:calc(100dvh - var(--quick-plus-bottom) - 100px);overflow:auto}
-.guardian-admin.command .quick-dock-dialog>.quick-dock-sheet[data-open]{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;transition-delay:0ms}
-.guardian-admin.command .quick-sheet-handle{display:block;width:30px;height:4px;background:#7889b48f;border-radius:4px;margin:-2px auto 2px}
-.guardian-admin.command .quick-sheet-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.guardian-admin.command .quick-sheet-heading h2{font:400 clamp(22px,5vw,28px)/1.15 var(--font-title);margin:0}
-.guardian-admin.command .quick-dock-dialog .quick-sheet-heading button{display:grid;place-items:center;justify-content:center;align-content:center;flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:11px;color:#c3d3f8;background:#141c31;border:1px solid #596c92}
-.guardian-admin.command .quick-sheet-heading button svg,.guardian-admin.command .quick-category-action svg{width:21px;height:21px;flex:none}
-.guardian-admin.command .quick-category-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;width:100%;padding:10px 8px;white-space:normal;font:650 15px/1.2 var(--font-body);border-radius:12px}
-.guardian-admin.command .quick-category-action[data-tone="in"],.guardian-admin.command .quick-entry-payment{background:#176348;border-color:#52b790;color:#f0fff7}
-.guardian-admin.command .quick-category-action[data-tone="out"],.guardian-admin.command .quick-entry-expense{background:#922633;border-color:#ff6a6a80;color:#fff0f0}
-.guardian-admin.command .quick-category-action[data-tone="brand"]{background:var(--orange-action-fill,var(--orange));border-color:var(--orange);color:#090a10}
-.guardian-admin.command .quick-category-action[data-tone="secondary"]{background:#20376b;border-color:#6895ff;color:#fff}
+
+.guardian-admin.command .quick-category{
+  --accent:#99bcff;
+  &::before{display:none}
+  &[data-section=wine]{--accent:#dfb1ff}
+  &[data-section=bank]{--accent:#ffb378}
+  &>span{
+    width:var(--fan-icon);height:var(--fan-icon);display:grid;place-items:center;
+    border-radius:50%;border:1px solid color-mix(in srgb,var(--accent) 62%,#151b33);
+    background:color-mix(in srgb,var(--accent) 10%,#101427);color:var(--accent);
+    box-shadow:inset 0 1px 2px #ffffff28,0 6px 16px #0007;
+    transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+  }
+  &>span svg{width:25px;height:25px}
+  & b{font:inherit;text-shadow:0 1px 4px #000,0 2px 12px #070816}
+  &:enabled:active{box-shadow:none}
+  &:active>span{box-shadow:inset 0 3px 6px #0008;transform:scale(.94)}
+  &:focus-visible{outline:2px solid var(--orange);outline-offset:5px;border-radius:12px}
+  @media(hover:hover){&:hover>span{border-color:var(--accent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 22%,transparent)}}
+}
+.guardian-admin.command .quick-dock-dialog>.quick-dock-sheet{
+  width:min(92vw,396px);bottom:calc(var(--quick-plus-bottom) + 70px);
+  padding:14px 16px 10px;display:grid;gap:8px;background:#101427fa;
+  border:1px solid #495473;border-radius:22px;box-shadow:inset 0 1px 1px #dbe6ff18,0 14px 38px #0009;
+  opacity:0;transform:translate(-50%,14px) scale(.96);transform-origin:50% 100%;pointer-events:none;
+  transition:transform .32s cubic-bezier(.2,.8,.25,1),opacity .2s ease;
+  max-height:calc(100dvh - var(--quick-plus-bottom) - 84px);overflow:auto;
+  &[data-open]{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+  &[data-handoff]{transition:opacity .22s ease;transform:translate(-50%,0)}
+}
+.guardian-admin.command .quick-sheet-heading{
+  display:flex;align-items:center;gap:12px;margin-bottom:4px;
+  & h2{font:400 25px/1.15 var(--font-title);margin:0}
+  &>svg{margin:0 12px 0 auto;color:#9dbaff}
+  & button{display:grid;place-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border-radius:12px;color:#c3d3f8}
+}
+.guardian-admin.command .quick-dock-sheet .quick-category-action{
+  display:flex;align-items:center;justify-content:flex-start;gap:13px;min-height:54px;width:100%;padding:10px 14px;
+  font:620 15px/1.25 var(--font-body);border-radius:13px;background:#1a213b;border:1px solid #a8bfff22;
+  & svg:first-child{width:22px;height:22px;color:#9ebfff}
+  & svg:last-child:not(:first-child){width:18px;height:18px;margin-left:auto;color:#a9bbdf}
+  &[data-tone=in] svg:first-child{color:#60e9b2}
+  &[data-tone=out] svg:first-child{color:var(--orange)}
+  &[data-tone=brand] svg:first-child{color:#ffc091}
+  &[aria-busy=true] svg:first-child{animation:quick-action-spin .75s linear infinite}
+  @media(hover:hover){&:enabled:hover{background:#232e50;border-color:#678acd}}
+}
+.guardian-admin.command .quick-entry-payment{background:#176348;border-color:#52b790;color:#f0fff7}
+.guardian-admin.command .quick-entry-expense{background:#922633;border-color:#ff6a6a80;color:#fff0f0}
+.guardian-admin.command .quick-view-page{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:#b1ceff;font-weight:650}
+.guardian-admin.command .quick-view-page svg{width:18px;color:var(--orange)}
 .guardian-admin.command .quick-category-action:focus-visible,.guardian-admin.command .quick-dock-close:focus-visible,.guardian-admin.command .quick-view-page:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
-.guardian-admin.command .quick-view-page{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-top:1px solid var(--line);color:#afcaff;font-weight:600}
-.guardian-admin.command .quick-dock-plus,.guardian-admin.command .quick-dock-close{display:grid;place-items:center;flex:none;align-self:start;justify-self:center;width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;border:1px solid #ffad73;color:#090a10;background:linear-gradient(145deg,#ff9d50,#ff7a1a 62%);box-shadow:inset 0 2px 1px #ffd2a86b,0 4px 0 #a64a13,0 7px 12px #0009;overflow:hidden}
-.guardian-admin.command .quick-dock-plus svg,.guardian-admin.command .quick-dock-close svg{width:27px;height:27px;stroke-width:2.7;transition:transform .26s cubic-bezier(.2,.78,.28,1)}
-.guardian-admin.command .quick-dock-close{position:absolute;left:50%;bottom:var(--quick-plus-bottom);translate:-50% 0;transform:none;scale:1;z-index:2;transition:opacity .18s ease,background .18s ease,box-shadow .18s ease}
-.guardian-admin.command .quick-dock-dialog[data-visible] .quick-dock-close svg{transform:rotate(45deg)}
-.guardian-admin.command .quick-dock-close:disabled{opacity:0;pointer-events:none}
-.guardian-admin.command .quick-dock-dialog[data-closing][data-stage=fan] .quick-dock-close svg{transition-delay:var(--quick-close-delay)}
-.guardian-admin.command .quick-dock-dialog .quick-dock-close:is(:hover,:active,:focus,:focus-visible){translate:-50% 0;transform:none!important;scale:1!important;left:50%;bottom:var(--quick-plus-bottom)}
+/* The modal starts exactly over the dock button. Only the inner face lifts. */
+.guardian-admin.command .dock.quick-dock>.quick-dock-plus,.guardian-admin.command .quick-dock-dialog .quick-dock-close{
+  display:grid;place-items:center;justify-content:center;align-content:center;align-self:center;justify-self:center;
+  width:56px;height:56px;min-height:56px;padding:0;border:1px solid #ffae78;border-radius:50%;color:#100c09;
+  background:var(--orange);box-shadow:inset 0 2px 3px #ffe0bc59,0 4px 14px #ff7a1a30;
+  transform:none!important;scale:1!important;transition:box-shadow .16s ease,opacity .18s ease;
+  &::before{display:none}
+  &:enabled:active{box-shadow:inset 0 3px 8px #70230066}
+  &>svg:first-child{width:28px;height:28px;stroke-width:2.6}
+}
+.guardian-admin.command .quick-dock-dialog .quick-dock-close{
+  position:absolute;left:var(--quick-center);bottom:var(--quick-rest-bottom);z-index:2;
+  translate:-50% 0;transform:none!important;scale:1!important;
+  transition:translate var(--quick-lift-time) cubic-bezier(.3,0,.24,1) var(--quick-close-delay),opacity .18s ease,box-shadow .16s ease;
+  & svg{transition:transform var(--quick-lift-time) cubic-bezier(.3,0,.24,1) var(--quick-close-delay)}
+  &:disabled{opacity:0;pointer-events:none}
+}
+.guardian-admin.command .quick-dock-dialog[data-visible] .quick-dock-close{
+  translate:-50% calc(-1 * var(--quick-lift));transition-timing-function:cubic-bezier(.2,.85,.3,1.18),ease,ease;
+  & svg{transform:rotate(45deg)}
+}
 .guardian-admin.command .quick-dock-dialog .quick-entry{display:contents}
 .guardian-admin.command .quick-entry dialog::backdrop{background:transparent;backdrop-filter:none}
 .guardian-admin.command .quick-entry .guardian-date-dialog::backdrop{background:#090a1052;backdrop-filter:blur(2px)}
 .guardian-admin.command .quick-entry>dialog[open]{transform-origin:top left;animation:none}
-.guardian-admin.command .quick-dock-sheet[data-handoff]{transition:opacity .22s ease;transform:translate(-50%,0)}
-.guardian-admin.command .quick-category-action[aria-busy=true] svg{animation:quick-action-spin .75s linear infinite}
 @keyframes quick-action-spin{to{transform:rotate(360deg)}}
 @keyframes quick-form-in{from{opacity:0;translate:0 12px;scale:.98}to{opacity:1;translate:0 0;scale:1}}
 .guardian-admin.command .quick-dock-toast{position:fixed;right:4vw;bottom:calc(max(9px,env(safe-area-inset-bottom)) + 90px);max-width:92vw;padding:13px 18px;background:#176348;border:1px solid #52b790;border-radius:12px;color:#f3fff7;z-index:5;box-shadow:0 8px 22px #0008;font-weight:650;animation:quick-form-in .2s ease}
 @media(max-width:1050px){
- .guardian-admin.command .dock.quick-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:2px;width:min(100%,520px);padding:6px 8px;margin:0 auto 12px;min-height:80px;isolation:isolate;background:none;border:none;box-shadow:none;backdrop-filter:none;overflow:visible}
- .guardian-admin.command .quick-dock-shape{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:#101527f5;stroke:#536182;stroke-width:1;filter:drop-shadow(0 7px 10px #0008)}
- .guardian-admin.command .dock.quick-dock>:is(button,.nav-page-link){min-width:0;padding:4px 0;font-size:clamp(10px,2.7vw,12px);gap:5px;white-space:normal}
- .guardian-admin.command .dock.quick-dock>:is(button,.nav-page-link)>span{font-size:inherit;text-align:center;line-height:1.1}
- .guardian-admin.command .dock.quick-dock>.quick-dock-plus{position:relative;top:-17px;width:56px;height:56px;min-height:56px;background:linear-gradient(145deg,#ff9d50,#ff7a1a 62%);border:1px solid #ffad73;box-shadow:inset 0 2px 1px #ffd2a86b,0 4px 0 #a64a13,0 7px 12px #0009;color:#090a10}
- .guardian-admin.command .dock.quick-dock>.quick-dock-plus>svg:first-child{width:27px;height:27px}
- .guardian-admin.command .dock.quick-dock[data-quick-open]>.quick-dock-plus{visibility:hidden}
+ .guardian-admin.command .dock.quick-dock{
+   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:2px;
+   width:min(96%,520px);padding:6px 4px;margin:0 auto 12px;min-height:80px;
+   isolation:isolate;background:none;border:none;box-shadow:none;backdrop-filter:none;overflow:visible;
+   &>.quick-dock-shape{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:#101427fa;stroke:#536182;stroke-width:1;filter:drop-shadow(0 7px 10px #0008)}
+   &>.quick-dock-shape path{vector-effect:non-scaling-stroke;transition:d var(--quick-lift-time) cubic-bezier(.3,0,.24,1) var(--quick-close-delay)}
+   &[data-raised]>.quick-dock-shape path{d:path("M1 24Q1 2 23 2H112C128 2 130 46 160 46C190 46 192 2 208 2H297Q319 2 319 24V57Q319 79 297 79H23Q1 79 1 57Z")}
+   &[data-quick-open]>.quick-dock-plus{visibility:hidden}
+   &>:is(button,.nav-page-link):not(.quick-dock-plus){
+     min-width:0;padding:4px 0;font-size:clamp(10px,2.85vw,13px);gap:6px;white-space:nowrap;
+     border-color:transparent;background:transparent;box-shadow:none;
+     transition:color .24s ease,transform .18s ease;
+     &>span{font-size:inherit;text-align:center;line-height:1.1}
+     &>svg:first-child{width:22px;height:22px;color:inherit}
+     &::before{display:none}
+     &::after{content:"";position:absolute;bottom:1px;width:42%;height:3px;border-radius:3px;background:var(--blue);opacity:0;transform:scaleX(.4);transition:opacity .25s,transform .32s ease}
+     &.selected{color:#8eb6ff}
+     &.selected::after{opacity:1;transform:scaleX(1)}
+     &:active{transform:scale(.95)}
+     @media(hover:hover){&:hover{color:#b8d2ff}}
+   }
+   &[data-finance]>.nav-page-link[aria-label=Notifications]{font-size:clamp(9px,2.67vw,13px)}
+ }
 }
 @media(max-width:360px){.guardian-admin.command .quick-dock-dialog .quick-dock-fan{--fan-icon:50px}.guardian-admin.command .quick-dock-fan .quick-category{width:90px}.guardian-admin.command .dock.quick-dock>:is(button,.nav-page-link){font-size:10px}}
 .guardian-admin.command .quick-dock-dialog .quick-category-action:disabled{cursor:wait}
-@media(prefers-reduced-motion:reduce){.guardian-admin.command .quick-dock-fan[data-open] .quick-category{opacity:1}.guardian-admin.command .quick-dock-fan[data-open] .quick-dock-arc{stroke-dashoffset:0}.guardian-admin.command .quick-dock-dialog::backdrop,.guardian-admin.command .quick-dock-dialog *{animation:none!important;transition:none!important;transition-delay:0ms!important}}
-/* Override generic admin dialog/button alignment for circular and form controls. */
-.guardian-admin.command .quick-dock-dialog .quick-dock-close,.guardian-admin.command .dock.quick-dock>.quick-dock-plus{display:grid;place-items:center;justify-content:center;align-content:center;padding:0}
+@media(prefers-reduced-motion:reduce){.guardian-admin.command .dock.quick-dock *{transition:none!important}.guardian-admin.command .quick-dock-fan[data-open] .quick-category{opacity:1}.guardian-admin.command .quick-dock-fan[data-open] .quick-dock-arc{stroke-dashoffset:0}.guardian-admin.command .quick-dock-dialog::backdrop,.guardian-admin.command .quick-dock-dialog *{animation:none!important;transition:none!important;transition-delay:0ms!important}}
 .guardian-admin.command .quick-entry dialog :is(.quick-entry-payment,.quick-entry-expense){justify-content:center;text-align:center}
