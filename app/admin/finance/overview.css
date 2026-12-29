@@ -192,15 +192,29 @@
 .guardian-admin.command .finance-profile-header .header-logout{margin:0;flex:none}
 .guardian-admin.command .finance-profile-header .finance-profile-home:active{box-shadow:var(--press-inset);transform:scale(.96)}
 @media(max-width:1050px){
-  .guardian-admin.command .finance-profile-header .finance-period-desktop{display:none}
   .guardian-admin.command .finance-profile-header h1{flex:1;min-width:0}
   .guardian-admin.command .finance-profile-header .finance-profile-home,.guardian-admin.command .finance-profile-header .header-logout button{width:44px;height:44px;min-width:44px}
   .guardian-admin.command .dock.quick-dock>.finance-dock-calendar{font-size:clamp(10px,2.6vw,13px);white-space:nowrap}
 }
 @media(min-width:1051px){
-  .command:not(.folded) .finance-profile-header>img{display:none}
+  .command:not(.folded) .finance-profile-header>img{display:block}
   .command:not(.folded) .finance-profile-header .finance-profile-home{display:grid}
 }
 
 /* The calendar is not a dock button: retain its normal dialog typography, including at 320px. */
 .guardian-admin.command .dock[data-finance] dialog.finance-picker button{font-size:inherit}
+
+/* Finance profile only: adjacent header actions, independent of title width. */
+.guardian-admin.command.finance-profile header:is(.line,.finance-profile-header){justify-content:flex-start;gap:8px}
+.guardian-admin.command.finance-profile header .home-link{margin-left:auto;flex:none}
+.guardian-admin.command.finance-profile header.line .home-link{width:44px;height:44px;min-width:44px}
+.guardian-admin.command.finance-profile header .header-logout{margin:0;flex:none}
+.guardian-admin.command.finance-profile .finance-profile-header h1{margin-right:0}
+@media(min-width:1051px){
+  .guardian-admin.command.finance-profile{display:block;grid-template-columns:minmax(0,1fr);padding:0 clamp(20px,3vw,56px)}
+  .guardian-admin.command.finance-profile main{padding:12px 0 148px;min-height:100dvh;max-width:1600px;margin-inline:auto}
+  .guardian-admin.command.finance-profile main.finance-main{padding:0 0 148px}
+  .guardian-admin.command.finance-profile header.line>img{display:block;width:clamp(102px,10vw,158px);order:-1;flex:none}
+  .guardian-admin.command.finance-profile .finance-profile-header>img{display:block}
+  .guardian-admin.command.finance-profile .finance-profile-header h1{border-left:1px solid #c5c9e3ab;padding-left:clamp(10px,2.2cqi,24px)}
+}

@@ -24,7 +24,7 @@ function FinanceHeader({period,current,financeProfile}:{period:string;current:st
   return <header className={'finance-header'+(financeProfile?' finance-profile-header':'')}>
     {financeProfile?<img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>:<Link href="/home" aria-label="Home"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></Link>}
     <h1>Finance</h1>
-    <FinancePeriodPicker period={period} current={current} desktopOnly={financeProfile}/>
+    {!financeProfile&&<FinancePeriodPicker period={period} current={current}/>}
     {financeProfile&&<><Link className="home-link finance-profile-home" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></>}
   </header>;
 }

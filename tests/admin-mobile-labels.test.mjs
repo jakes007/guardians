@@ -128,12 +128,24 @@ test('finance-profile dock has Finance, Notifications, quick actions, month and 
  assert.ok(dashboard.includes("more={financeProfile?nav('Settings'):"));
  assert.ok(dashboard.includes("panel==='More'&&!financeProfile"));
  assert.ok(dashboard.includes('{!financeProfile&&<button className="finder"'));
- assert.ok(overview.includes('desktopOnly={financeProfile}'));
+ assert.ok(overview.includes('{!financeProfile&&<FinancePeriodPicker period={period} current={current}/>}'))
  assert.ok(overview.includes('className="home-link finance-profile-home" href="/home"'));
  assert.ok(overview.includes('<SignOutForm iconOnly/>'));
- assert.ok(css.includes('.finance-profile-header .finance-period-desktop{display:none}'));
+ assert.ok(css.includes('.guardian-admin.command.finance-profile header .home-link{margin-left:auto;flex:none}'));
  assert.ok(picker.includes("shortMonth(period)")&&picker.includes("period.slice(2,4)"));
  for(const original of ['Previous year','Next year','All dates','This month','Finance month'])assert.ok(picker.includes(original));
  assert.match(picker,/router\.replace\('\/admin\?dashboard=finance&month='/);
  assert.doesNotMatch(picker,/readDashboard|accountsData|financeDashboardData|firestore/);
+});
+test('finance admin uses desktop-sized dock with no sidebar, other admin keeps rail',()=>{
+ const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),dock=readFileSync('app/admin/quick-dock.tsx','utf8'),css=readFileSync('app/admin/quick-dock.css','utf8'),overviewCss=readFileSync('app/admin/finance/overview.css','utf8');
+ assert.ok(dashboard.includes('{!financeProfile&&<aside'));
+ assert.ok(dashboard.includes('desktopDock={financeProfile}'));
+ assert.ok(dock.includes('data-desktop={desktopDock||undefined}'));
+ assert.ok(dock.includes('!desktopDock&&media.matches'));
+ assert.ok(css.includes('.dock.quick-dock:not([data-desktop]){display:none}'));
+ assert.ok(css.includes('width:min(76vw,860px)'));
+ assert.ok(css.includes('width:72px;height:72px'));
+ assert.ok(overviewCss.includes('padding:0 0 148px'));
+ assert.ok(overviewCss.includes('header:is(.line,.finance-profile-header){justify-content:flex-start;gap:8px}'));
 });

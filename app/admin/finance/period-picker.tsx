@@ -9,7 +9,7 @@ const fullMonth=(period:string)=>monthDate(period).toLocaleDateString('en-GB',{m
 const shortMonth=(period:string)=>monthDate(period).toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'});
 
 // Both locations use exactly the same original month selection and year navigation.
-export default function FinancePeriodPicker({period,current,dock=false,desktopOnly=false,isOverview=true}:{period:string;current:string;dock?:boolean;desktopOnly?:boolean;isOverview?:boolean}){
+export default function FinancePeriodPicker({period,current,dock=false,isOverview=true}:{period:string;current:string;dock?:boolean;isOverview?:boolean}){
   const picker=useRef<HTMLDialogElement>(null);
   const [year,setYear]=useState(Number((period||current).slice(0,4)));
   const [pending,start]=useTransition();
@@ -20,7 +20,7 @@ export default function FinancePeriodPicker({period,current,dock=false,desktopOn
   }
   const label=period?fullMonth(period):'All dates';
   return <>
-    <button type="button" className={'finance-period'+(dock?' finance-dock-calendar':'')+(desktopOnly?' finance-period-desktop':'')} aria-label={dock?'Finance month: '+label:undefined} aria-haspopup="dialog" disabled={pending} aria-busy={pending} onClick={()=>{
+    <button type="button" className={'finance-period'+(dock?' finance-dock-calendar':'')} aria-label={dock?'Finance month: '+label:undefined} aria-haspopup="dialog" disabled={pending} aria-busy={pending} onClick={()=>{
       setYear(Number((period||current).slice(0,4)));
       picker.current?.showModal();
     }}><CalendarDays aria-hidden="true"/>{dock?<span>{pending?'Loading':period?shortMonth(period)+' \u2019'+period.slice(2,4):'All dates'}</span>:<>{pending?'Loading.':label}<ChevronDown aria-hidden="true"/></>}</button>

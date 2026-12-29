@@ -5,5 +5,5 @@ import {logout} from './actions';
 
 export default function SignOutForm({iconOnly=false}:{iconOnly?:boolean}){
   const [pending,setPending]=useState(false);
-  return <form action={logout} className={iconOnly?'header-logout':undefined} onSubmit={()=>setPending(true)}><button aria-label={pending?'Signing out':'Sign out'} title="Sign out" disabled={pending} aria-busy={pending}><LogOut aria-hidden="true"/>{!iconOnly&&<span>{pending?'Signing out.':'Sign out'}</span>}</button></form>
+  return <form action={logout} className={iconOnly?'header-logout':undefined} onSubmit={()=>{delete document.documentElement.dataset.adminShell;delete document.documentElement.dataset.adminOverview;setPending(true)}}><button aria-label={pending?'Signing out':'Sign out'} title="Sign out" disabled={pending} aria-busy={pending}><LogOut aria-hidden="true"/>{!iconOnly&&<span>{pending?'Signing out.':'Sign out'}</span>}</button></form>
 }

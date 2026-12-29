@@ -25,7 +25,7 @@ const actionIcons={
 const reducedMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Every icon travels from its predecessor's centre, on one reversible timeline.
-function animateFan(root:HTMLDivElement,delay:number):Animation[]{
+function animateFan(root:HTMLDivElement,delay:number,buttonHeight:number):Animation[]{
   const icons=[...root.querySelectorAll<HTMLButtonElement>('.quick-category')];
   const [left,top,right]=icons.map(icon=>{
     const r=icon.querySelector('span')!.getBoundingClientRect();
@@ -33,7 +33,7 @@ function animateFan(root:HTMLDivElement,delay:number):Animation[]{
   });
   const radius=left.y-top.y;
   // The fan base sits 54px above the raised button's lower edge.
-  const initial={x:top.x,y:root.getBoundingClientRect().bottom+26};
+  const initial={x:top.x,y:root.getBoundingClientRect().bottom+54-buttonHeight/2};
   const starts=[initial,left,top],ends=[left,top,right];
   const timing={duration:FAN_MS,delay,fill:'both' as const};
   const animations:Animation[]=[];
@@ -65,7 +65,7 @@ function animateFan(root:HTMLDivElement,delay:number):Animation[]{
   return animations;
 }
 
-export default function QuickDock({financeDock,financeOverview,left,right,more}:{financeDock:boolean;financeOverview:boolean;left:ReactNode;right:ReactNode;more:ReactNode}){
+export default function QuickDock({financeDock,financeOverview,desktopDock=false,left,right,more}:{financeDock:boolean;financeOverview:boolean;desktopDock?:boolean;left:ReactNode;right:ReactNode;more:ReactNode}){
   const router=useRouter(),source=useContext(QuickFinanceContext);
   const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null),closeTrigger=useRef<HTMLButtonElement>(null),fan=useRef<HTMLDivElement>(null),sheet=useRef<HTMLDivElement>(null);
   const fanDelay=useRef(0);
@@ -144,7 +144,7 @@ export default function QuickDock({financeDock,financeOverview,left,right,more}:
     if(reducedMotion()||!fan.current)return;
     if(visible){
       fanAnimations.current.forEach(a=>a.cancel());
-      fanAnimations.current=animateFan(fan.current,fanDelay.current);
+      fanAnimations.current=animateFan(fan.current,fanDelay.current,closeTrigger.current?.getBoundingClientRect().height||56);
     }
     else if(timer.current)fanAnimations.current.forEach(a=>{if(a.playbackRate>0)a.reverse()});
   },[stage,visible]);
@@ -153,20 +153,20 @@ export default function QuickDock({financeDock,financeOverview,left,right,more}:
   // remains available if a user rotates or resizes the device.
   useEffect(()=>{
     const media=window.matchMedia('(min-width:1051px)');
-    const check=()=>{if(media.matches&&active.current&&stage!=='form')dismiss()};
+    const check=()=>{if(!desktopDock&&media.matches&&active.current&&stage!=='form')dismiss()};
     media.addEventListener('change',check);return()=>media.removeEventListener('change',check);
-  },[stage]);
+  },[stage,desktopDock]);
 
   const fanOpen=visible&&stage==='fan',sheetOpen=visible&&(['actions','loading','error'].includes(stage)||(stage==='form'&&!formReady)),pending=stage==='loading'||stage==='form';
   const motion={'--quick-lift-time':LIFT_MS+'ms','--quick-close-delay':returnDelay+'ms'} as CSSProperties;
   return <>
-    <nav className="dock quick-dock" aria-label="Admin navigation" data-finance={financeDock||undefined} style={motion} data-raised={visible||undefined} data-quick-open={isOpen||undefined}>
+    <nav className="dock quick-dock" aria-label="Admin navigation" data-desktop={desktopDock||undefined} data-finance={financeDock||undefined} style={motion} data-raised={visible||undefined} data-quick-open={isOpen||undefined}>
       <svg className="quick-dock-shape" viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true"><path d="M1 24Q1 2 23 2H112C128 2 130 2 160 2C190 2 192 2 208 2H297Q319 2 319 24V57Q319 79 297 79H23Q1 79 1 57Z"/></svg>
       {left}
       <button type="button" className="quick-dock-plus" ref={trigger} aria-label="Quick finance actions" aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="quick-finance-dialog" onClick={open}><Plus aria-hidden="true"/></button>
       {right}{more}
     </nav>
-    <dialog ref={dialog} id="quick-finance-dialog" className="quick-dock-dialog" aria-label="Quick finance actions" data-visible={visible||undefined} data-closing={closing&&timer.current!==undefined||undefined} data-stage={stage} style={motion} onCancel={e=>{if(e.target!==e.currentTarget)return;e.preventDefault();if(stage!=='form')dismiss()}} onClick={e=>{if(e.target===e.currentTarget&&stage!=='form')dismiss()}}>
+    <dialog ref={dialog} id="quick-finance-dialog" className="quick-dock-dialog" data-desktop={desktopDock||undefined} aria-label="Quick finance actions" data-visible={visible||undefined} data-closing={closing&&timer.current!==undefined||undefined} data-stage={stage} style={motion} onCancel={e=>{if(e.target!==e.currentTarget)return;e.preventDefault();if(stage!=='form')dismiss()}} onClick={e=>{if(e.target===e.currentTarget&&stage!=='form')dismiss()}}>
       <div ref={fan} className="quick-dock-fan" data-fan-stage={stage==='fan'||undefined} data-open={fanOpen||undefined} inert={!fanOpen}>
         <svg className="quick-dock-arc" viewBox="0 0 200 100" aria-hidden="true"><path pathLength="1" d="M0 100 A100 100 0 0 1 200 100"/></svg>
         {categories.map(({key,label,Icon})=><button key={key} className="quick-category" type="button" data-section={key} onClick={()=>selectCategory(key)}><span><Icon aria-hidden="true"/></span><b>{label}</b></button>)}
