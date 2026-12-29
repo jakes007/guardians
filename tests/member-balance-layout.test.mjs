@@ -19,3 +19,10 @@ test('Member Subs extends decorative artwork behind foreground content and focus
  assert.match(css,/member-balance-due\{grid-column:1\/-1;display:flex;justify-content:center/);assert.match(css,/member-balance-due strong\{font-size:clamp\(20px/);
  assert.match(css,/subs-recent \.book-row\{[^}]*row-gap:2px/);
 });
+
+test('Wine Bill hides the opening column without changing the member due balance or Member Subs columns',()=>{
+ const ledger=source('app/admin/finance/ledger.tsx'),subs=source('app/admin/finance/member-balances.tsx');
+ const wine=ledger.slice(ledger.indexOf('wine&&<article className="glass"><h2>Member balances'),ledger.indexOf("<article className={'glass'+"));
+ assert.doesNotMatch(wine,/<th[^>]*>Opening<\/th>|money\(p.opening\)/);assert.match(wine,/money\(p.charged\)/);assert.match(wine,/money\(p.paid\)/);assert.match(wine,/money\(Math.abs\(p.due\)\)/);
+ assert.match(subs,/'Opening','Subs','Extra','Paid','Due'/);
+});

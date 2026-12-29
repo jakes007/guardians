@@ -176,9 +176,9 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
     <div className={bank?'books bank':wine?'books':'books subs-books'}>
       {!bank&&!wine&&<MemberBalances members={members} ready={data?.period===period} onStatement={showStatement}/>}
       {wine&&<article className="glass"><h2>Member balances</h2>
-        {!filtered.length?<p>{ready?'No members found':'Loading member balances.'}</p>:<div className="book-table"><table><thead><tr><th>Player</th><th>Opening</th><th>Charged</th><th>Paid</th><th>Due</th></tr></thead>
+        {!filtered.length?<p>{ready?'No members found':'Loading member balances.'}</p>:<div className="book-table"><table><thead><tr><th scope="col">Player</th><th scope="col">Charged</th><th>Paid</th><th>Due</th></tr></thead>
           <tbody>{filtered.map(p=><tr key={p.id}><th><button onClick={()=>showStatement(p.id)}>{p.name}</button></th>
-            <td>{money(p.opening)}</td><td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
+            <td>{money(p.charged)}</td><td>{money(p.paid)}</td><td className={p.due>0?'due':'paid'}>{p.due<0?'Credit ':''}{money(Math.abs(p.due))}</td></tr>)}</tbody></table></div>}
       </article>}
       <article className={'glass'+(subs?' subs-recent':'')}>{subs?<div className="subs-recent-heading"><h2>Recent activity</h2><button type="button" className="subs-view-all" aria-expanded={activityExpanded} onClick={()=>{setActivityExpanded(v=>!v);if(activityExpanded){setPage(0);search('')}}}>{activityExpanded?'Show less':'View all'}<ArrowRight aria-hidden="true"/></button></div>:<h2>{bank?'Transactions':'Activity'}</h2>}
         {subs&&activityExpanded&&<div className="subs-activity-filter"><label><Search aria-hidden="true"/><input aria-label="Search records" placeholder="Search records" value={query} maxLength={240} onChange={e=>{setPage(0);search(e.target.value)}}/>{query&&<button type="button" aria-label="Clear record search" onClick={()=>{setPage(0);search('')}}><X/></button>}</label><button type="button" aria-label="Refresh records" disabled={busy||loading} onClick={()=>void refresh()}><RotateCw className={loading?'spin':''}/></button></div>}

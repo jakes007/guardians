@@ -5,7 +5,7 @@ import {LegStats} from './leg-stats';
 import {useStatsDismiss} from './stats-dismiss';
 import {useViewerCounts,ViewerCount} from './viewer-count';
 import Link from '@/app/page-link';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,ArrowUpRight,House,Maximize,Minimize,Table2,Radio,ChartNoAxesColumn,Trophy} from 'lucide-react';
 import type {Feed} from '@/lib/live-boards';
 import {scoreboardWinner} from '@/lib/scoring';
@@ -266,6 +266,34 @@ function Follow({eventId,board:b,status,close,direction,switchBoard,viewerCount}
 
 function ScoreDisplay({board,status,close,viewerCount}:{board:Board;status:string;close:()=>void;viewerCount?:number}){
   const [controls,setControls]=useState(true);
+  const displayRef=useRef<HTMLElement>(null);
+  // Mobile PWA/browser chrome and the native fullscreen transition can change
+  // the visible viewport independently of the layout viewport. Measure locally.
+  useLayoutEffect(()=>{
+    const el=displayRef.current,viewport=window.visualViewport;
+    if(!el)return;
+    function fit(){
+      if(!el||viewport&&viewport.scale!==1)return;
+      const height=Math.min(window.innerHeight,viewport?.height??window.innerHeight);
+      const width=Math.min(window.innerWidth,viewport?.width??window.innerWidth);
+      if(height<=0||width<=0)return;
+      el.style.setProperty('--score-visible-height',height+'px');
+      el.style.setProperty('--score-visible-width',width+'px');
+      el.style.setProperty('--score-visible-top',Math.max(0,viewport?.offsetTop??0)+'px');
+      el.style.setProperty('--score-visible-left',Math.max(0,viewport?.offsetLeft??0)+'px');
+    }
+    fit();
+    window.addEventListener('resize',fit);
+    viewport?.addEventListener('resize',fit);
+    viewport?.addEventListener('scroll',fit);
+    document.addEventListener('fullscreenchange',fit);
+    return ()=>{
+      window.removeEventListener('resize',fit);
+      viewport?.removeEventListener('resize',fit);
+      viewport?.removeEventListener('scroll',fit);
+      document.removeEventListener('fullscreenchange',fit);
+    };
+  },[]);
   useEffect(()=>{
     if(!controls)return;
     const timer=setTimeout(()=>{if(!document.activeElement?.matches('.score-display button:focus-visible'))setControls(false)},3500);
@@ -309,7 +337,7 @@ function ScoreDisplay({board,status,close,viewerCount}:{board:Board;status:strin
   }
   const wide=board.left.some(n=>n>=1000);
   const outcome=scoreboardWinner(board.legs,board.left,board.detail?.checkout??0,status.startsWith('Final')||!!board.detail?.finished);
-  return <main className="score-display" data-doubles={!!board.members||undefined} data-outcome={outcome?.kind} onClick={()=>setControls(true)}>
+  return <main ref={displayRef} className="score-display" data-doubles={!!board.members||undefined} data-outcome={outcome?.kind} onClick={()=>setControls(true)}>
     {board.players.map((name,i)=><section key={i}
       className={outcome?.player===i?(outcome.kind==='match'?'won':'leg-won'):status==='Live'&&board.detail?.turn===i?'throwing':''}>
       <h1>{outcome?.player===i&&<small>{outcome.kind==='match'?'Winner':'Leg winner'} | </small>}{board.members?<PairIdentity team={name} members={board.members[i]} primary={displayedMember(board,i)} active={status==='Live'&&board.detail?.turn===i}/>:name}</h1>
