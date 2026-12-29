@@ -40,7 +40,8 @@ async function readAccountsData(section:string,period:string,query:string,page:n
     if(summary&&(await tx.get(ledger.count())).data().count!==Object.keys(summary.index).length)summary=undefined;
     if(!summary){legacy=(await tx.get(ledger)).docs.map(entry);summary=summarizeLedger(legacy)}
     const view=ledgerView(summary,section,period,query,page,names,overview?6:24);
-    const ids=[...new Set([...view.ids,...(!overview&&section==='bank'&&view.bankOpening?[view.bankOpening]:[])])];
+    // Opening balances are reached through the original transaction history, so do not fetch the off-page entry.
+    const ids=view.ids;
     const byId=new Map((legacy??(ids.length?(await tx.getAll(...ids.map(id=>db.collection('clubLedger').doc(id)))).filter(doc=>doc.exists).map(entry):[])).map(row=>[row.id,row]));
     if(view.ids.some(id=>!byId.has(id)))throw Error('Ledger summary needs reconciliation');
     if(legacy&&(!saved.get('overflow')||boundedSummary(summary)))writeSummary(tx,ref,summary);

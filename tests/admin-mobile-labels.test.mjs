@@ -108,3 +108,12 @@ test('overview knight extends above the balance card without changing the card c
  assert.match(css,/\.finance-balance-content\{position:relative;z-index:1/);
  assert.ok(overview.includes('aria-label="View finance"'));
 });
+
+test('opening balance is retained in ledger history, not the routine action strip',()=>{
+ const source=readFileSync('app/admin/finance/ledger.tsx','utf8');
+ const actions=source.slice(source.indexOf('className="book-actions"'),source.indexOf('className="book-filter"'));
+ assert.doesNotMatch(actions,/Opening balance/);
+ assert.ok(actions.includes('Record payment')&&actions.includes('Add expense')&&actions.includes('Additional charge'));
+ assert.ok(source.includes('editableLedgerDraft(detail)')&&source.includes('Edit {detail.kind.toLowerCase()}'));
+ assert.match(source,/'Opening balance','Money in','Money out'/);
+});

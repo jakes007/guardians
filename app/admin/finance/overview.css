@@ -161,6 +161,6 @@
 .command .finance-overview .glass.finance-balance{overflow:visible}
 .command .finance-overview .finance-balance::before{border-radius:inherit}
 .command .finance-knight-art{position:absolute;z-index:0;top:-72px;right:0;bottom:0;width:min(44%,232px);overflow:hidden;border-radius:0 0 15px 0;pointer-events:none}
-.command .finance-knight-art .finance-knight{position:absolute;top:0;right:0;width:100%;height:auto;max-width:none;object-fit:contain;object-position:top right;opacity:.58;filter:saturate(.92) brightness(.93);mask-image:linear-gradient(to right,transparent 0%,#000 32%)}
+.command .finance-knight-art .finance-knight{position:absolute;top:0;right:0;width:100%;height:auto;max-width:none;object-fit:contain;object-position:top right;opacity:1;filter:none;mask-image:none}
 @media(max-width:950px){.command .finance-knight-art{top:-48px;width:min(43%,200px)}}
-@media(max-width:650px){.command .finance-knight-art{top:-43px;width:min(46%,170px)}.command .finance-knight-art .finance-knight{opacity:.48}}
+@media(max-width:650px){.command .finance-knight-art{top:-43px;width:min(46%,170px)}.command .finance-knight-art .finance-knight{mask-image:linear-gradient(to right,transparent 0%,#000 40%)}}

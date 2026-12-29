@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
-import {ArrowDownLeft,ChevronLeft,ChevronRight,Wallet,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
+import {ArrowDownLeft,ChevronLeft,ChevronRight,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
 import {accounts,allocation,clubDay,wineRoundingOptions,wineCustomPerMemberOption,wineEntryAmounts,editableLedgerDraft,type Entry,type Operation,type Draft} from '@/lib/ledger';
 import {accountsData,postEntry,editEntry,deleteEntry,accountStatement} from './actions';
 import {DialogSkeleton} from '@/app/modal-skeleton';
@@ -75,7 +75,6 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   function close(){if(!busy){setDateOpen(false);view('');change(undefined);inspect(undefined);fail('');ask(false)}}
   function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value,...(draft.kind==='Wine split'&&('amount' in value||'players' in value||('wineCustomPerMember' in value&&draft.wineRounding==='custom-per-member'))?{wineRounding:'original' as const}:{})})}}
   const ready=data.period===period&&data.query===query;
-  const bankOpening=bank?data.bankOpening:undefined;
   const totals=bank?data.bankTotals:null;
   const members=data.members;
   const debt=members.reduce((s,p)=>s+Math.max(0,p.due),0);
@@ -123,7 +122,6 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       <button className="bank-payment" onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
       <button className={bank?"bank-expense":"orange"} onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
       {!bank&&!wine&&<button className="additional-charge-button" onClick={()=>open('Additional charge')}><Plus/>Additional charge</button>}
-      <button className="opening" onClick={()=>bankOpening?inspect(bankOpening):open('Opening balance')}><Wallet/>Opening balance</button>
     </div>
     <div className="book-filter"><div>
       <button aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft/></button>

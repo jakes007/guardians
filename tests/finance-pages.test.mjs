@@ -179,3 +179,18 @@ test('additional charges preserve fixed subs, exact member debt, labels, bank an
  assert.deepEqual((await accountsData('subs')).members.find(v=>v.id===member),previous);
  assert.deepEqual((await accountsData('bank')).bankTotals,beforeBank);
 });
+
+test('opening balance remains an editable historical entry without an extra off-page read',async()=>{
+ globalThis.financeAdmin=true;
+ const draft={id:id(9100),kind:'Opening balance',category:'Bank',note:'',day:'2026-01-01',amount:'125.50',players:[],paidByClub:false,credit:false};
+ const opening=await postEntry(draft);assert.ok(opening);
+ reads.length=0;writes.length=0;
+ const payments=await accountsData('bank','','Synthetic bank entry');
+ assert.ok(payments.rows.length>0);
+ assert.equal(reads.filter(x=>x.startsWith('clubLedger/')).length,payments.rows.length);
+ assert.ok(!reads.includes('clubLedger/'+opening.id));assert.equal(writes.length,0);
+ const original=await accountsData('bank','','opening balance');
+ assert.ok(original.rows.some(r=>r.id===opening.id&&r.kind==='Opening balance'&&r.cents===12550));
+ const corrected=await editEntry({...draft,id:opening.id,amount:'125.75'},opening.created,0);assert.ok(corrected);assert.equal(corrected.cents,12575);
+ assert.equal((await accountsData('bank','','opening balance')).rows.find(r=>r.id===opening.id).cents,12575);
+});
