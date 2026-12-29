@@ -180,7 +180,7 @@ Use native Tab/Shift+Tab plus directional arrows (nearest row/column); Enter/Spa
 
 - The member My statement transaction list uses the dedicated statement grid, not the generic dashboard flex row; verify the actual player dashboard at narrow and desktop widths as well as admin.
 
-- On phones (650px or below), finance navigation and the Finance card spell the Bank transactions destination as Bank; tablet/desktop and accessible labels remain Bank transactions.
+- The bank ledger destination is now named Finance on all screen sizes.
 
 - Both admin header logout controls retain recessed press feedback until navigation. Sign-in after logout or session expiry fits the usable viewport with notice and all actions visible, with local measurement and compact spacing only when needed. Notice dismissal clamps the original top anchor to the available viewport. Only a genuinely too-small viewport or open keyboard can require accessible temporary scrolling.
 ## Route loading
@@ -189,3 +189,5 @@ Use native Tab/Shift+Tab plus directional arrows (nearest row/column); Enter/Spa
 - Member subs uses four individually raised, high-contrast metric tiles (subscriptions, additional charges, paid and outstanding), split into 2x2 at phone widths. Its balances panel occupies full content width and preserves exact five member amounts, with a clearly labelled statement button. Narrow content uses labelled two-column member cards with a separate due/credit/settled line; wide content uses aligned semantic table rows. Keep amount, filter, statement and pagination behavior unchanged; do not add reads or writes.
 
 - Assign loading boundaries only to leaf screens: admin overview, fixture list, player directory, finance section and details. Parent admin/fixtures/players/finance segments must not temporarily display the overview or another screen placeholder during child navigation. Overview uses a neutral role-independent title before authentication resolves.
+
+- Finance-focused overview is titled Overview. Retain existing ledger URLs and category identities. Put the club balance and income, expenses and outstanding figures first; money-in/out actions beneath the snapshot, cash flow and member-payment analysis next, recent activity below. Ledger pages place scoped totals above actions and records filters. The Finance balance has a raised hero and separately visible opening, money-in and money-out figures. Opening balance is a quieter action; all existing operations remain reachable. No data or query changes.

@@ -62,7 +62,7 @@ test('finance overview and ledger share transaction rows and local graph control
  assert.ok(row.includes('type="button" className="book-row"'));
  assert.ok(overview.includes("useState<PaymentTab>('subs')"));assert.ok(overview.includes('aria-pressed={tab===key} onClick={()=>select(key)}'));
  assert.ok(overview.includes("href={'/admin/finance/'+tab}"));assert.doesNotMatch(overview,/finance-ledger-links/);
- assert.ok(overview.includes('aria-label="View bank transactions"'));
+ assert.ok(overview.includes('aria-label="View finance"'));
  assert.ok(dashboard.includes("const financeDock=financeProfile||overviewMode==='finance'"));assert.ok(dashboard.includes("financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>"));
  assert.ok(dashboard.includes("!['Overview','Finance','Notifications'].includes(page)"));
 });
@@ -87,12 +87,15 @@ test('Record payment retains the shared green style on every finance ledger sect
  assert.ok(overview.includes('className="bank-payment"'));
  assert.match(css,/\.bank-payment\{background:#176348/);
 });
-test('bank navigation abbreviates only on phones and retains the full accessible name',()=>{
- const control=readFileSync('app/admin/control.tsx','utf8');
- const ledger=readFileSync('app/admin/finance/ledger.tsx','utf8');
+test('Finance is the existing bank destination at all sizes and figures lead the ledger',()=>{
+ const control=readFileSync('app/admin/control.tsx','utf8'),ledger=readFileSync('app/admin/finance/ledger.tsx','utf8'),dashboard=readFileSync('app/admin/dashboard.tsx','utf8');
  for(const source of [control,ledger]){
-   assert.match(source,/<span className="bank-label-wide">Bank transactions<\/span><span className="bank-label-mobile">Bank<\/span>/);
+   assert.ok(source.includes("['Member subs','Wine bill','Finance']"));
+   assert.doesNotMatch(source,/bank-label-wide|bank-label-mobile/);
  }
  assert.match(ledger,/aria-label=\{titles\[i\]\}/);
- assert.match(readFileSync('app/admin/control.css','utf8'),/@media\(max-width:650px\)\{\s*\.guardian-admin \.bank-label-wide\{display:none\}/);
+ assert.ok(dashboard.includes('<h1>Overview</h1>'));
+ assert.ok(ledger.indexOf('className="ledger-summary-region"')<ledger.indexOf('className="book-actions"'));
+ assert.ok(ledger.indexOf('className="book-actions"')<ledger.indexOf('className="book-filter"'));
+ assert.ok(ledger.includes('bank?[3,0,1,2][i]:i'));
 });

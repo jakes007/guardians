@@ -157,13 +157,13 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     </aside>
     <main>
       <header className="line">
-        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<>{financeProfile?'Fixtures':<Link href="/admin/fixtures">Fixtures</Link>}{eventName&&' | '+eventName}</>:finance||overviewMode==='finance'?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
+        <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<>{financeProfile?'Fixtures':<Link href="/admin/fixtures">Fixtures</Link>}{eventName&&' | '+eventName}</>:overviewMode==='finance'?'Overview':finance?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         <button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>
         <Link className="home-link" href="/home" aria-label="Home"><House/></Link>
         <SignOutForm iconOnly/>
       </header>
-      {overviewMode==='finance'&&<div className="line greeting dashboard-greeting"><h1>Finance overview</h1></div>}
+      {overviewMode==='finance'&&<div className="line greeting dashboard-greeting"><h1>Overview</h1></div>}
       {children||<>
         <div className="line greeting dashboard-greeting"><h1>Club control</h1><button className="calendar" onClick={()=>setPanel('Calendar')}><CalendarDays/>Calendar</button></div>
         {error&&<button role="alert" onClick={refresh}>{error} Retry</button>}

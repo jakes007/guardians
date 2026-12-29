@@ -17,7 +17,7 @@ function FinanceActions(){return <div className="finance-overview-actions">
   <Link className="bank-expense" href="/admin/finance/bank?action=expense"><Plus aria-hidden="true"/>Add expense</Link>
 </div>}
 
-const paymentTabs=[['subs','Member subs'],['wine','Wine bill'],['bank','Bank']] as const;
+const paymentTabs=[['subs','Member subs'],['wine','Wine bill'],['bank','Finance']] as const;
 type PaymentTab=typeof paymentTabs[number][0];
 function MemberPayments({data}:{data:Data}){
   const [tab,select]=useState<PaymentTab>('subs');
@@ -107,15 +107,16 @@ export default function FinanceOverview({data}:{data:Data|null}){
     <div className="finance-overview-top">
       <section className="glass finance-balance" aria-labelledby="finance-balance-title">
         <img src="/guardians/guardian-folded.webp" alt="" className="finance-knight"/>
-        <div className="finance-balance-content"><div className="finance-balance-heading"><h2 id="finance-balance-title">Club balance</h2><Link className="finance-balance-link" href="/admin/finance/bank" prefetch={false} aria-label="View bank transactions" title="View bank transactions"><ChevronRight aria-hidden="true"/></Link></div><strong className="finance-balance-value" data-negative={data.balance<0||undefined}>{money(data.balance)}</strong><p>{data.bankRecorded?'Recorded ledger balance | All dates':'No bank entries recorded'}</p><FinanceActions/></div>
+        <div className="finance-balance-content"><div className="finance-balance-heading"><h2 id="finance-balance-title">Club balance</h2><Link className="finance-balance-link" href="/admin/finance/bank" prefetch={false} aria-label="View finance" title="View finance"><ChevronRight aria-hidden="true"/></Link></div><strong className="finance-balance-value" data-negative={data.balance<0||undefined}>{money(data.balance)}</strong><p>{data.bankRecorded?'Recorded ledger balance | All dates':'No bank entries recorded'}</p></div>
       </section>
-      <MemberPayments data={data}/>
-    </div>
     <div className="finance-overview-metrics">
       <Link className="glass finance-metric finance-income" href="/admin/finance/bank"><ArrowDownLeft aria-hidden="true"/><span>Income<small>All dates</small></span><strong>{money(data.income)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
       <Link className="glass finance-metric finance-expense" href="/admin/finance/bank"><ArrowUpRight aria-hidden="true"/><span>Expenses<small>All dates</small></span><strong>{money(data.expenses)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
       <Link className="glass finance-metric finance-due" href="/admin/finance/subs"><Coins aria-hidden="true"/><span>Member outstanding<small>All dates</small></span><strong>{money(data.outstanding)}</strong><ChevronRight className="finance-metric-arrow" aria-hidden="true"/></Link>
     </div>
-    <div className="finance-overview-lower"><CashFlow months={data.cashFlow}/><RecentActivity rows={data.rows}/></div>
+    </div>
+    <FinanceActions/>
+    <div className="finance-overview-lower"><CashFlow months={data.cashFlow}/><MemberPayments data={data}/></div>
+    <RecentActivity rows={data.rows}/>
   </div>
 }

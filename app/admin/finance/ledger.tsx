@@ -11,7 +11,7 @@ import {TransactionRow,TransactionDetails,money,date} from './transaction-row';
 import {WineSplitOptions} from './wine-rounding';
 import {MemberBalanceSummary,MemberBalances} from './member-balances';
 
-const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Bank transactions'];
+const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Finance'];
 type Data=Awaited<ReturnType<typeof accountsData>>;
 export default function Ledger({section,action,initial}:{section:string;action?:string;initial:Data}){
   const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState(''),[page,setPage]=useState(0);
@@ -112,13 +112,19 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   };
   const create=bank?'Expense':wine?'Wine split':'Subscription';
   return <div className="ledger">
-    <div className={'book-title'+(!bank&&!wine?' subs-title':'')}><h1>{titles[index]}</h1><div>
-      <button className="opening" onClick={()=>bankOpening?inspect(bankOpening):open('Opening balance')}><Wallet/>Opening balance</button>
+    <div className="book-title"><h1>{titles[index]}</h1></div>
+    <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-label={titles[i]} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
+    <section className="ledger-summary-region" aria-label="Financial summary">
+      <div className="ledger-summary-heading"><h2>{bank?'Balance':wine?'Wine bill summary':'Member account summary'}</h2><span>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</span></div>
+    {!bank&&!wine?<MemberBalanceSummary members={members} ready={ready} loading={loading}/>:<div aria-busy={loading} className={bank?'book-summary bank-summary':'book-summary'}>{(bank?[period?'Closing balance':'Ledger balance','Opening balance','Money in','Money out']:['Charged','Paid','Outstanding']).map((label,i)=>
+      <div key={label} data-tone={bank?['balance','opening','income','expense'][i]:undefined}><span>{label}</span><strong>{ready?money((totals??[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[bank?[3,0,1,2][i]:i]):'-'}</strong></div>)}</div>}
+    </section>
+    <div className="book-actions" data-section={section} aria-label="Finance actions">
       <button className="bank-payment" onClick={()=>open('Payment')}><ArrowDownLeft/>Record payment</button>
       <button className={bank?"bank-expense":"orange"} onClick={()=>open(create)}><Plus/>{bank?'Add expense':wine?'Split bill':'Charge subs'}</button>
       {!bank&&!wine&&<button className="additional-charge-button" onClick={()=>open('Additional charge')}><Plus/>Additional charge</button>}
-    </div></div>
-    <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-label={titles[i]} aria-current={s===section?'page':undefined} key={s}><Icon/>{s==='bank'?<><span className="bank-label-wide">Bank transactions</span><span className="bank-label-mobile">Bank</span></>:titles[i]}</Link>})}</nav>
+      <button className="opening" onClick={()=>bankOpening?inspect(bankOpening):open('Opening balance')}><Wallet/>Opening balance</button>
+    </div>
     <div className="book-filter"><div>
       <button aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft/></button>
       <button aria-label={period?"Show all dates":"Show current month"} onClick={()=>{setPage(0);month(period?'':clubDay(Date.now()).slice(0,7))}}>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}{period&&<X aria-hidden='true'/>}</button>
@@ -129,8 +135,6 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     {notice&&<p role="status">{notice}</p>}
     {loadError&&<p role="alert">{loadError} <button onClick={()=>void refresh()}>Retry</button></p>}
     {loading&&<p role="status">Loading records…</p>}
-    {!bank&&!wine?<MemberBalanceSummary members={members} ready={ready} loading={loading}/>:<div aria-busy={loading} className={bank?'book-summary bank-summary':'book-summary'}>{(bank?['Opening balance','Money in','Money out',period?'Closing balance':'Ledger balance']:['Charged','Paid','Outstanding']).map((label,i)=>
-      <div key={label}><span>{label}</span><strong>{ready?money((totals??[members.reduce((s,p)=>s+p.charged,0),members.reduce((s,p)=>s+p.paid,0),debt])[i]):'-'}</strong></div>)}</div>}
     <div className={bank?'books bank':wine?'books':'books subs-books'}>
       {!bank&&!wine&&<MemberBalances members={filtered} ready={ready} onStatement={showStatement}/>}
       {wine&&<article className="glass"><h2>Member balances</h2>
