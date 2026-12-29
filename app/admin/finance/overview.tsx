@@ -2,9 +2,11 @@
 import {useRef,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from '@/app/page-link';
-import {ArrowDown,ArrowRight,ArrowUp,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,Eye,EyeOff,RotateCw,ShoppingCart,Users,Wallet,Wine,X} from 'lucide-react';
+import {ArrowDown,ArrowRight,ArrowUp,ChevronRight,Eye,EyeOff,House,RotateCw,ShoppingCart,Users,Wallet,Wine,X} from 'lucide-react';
 import type {Entry} from '@/lib/ledger';
 import {TransactionDetails,date} from './transaction-row';
+import FinancePeriodPicker from './period-picker';
+import SignOutForm from '../sign-out-form';
 import type {FinanceOverview as Overview} from '@/lib/finance-dashboard';
 
 type Data=Overview&{rows:Entry[]};
@@ -18,36 +20,14 @@ const amount=(cents:number,exact=false)=>{
 };
 const bankLink=(period:string)=>'/admin/finance/bank'+(period?'?month='+period:'');
 
-function FinanceHeader({period,current}:{period:string;current:string}){
-  const picker=useRef<HTMLDialogElement>(null);
-  const [year,setYear]=useState(Number((period||current).slice(0,4)));
-  const [pending,start]=useTransition();
-  const router=useRouter();
-  function change(month:string){
-    picker.current?.close();
-    if(month!==period)start(()=>router.replace('/admin?dashboard=finance&month='+(month||'all'),{scroll:false}));
-  }
-  return <header className="finance-header">
-    <Link href="/home" aria-label="Home"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></Link>
+function FinanceHeader({period,current,financeProfile}:{period:string;current:string;financeProfile:boolean}){
+  return <header className={'finance-header'+(financeProfile?' finance-profile-header':'')}>
+    {financeProfile?<img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>:<Link href="/home" aria-label="Home"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></Link>}
     <h1>Finance</h1>
-    <button type="button" className="finance-period" aria-haspopup="dialog" disabled={pending} aria-busy={pending} onClick={()=>{
-      setYear(Number((period||current).slice(0,4)));
-      picker.current?.showModal();
-    }}><CalendarDays aria-hidden="true"/>{pending?'Loading…':period?fullMonth(period):'All dates'}<ChevronDown aria-hidden="true"/></button>
-    <dialog className="finance-picker" aria-label="Finance month" ref={picker} onClick={e=>{if(e.target===e.currentTarget)picker.current?.close()}}>
-      <div>
-        <div className="line"><h2>Finance month</h2><button aria-label="Close" onClick={()=>picker.current?.close()}><X/></button></div>
-        <div className="line"><button aria-label="Previous year" disabled={year<=1000} onClick={()=>setYear(year-1)}><ChevronLeft/></button><strong>{year}</strong><button aria-label="Next year" disabled={year>=9999} onClick={()=>setYear(year+1)}><ChevronRight/></button></div>
-        <div className="finance-months">{Array.from({length:12},(_,i)=>{
-          const value=year+'-'+String(i+1).padStart(2,'0');
-          return <button key={value} aria-pressed={period===value} aria-current={value===current?'date':undefined} onClick={()=>change(value)}>{shortMonth(value)}</button>;
-        })}</div>
-        <div className="finance-period-options"><button onClick={()=>change('')}>All dates</button><button className="orange" onClick={()=>change(current)}>This month</button></div>
-      </div>
-    </dialog>
+    <FinancePeriodPicker period={period} current={current} desktopOnly={financeProfile}/>
+    {financeProfile&&<><Link className="home-link finance-profile-home" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></>}
   </header>;
 }
-
 function Balance({data,period}:{data:Data;period:string}){
   const [hidden,hide]=useState(false);
   const balance=amount(data.balance,true);
@@ -140,11 +120,11 @@ function RecentActivity({rows,period}:{rows:Entry[];period:string}){
   </section>;
 }
 
-export default function FinanceOverview({data,period,current}:{data:Data|null;period:string;current:string}){
+export default function FinanceOverview({data,period,current,financeProfile=false}:{data:Data|null;period:string;current:string;financeProfile?:boolean}){
   const router=useRouter();
   const [retrying,retry]=useTransition();
   return <div className="finance-overview">
-    <FinanceHeader period={period} current={current}/>
+    <FinanceHeader period={period} current={current} financeProfile={financeProfile}/>
     {!data?<section className="glass finance-unavailable" aria-label="Finance overview unavailable">
       <h2>Finance data unavailable</h2><p>Balances could not be loaded.</p>
       <button type="button" disabled={retrying} onClick={()=>retry(()=>router.refresh())}><RotateCw aria-hidden="true"/>{retrying?'Refreshing':'Retry'}</button>

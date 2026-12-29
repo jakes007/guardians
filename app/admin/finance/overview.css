@@ -174,3 +174,33 @@
  .command .finance-overview .finance-account .finance-due{font-size:clamp(13px,3.7cqi,17px)}
 }
 .guardian-admin.command .dock-menu .more-links form button{width:100%;min-height:48px;justify-content:flex-start;color:var(--white)}
+
+/* Finance-profile navigation: the same month picker at both responsive locations. */
+.guardian-admin.command dialog.finance-picker{
+  position:fixed;margin:auto;background:#111529;border:1px solid #9aa5df55;border-radius:20px;
+  width:min(92vw,390px);max-height:88dvh;overflow:auto;overscroll-behavior:contain
+}
+.guardian-admin.command dialog.finance-picker>div{display:grid;gap:14px}
+.guardian-admin.command dialog.finance-picker button{justify-content:center;border-radius:12px;padding:8px;min-width:44px}
+.guardian-admin.command dialog.finance-picker :is(.finance-months,.finance-period-options){display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.guardian-admin.command dialog.finance-picker .finance-period-options{grid-template-columns:1fr 1fr}
+.guardian-admin.command dialog.finance-picker .finance-months [aria-current]{color:var(--orange);font-weight:750}
+.guardian-admin.command dialog.finance-picker .finance-months [aria-pressed=true]{background:var(--blue);color:white;box-shadow:none}
+.guardian-admin.command .finance-profile-header>img{flex:none}
+.guardian-admin.command .finance-profile-header .finance-profile-home{width:44px;height:44px;min-width:44px;display:grid;place-items:center;padding:0;border:1px solid var(--edge);border-radius:50%;color:var(--orange)}
+.guardian-admin.command .finance-profile-header .finance-profile-home svg{width:21px;height:21px}
+.guardian-admin.command .finance-profile-header .header-logout{margin:0;flex:none}
+.guardian-admin.command .finance-profile-header .finance-profile-home:active{box-shadow:var(--press-inset);transform:scale(.96)}
+@media(max-width:1050px){
+  .guardian-admin.command .finance-profile-header .finance-period-desktop{display:none}
+  .guardian-admin.command .finance-profile-header h1{flex:1;min-width:0}
+  .guardian-admin.command .finance-profile-header .finance-profile-home,.guardian-admin.command .finance-profile-header .header-logout button{width:44px;height:44px;min-width:44px}
+  .guardian-admin.command .dock.quick-dock>.finance-dock-calendar{font-size:clamp(10px,2.6vw,13px);white-space:nowrap}
+}
+@media(min-width:1051px){
+  .command:not(.folded) .finance-profile-header>img{display:none}
+  .command:not(.folded) .finance-profile-header .finance-profile-home{display:grid}
+}
+
+/* The calendar is not a dock button: retain its normal dialog typography, including at 320px. */
+.guardian-admin.command .dock[data-finance] dialog.finance-picker button{font-size:inherit}

@@ -14,7 +14,7 @@ export default async function AdminPage({searchParams}:{searchParams:Promise<{da
     const current=clubDay(Date.now()).slice(0,7);
     const period=month==='all'?'':typeof month==='string'&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)?month:current;
     const data=await financeDashboardData(period).catch(()=>null);
-    return <Dashboard profileMode={user.dashboardMode} name={user.name||'Admin'} overviewMode="finance"><FinanceOverview data={data} period={period} current={current}/></Dashboard>;
+    return <Dashboard profileMode={user.dashboardMode} name={user.name||'Admin'} overviewMode="finance" financePeriod={period} financeCurrent={current}><FinanceOverview data={data} period={period} current={current} financeProfile={user.dashboardMode==='finance'}/></Dashboard>;
   }
   return <Dashboard profileMode={user.dashboardMode} name={user.name||'Admin'} overviewMode="club"/>;
 }

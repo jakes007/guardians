@@ -64,7 +64,7 @@ test('finance overview opens the ledger, shares transaction details and keeps ch
  assert.ok(overview.includes("href={'/admin/finance/'+section}")&&overview.includes('href={bank}'));
  assert.ok(overview.includes('Show balance')&&overview.includes('Hide balance'));
  assert.ok(dashboard.includes("page==='Finance'?'/admin?dashboard=finance'"));
- assert.ok(dashboard.includes("const financeDock=financeProfile||overviewMode==='finance'"));assert.ok(dashboard.includes("left={<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>}"));assert.ok(dashboard.includes("right={nav(financeDock?'Notifications':'Live boards')}"));
+ assert.ok(dashboard.includes("const financeDock=financeProfile||overviewMode==='finance'"));assert.ok(dashboard.includes("<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>}"));assert.ok(dashboard.includes("nav(financeDock?'Notifications':'Live boards')"));
  assert.ok(dashboard.includes("!['Overview','Finance','Notifications'].includes(page)"));
 });
 test('finance navigation visibility follows verified account profile, not overview query, on every admin shell',()=>{
@@ -119,4 +119,21 @@ test('opening balance is retained in ledger history, not the routine action stri
  assert.ok(actions.includes('Record payment')&&actions.includes('Add expense')&&actions.includes('Additional charge'));
  assert.ok(source.includes('editableLedgerDraft(detail)')&&source.includes('Edit {detail.kind.toLowerCase()}'));
  assert.match(source,/'Opening balance','Money in','Money out'/);
+});
+
+test('finance-profile dock has Finance, Notifications, quick actions, month and Settings only; preview stays unchanged',()=>{
+ const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),overview=readFileSync('app/admin/finance/overview.tsx','utf8'),picker=readFileSync('app/admin/finance/period-picker.tsx','utf8'),css=readFileSync('app/admin/finance/overview.css','utf8');
+ assert.ok(dashboard.includes("left={financeProfile?<>{nav('Finance')}{nav('Notifications')}</>"));
+ assert.ok(dashboard.includes('right={financeProfile?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome}/>'));
+ assert.ok(dashboard.includes("more={financeProfile?nav('Settings'):"));
+ assert.ok(dashboard.includes("panel==='More'&&!financeProfile"));
+ assert.ok(dashboard.includes('{!financeProfile&&<button className="finder"'));
+ assert.ok(overview.includes('desktopOnly={financeProfile}'));
+ assert.ok(overview.includes('className="home-link finance-profile-home" href="/home"'));
+ assert.ok(overview.includes('<SignOutForm iconOnly/>'));
+ assert.ok(css.includes('.finance-profile-header .finance-period-desktop{display:none}'));
+ assert.ok(picker.includes("shortMonth(period)")&&picker.includes("period.slice(2,4)"));
+ for(const original of ['Previous year','Next year','All dates','This month','Finance month'])assert.ok(picker.includes(original));
+ assert.match(picker,/router\.replace\('\/admin\?dashboard=finance&month='/);
+ assert.doesNotMatch(picker,/readDashboard|accountsData|financeDashboardData|firestore/);
 });

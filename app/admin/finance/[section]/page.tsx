@@ -10,5 +10,5 @@ export default async function Page({params,searchParams}:{params:Promise<{sectio
   if(!['subs','wine','bank'].includes(section))notFound();
   const period=typeof month==='string'&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)?month:'';
   const data=await accountsData(section,period);
-  return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} finance><Ledger key={section+period} section={section} action={action} initial={data}/></Dashboard>;
+  return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} finance financePeriod={period}><Ledger key={section+period} section={section} action={action} initial={data}/></Dashboard>;
 }
