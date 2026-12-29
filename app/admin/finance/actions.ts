@@ -49,6 +49,8 @@ async function readAccountsData(section:string,period:string,query:string,page:n
     return {...rest,section,period,query,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null,...(overview?{overview:financeOverview(summary,clubDay(Date.now()))}:{})};
   });
 }
+// Quick-entry forms need only registered names, not a ledger page or rollup.
+export async function financeQuickActionNames(){await requireAdmin();return ledgerNames();}
 export async function accountsData(section='subs',period='',query='',page=0){
   return readAccountsData(section,period,query,page);
 }

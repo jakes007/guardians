@@ -12,7 +12,7 @@ const hook=registerHooks({resolve(name,ctx,next){
  if(name==='@/lib/finance-description')return next(new URL('../lib/finance-description.ts',import.meta.url).href,ctx);
  return next(name,ctx)
 }});
-const {accountsData,financeDashboardData,postEntry,editEntry,deleteEntry}=await import('../app/admin/finance/actions.ts');
+const {accountsData,financeDashboardData,financeQuickActionNames,postEntry,editEntry,deleteEntry}=await import('../app/admin/finance/actions.ts');
 const {ledgerSummaryPath,decodeLedgerSummary,memberLedgerBalances}=await import('../lib/ledger-summary.ts');
 hook.deregister();
 const id=n=>String(n).padStart(36,'0');
@@ -25,6 +25,14 @@ const query=name=>({name,orderBy(){return this},select(){return this},count(){re
 function read(q){if(q.path){reads.push(q.path);return snap(q.path)}const docs=[...rows.keys()].filter(p=>p.startsWith(q.name+'/')).map(snap);if(q.aggregate){reads.push('count:'+q.name);return {data:()=>({count:docs.length})}}reads.push('scan:'+q.name);return {docs}}
 const tx={get:async q=>read(q),getAll:async(...refs)=>refs.map(read),set(r,v){writes.push(r.path);rows.set(r.path,structuredClone(v))},create(r,v){assert(!rows.has(r.path));this.set(r,v)},delete(r){writes.push(r.path);rows.delete(r.path)}};
 globalThis.financeServices={db:{doc:ref,collection:query,runTransaction:async fn=>fn(tx)}};globalThis.financeAdmin=true;
+test('quick entry reads only cached registered names and requires admin',async()=>{
+ reads.length=0; writes.length=0; globalThis.financeAdmin=true;
+ const names=await financeQuickActionNames();assert.equal(names[member],'Test Member');
+ assert.deepEqual(reads,['scan:players']);assert.equal(writes.length,0);
+ reads.length=0;assert.deepEqual(await financeQuickActionNames(),names);assert.equal(reads.length,0);
+ globalThis.financeAdmin=false;await assert.rejects(financeQuickActionNames(),/denied/);assert.equal(reads.length,0);globalThis.financeAdmin=true;
+});
+
 test('ledger migration reconciles all rows, uses selected page reads, and atomically posts/deletes exact rollups',async()=>{
  const first=await accountsData('subs');assert.equal(first.rows.length,24);assert.equal(first.total,60);assert.equal(first.members[0].due,6000);assert.equal(writes.length,1);assert.equal(writes[0],ledgerSummaryPath);
  reads.length=0;const second=await accountsData('subs','','',1);assert.equal(second.rows.length,24);assert.equal(second.members[0].due,6000);assert.equal(reads.filter(s=>s.startsWith('clubLedger/')).length,24);assert(!reads.includes('scan:clubLedger'));

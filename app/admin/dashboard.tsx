@@ -10,6 +10,9 @@ import { changePassword, logout, readDashboard } from './actions';
 import './dashboard.css';
 import './control.css';
 import './finance/overview.css';
+import './finance/finance.css';
+import QuickDock from './quick-dock';
+import {QuickFinanceContext,type QuickLedgerAccess} from './finance/quick-finance-context';
 import {liveBoards} from './fixtures/actions';
 import {ClubCalendar} from './calendar';
 import {Control} from './control';
@@ -28,6 +31,7 @@ function SignOutForm({iconOnly=false}:{iconOnly?:boolean}){
   return <form action={logout} className={iconOnly?'header-logout':undefined} onSubmit={()=>setPending(true)}><button aria-label={pending?'Signing out':'Sign out'} title="Sign out" disabled={pending} aria-busy={pending}><LogOut aria-hidden="true"/>{!iconOnly&&<span>{pending?'Signing out.':'Sign out'}</span>}</button></form>
 }
 export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false,notifications=false,overviewMode,profileMode}:{notifications?:boolean;finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode;overviewMode?:AdminDashboardMode;profileMode:AdminDashboardMode}) {
+  const quickSource=useRef<QuickLedgerAccess|null>(null);
   const financeProfile=profileMode==='finance';
   const visibleNavigation=financeProfile?navigation.filter(page=>!['Fixtures','Live boards','Rankings'].includes(page)):navigation;
   const [fold,setFold]=useState(false);
@@ -138,7 +142,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     </section>);
   const newEvent=<Link className="orange new-link" href="/admin" onClick={()=>setPanel('')}><Plus/>Create fixtures</Link>;
   const signOut=<SignOutForm/>;
-  return <div className={'guardian-admin command'+(fold?' folded':'')} onPointerLeave={clearLight} onPointerCancel={clearLight} onPointerMove={e=>{
+  return <QuickFinanceContext.Provider value={quickSource}><div className={'guardian-admin command'+(fold?' folded':'')} onPointerLeave={clearLight} onPointerCancel={clearLight} onPointerMove={e=>{
     if(e.pointerType==='touch')return clearLight();
     const target=(e.target as Element).closest<HTMLElement>('button,a,.glass,.player-surface,summary');
     if(target!==lit.current)clearLight();
@@ -170,7 +174,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         <Control/>
       </>}
     </main>
-    <nav className="dock" data-finance={financeDock||undefined}>{financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>:navigation.slice(0,3).map(nav)}<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button></nav>
+    <QuickDock financeDock={financeDock} financeOverview={overviewMode==='finance'} left={<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>} right={nav(financeDock?'Notifications':'Live boards')} more={<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button>}/>
     <dialog id="admin-panel-dialog" aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar data-loading-modal calendar-data-modal':panel==='Search'||panel==='Live boards'?'panel-dialog data-loading-modal':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
       {panel==='More'&&<div className="more-links">{(financeDock?visibleNavigation.filter(page=>!['Overview','Finance','Notifications'].includes(page)):visibleNavigation.slice(3)).map(page=>nav(page))}</div>}
@@ -201,5 +205,5 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
 
       </div>
     </dialog>
-  </div>;
+  </div></QuickFinanceContext.Provider>;
 }

@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
 import {ArrowDownLeft,ChevronLeft,ChevronRight,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
 import {accounts,allocation,clubDay,wineRoundingOptions,wineCustomPerMemberOption,wineEntryAmounts,editableLedgerDraft,type Entry,type Operation,type Draft} from '@/lib/ledger';
@@ -10,10 +10,13 @@ import {capitalizeFinanceDescription} from '@/lib/finance-description';
 import {TransactionRow,TransactionDetails,money,date} from './transaction-row';
 import {WineSplitOptions} from './wine-rounding';
 import {MemberBalanceSummary,MemberBalances} from './member-balances';
+import {QuickFinanceContext,type QuickOperation} from './quick-finance-context';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Finance'];
 type Data=Awaited<ReturnType<typeof accountsData>>;
-export default function Ledger({section,action,initial}:{section:string;action?:string;initial:Data}){
+type QuickEntry={operation:QuickOperation;names:Record<string,string>;onClose:()=>void;onSaved:()=>void};
+export default function Ledger({section,action,initial,quick}:{section:string;action?:string;initial?:Data;quick?:QuickEntry}){
+  const source=useContext(QuickFinanceContext);
   const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState(''),[page,setPage]=useState(0);
   const [loading,setLoading]=useState(false),[loadError,setLoadError]=useState('');
   const request=useRef(0),last=useRef(JSON.stringify(['','',0]));
@@ -36,10 +39,17 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     return ()=>{selectedReport.current++};
   },[member,account,period]);
   async function refresh(){
+    if(quick)return;
     const token=++request.current;setLoading(true);setLoadError('');
     try{const value=await accountsData(section,period,query,page);if(token===request.current)set(value)}catch{if(token===request.current)setLoadError('Could not refresh records. Try again.')}finally{if(token===request.current)setLoading(false)}
   }
   useEffect(()=>{
+    if(!source||quick||!data)return;
+    const registration={names:data.names,refresh};source.current=registration;
+    return ()=>{if(source.current===registration)source.current=null};
+  });
+  useEffect(()=>{
+    if(quick)return;
     const key=JSON.stringify([period,query,page]);if(key===last.current)return;
     last.current=key;++request.current;setLoading(true);
     const timer=setTimeout(()=>void refresh(),query?300:0);
@@ -50,7 +60,8 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     if(dialog.current)dialog.current.scrollTop=0;
   }
   const editing=!!detail&&!!draft;
-  const editNames=editing?{...detail.names,...data.names}:data.names;
+  const names=data?.names??quick?.names??{};
+  const editNames=editing?{...detail.names,...names}:names;
   const people=Object.keys(editNames).sort((a,b)=>editNames[a].localeCompare(editNames[b]));
   function beginEdit(row:Entry){
     const next=editableLedgerDraft(row);if(!next||busy)return;
@@ -63,23 +74,24 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     change({id:crypto.randomUUID(),credit:false,kind,category:bank&&kind==='Opening balance'?'Bank':bank&&kind==='Payment'?'Member subs':accounts[index],note:'',day:clubDay(Date.now()),amount:'',players:[],paidByClub:false,...(kind==='Wine split'?{wineRounding:'original' as const}:{})});
   }
   useEffect(()=>{
+    if(quick){open(quick.operation);return}
     if(location.search&&(action==='payment'||action==='expense')){
       open(action==='payment'?'Payment':'Expense');
       history.replaceState(history.state,'',location.pathname);
     }
-  },[action]);
+  },[action,quick?.operation]);
   useEffect(()=>{
     if(draft||detail||member){if(!dialog.current?.open)dialog.current?.showModal()}
     else dialog.current?.close();
   },[!!draft,!!detail,!!member]);
-  function close(){if(!busy){setDateOpen(false);view('');change(undefined);inspect(undefined);fail('');ask(false)}}
+  function close(){if(!busy){setDateOpen(false);view('');change(undefined);inspect(undefined);fail('');ask(false);if(quick){dialog.current?.close();quick.onClose()}}}
   function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value,...(draft.kind==='Wine split'&&('amount' in value||'players' in value||('wineCustomPerMember' in value&&draft.wineRounding==='custom-per-member'))?{wineRounding:'original' as const}:{})})}}
-  const ready=data.period===period&&data.query===query;
-  const totals=bank?data.bankTotals:null;
-  const members=data.members;
+  const ready=data?.period===period&&data.query===query;
+  const totals=bank?data?.bankTotals:null;
+  const members=data?.members??[];
   const debt=members.reduce((s,p)=>s+Math.max(0,p.due),0);
   const matches=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
-  const list=ready?data.rows:[];
+  const list=ready?data?.rows??[]:[];
   const filtered=ready?members.filter(p=>matches(p.name)):[];
   const additional=draft?.kind==='Additional charge';
   const split=draft&&allocation(additional?draft:{...draft,note:'preview'});
@@ -90,7 +102,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
   const needsPlayer=draft&&((opening&&draft.category!=='Bank')||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Additional charge'||draft.kind==='Payment');
   async function save(){
     if(busy)return;
-    if(!editing&&opening&&!bank&&data.openingMembers[draft.players[0]]){
+    if(!editing&&opening&&!bank&&data?.openingMembers[draft.players[0]]){
       fail('This player already has an opening balance. Delete the existing entry before replacing it.');return;
     }
     if(draft?.kind==='Wine split'&&!draft.wineRounding){fail('Choose an amount option before splitting the bill.');return}
@@ -100,6 +112,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
       const normalized=draft&&(draft.category==='Other'||additional)?{...draft,note:capitalizeFinanceDescription(draft.note)}:draft;
       const ok=normalized?detail?await editEntry(normalized,detail.created,detail.revision??0):await postEntry(normalized):detail&&await deleteEntry(detail.id,detail.created,detail.revision??0);
       if(!ok){fail(editing?'Could not save changes. Refresh to check whether this entry was changed, or review the details.':bank&&opening?'Refresh the ledger to check for an existing bank opening balance.':'Check the entry and selected members.');return}
+      if(quick){dialog.current?.close();quick.onSaved();return}
       close();say(editing?'Entry updated':draft?'Entry recorded':'Entry deleted');
       await refresh();
     }catch{fail('Could not confirm the entry. Retry or refresh to check the ledger.')}
@@ -110,7 +123,8 @@ export default function Ledger({section,action,initial}:{section:string;action?:
     setPage(0);month(new Date(Date.UTC(y,m-1+step,1)).toISOString().slice(0,7));
   };
   const create=bank?'Expense':wine?'Wine split':'Subscription';
-  return <div className="ledger">
+  return <div className={quick?"ledger quick-entry":"ledger"}>
+    {!quick&&data&&<>
     <div className="book-title"><h1>{titles[index]}</h1></div>
     <nav className="finance-destinations">{tabs.map((s,i)=>{const Icon=[Coins,Wine,Landmark][i];return <Link href={'/admin/finance/'+s} aria-label={titles[i]} aria-current={s===section?'page':undefined} key={s}><Icon/>{titles[i]}</Link>})}</nav>
     <section className="ledger-summary-region" aria-label="Financial summary">
@@ -146,6 +160,7 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {data.total>data.size&&<div className="ledger-pages" aria-label="Transaction pages"><button disabled={loading||data.page===0} onClick={()=>setPage(data.page-1)} aria-label="Previous transaction page"><ChevronLeft/></button><span>{data.page*data.size+1}–{Math.min(data.total,(data.page+1)*data.size)} of {data.total}</span><button disabled={loading||(data.page+1)*data.size>=data.total} onClick={()=>setPage(data.page+1)} aria-label="Next transaction page"><ChevronRight/></button></div>}
       </article>
     </div>
+    </>}
     <dialog ref={dialog} className={member?"statement":undefined} aria-label={member?"Player statement":editing?'Edit '+draft.kind.toLowerCase():draft?.kind||'Entry details'} onCancel={e=>{e.preventDefault();close()}}><div>
       <div className="line"><h2>{member?'Player statement':editing?'Edit '+draft.kind.toLowerCase():draft?.kind||detail?.kind}</h2><button aria-label="Close" disabled={busy} onClick={close}><X/></button></div>
       {draft&&<form noValidate onSubmit={e=>{e.preventDefault();void save()}}>
@@ -171,12 +186,13 @@ export default function Ledger({section,action,initial}:{section:string;action?:
         {additional&&<div className="additional-preview" aria-live="polite"><div><span>Total additional charges</span><strong>{split?money(Object.values(split.shares).reduce((a,b)=>a+b,0)):'—'}</strong></div><small>Added to member balances, separately from subscriptions. No bank movement until payment is recorded.</small></div>}
         {draft.kind==='Wine split'&&<WineSplitOptions options={wineOptions} selected={draft.wineRounding} onSelect={mode=>patch({wineRounding:mode??'original'})} custom={customWine} customAmount={draft.wineCustomPerMember??""} onCustomAmount={value=>patch({wineCustomPerMember:value})} busy={busy}/>}
         {draft.kind==='Wine split'&&<button type="button" aria-pressed={draft.paidByClub} onClick={()=>patch({paidByClub:!draft.paidByClub})}>{draft.paidByClub&&<Check/>}Paid from club bank account</button>}
-        <button disabled={busy||((draft.kind==='Wine split'||additional)&&!split)} className="orange">{busy?'Saving…':editing?'Save changes':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':(draft.kind==='Subscription'||additional)?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
+        <button disabled={busy||((draft.kind==='Wine split'||additional)&&!split)} className={quick&&draft.kind==="Payment"?"quick-entry-payment":quick&&draft.kind==="Expense"?"quick-entry-expense":"orange"}>{busy?'Saving…':editing?'Save changes':opening?'Save opening balance':draft.kind==='Wine split'?'Split bill':(draft.kind==='Subscription'||additional)?'Charge members':'Record '+draft.kind.toLowerCase()}</button>
+        {quick&&<button type="button" className="entry-cancel" disabled={busy} onClick={close}>Cancel</button>}
         {editing&&<button type="button" className="entry-cancel" disabled={busy} onClick={()=>{change(undefined);fail('')}}>Cancel</button>}
       </form>}
       {member&&!report&&!error&&<DialogSkeleton label="Loading statement" rows={7} tabs/>}
       {member&&report&&<>
-        <h3>{data.names[member]||detail?.names[member]||data.members.find(r=>r.id===member)?.name}</h3>
+        <h3>{names[member]||detail?.names[member]||members.find(r=>r.id===member)?.name}</h3>
         <div className="book-options">{['',...accounts.slice(0,2)].map(a=><button key={a} aria-pressed={account===a} onClick={()=>select(a)}>{a||'All'}</button>)}</div>
         <div className="line"><span>{period?new Date(period+'-01T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'All dates'}</span><span>Opening {money(report.opening)}</span></div>
         <div className="book-summary">{['Charges','Payments',report.closing<0?'Credit':'Due'].map((label,i)=><div key={label}><span>{label}</span><strong>{money([report.charges,report.payments,Math.abs(report.closing)][i])}</strong></div>)}</div>

@@ -63,7 +63,7 @@ test('finance overview and ledger share transaction rows and local graph control
  assert.ok(overview.includes("useState<PaymentTab>('subs')"));assert.ok(overview.includes('aria-pressed={tab===key} onClick={()=>select(key)}'));
  assert.ok(overview.includes("href={'/admin/finance/'+tab}"));assert.doesNotMatch(overview,/finance-ledger-links/);
  assert.ok(overview.includes('aria-label="View finance"'));
- assert.ok(dashboard.includes("const financeDock=financeProfile||overviewMode==='finance'"));assert.ok(dashboard.includes("financeDock?<>{nav('Overview')}{nav('Finance')}{nav('Notifications')}</>"));
+ assert.ok(dashboard.includes("const financeDock=financeProfile||overviewMode==='finance'"));assert.ok(dashboard.includes("left={<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>}"));assert.ok(dashboard.includes("right={nav(financeDock?'Notifications':'Live boards')}"));
  assert.ok(dashboard.includes("!['Overview','Finance','Notifications'].includes(page)"));
 });
 test('finance navigation visibility follows verified account profile, not overview query, on every admin shell',()=>{
