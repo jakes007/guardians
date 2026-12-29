@@ -6,12 +6,12 @@ test('curved mobile dock has three category choices and preserves all seven crea
  assert.ok(dock.includes('quick-dock-shape'));assert.ok(css.includes('repeat(5,minmax(0,1fr))'));
  for(const label of ['Member subs','Wine bill','Finance','Record payment','Charge subs','Additional charge','Split bill','Add expense'])assert.ok(dock.includes(label),label);
  assert.ok(dock.includes('prefetch={false}'));assert.ok(dock.includes('aria-haspopup="dialog"'));
- assert.ok(css.includes('calc(var(--order)*42ms)'));assert.ok(css.includes('calc((2 - var(--order))*42ms)'));assert.ok(css.includes('blur(2.5px)'));
- assert.ok(css.includes('prefers-reduced-motion:reduce'));
+ assert.ok(dock.includes('M0 100 A100 100 0 0 1 200 100'));assert.ok(dock.includes('starts=[initial,left,top]'));assert.ok(dock.includes('a.reverse()'));assert.ok(css.includes('var(--fan-radius) * 2'));assert.ok(css.includes('blur(2.5px)'));
+ assert.ok(css.includes('prefers-reduced-motion:reduce'));assert.ok(css.includes('translate:-50% 0;transform:none!important;scale:1!important'));
 });
 test('fan and category changes are local; final form reuses ledger and names',()=>{
  assert.ok(dock.includes("next.kind==='Expense'?{}:source?.current?.names??await financeQuickActionNames()"));
- assert.ok(dock.includes('quick={{operation:choice.kind,names,onClose:backToActions,onSaved:saved}}'));
+ assert.ok(dock.includes('quick={{operation:choice.kind,names,onClose:backToActions,onSaved:saved,origin:'));assert.ok(ledger.includes('entryMotion.current=el.animate'));assert.ok(ledger.includes('quick.onPresented()'));assert.ok(ledger.includes('animation.reverse()'));
  assert.doesNotMatch(dock,/accountsData\(|postEntry\(/);
  assert.ok(ledger.includes('if(quick){open(quick.operation);return}'));
  assert.ok(ledger.includes('if(quick){dialog.current?.close();quick.onSaved();return}'));

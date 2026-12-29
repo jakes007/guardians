@@ -1,5 +1,5 @@
 'use client';
-import {useContext,useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import Link from '@/app/page-link';
 import {ArrowDownLeft,ChevronLeft,ChevronRight,Coins,Wine,Landmark,Plus,Search,X,CalendarDays,Check,RotateCw} from 'lucide-react';
 import {accounts,allocation,clubDay,wineRoundingOptions,wineCustomPerMemberOption,wineEntryAmounts,editableLedgerDraft,type Entry,type Operation,type Draft} from '@/lib/ledger';
@@ -14,7 +14,7 @@ import {QuickFinanceContext,type QuickOperation} from './quick-finance-context';
 
 const tabs=['subs','wine','bank'],titles=['Member subs','Wine bill','Finance'];
 type Data=Awaited<ReturnType<typeof accountsData>>;
-type QuickEntry={operation:QuickOperation;names:Record<string,string>;onClose:()=>void;onSaved:()=>void};
+type QuickEntry={operation:QuickOperation;names:Record<string,string>;onClose:()=>void;onSaved:()=>void;origin:()=>DOMRect|undefined;onPresented:()=>void;onReturning:()=>void};
 export default function Ledger({section,action,initial,quick}:{section:string;action?:string;initial?:Data;quick?:QuickEntry}){
   const source=useContext(QuickFinanceContext);
   const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState(''),[page,setPage]=useState(0);
@@ -23,7 +23,7 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
   const [dateText,setDateText]=useState('');
   const [draft,change]=useState<Draft>(),[detail,inspect]=useState<Entry>(),[confirm,ask]=useState(false);
   const [busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState('');
-  const dialog=useRef<HTMLDialogElement>(null),dateDialog=useRef<HTMLDialogElement>(null);
+  const dialog=useRef<HTMLDialogElement>(null),dateDialog=useRef<HTMLDialogElement>(null),entryMotion=useRef<Animation|null>(null),closingQuick=useRef(false);
   const [dateOpen,setDateOpen]=useState(false);
   useEffect(()=>{if(dateOpen){dateDialog.current?.showModal()}else{dateDialog.current?.close()}},[dateOpen]);
   const index=tabs.indexOf(section),bank=index===2,wine=index===1;
@@ -80,12 +80,37 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
       history.replaceState(history.state,'',location.pathname);
     }
   },[action,quick?.operation]);
-  useEffect(()=>{
-    if(draft||detail||member){if(!dialog.current?.open)dialog.current?.showModal()}
-    else dialog.current?.close();
+  useLayoutEffect(()=>{
+    if(draft||detail||member){
+      const el=dialog.current;
+      if(el&&!el.open){
+        // The old sheet remains in place until the real form has measured its final bounds.
+        const origin=quick?.origin();el.showModal();
+        if(quick){
+          const target=el.getBoundingClientRect();
+          if(origin&&origin.width>0&&origin.height>0&&target.width>0&&target.height>0&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+            const transform='translate('+(origin.left-target.left)+'px,'+(origin.top-target.top)+'px) scale('+(origin.width/target.width)+','+(origin.height/target.height)+')';
+            entryMotion.current=el.animate([{transform,opacity:.18},{transform:'translate(0px,0px) scale(1)',opacity:1}],{duration:340,easing:'cubic-bezier(.22,.75,.22,1)',fill:'both'});
+          }
+          quick.onPresented();
+        }
+      }
+    }else dialog.current?.close();
   },[!!draft,!!detail,!!member]);
-  function close(){if(!busy){setDateOpen(false);view('');change(undefined);inspect(undefined);fail('');ask(false);if(quick){dialog.current?.close();quick.onClose()}}}
-  function patch(value:Partial<Draft>){if(draft&&!busy){fail('');change({...draft,...value,...(draft.kind==='Wine split'&&('amount' in value||'players' in value||('wineCustomPerMember' in value&&draft.wineRounding==='custom-per-member'))?{wineRounding:'original' as const}:{})})}}
+  function close(){
+    if(busy||closingQuick.current)return;
+    if(quick){
+      closingQuick.current=true;setDateOpen(false);quick.onReturning();
+      const finish=()=>{dialog.current?.close();quick.onClose()};
+      const animation=entryMotion.current;
+      if(animation&&animation.playState!=='idle'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        animation.reverse();void animation.finished.then(finish,finish);
+      }else finish();
+      return;
+    }
+    setDateOpen(false);view('');change(undefined);inspect(undefined);fail('');ask(false);
+  }
+  function patch(value:Partial<Draft>){if(draft&&!busy&&!closingQuick.current){fail('');change({...draft,...value,...(draft.kind==='Wine split'&&('amount' in value||'players' in value||('wineCustomPerMember' in value&&draft.wineRounding==='custom-per-member'))?{wineRounding:'original' as const}:{})})}}
   const ready=data?.period===period&&data.query===query;
   const totals=bank?data?.bankTotals:null;
   const members=data?.members??[];
@@ -101,7 +126,7 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
   const single=opening||draft?.kind==='Payment';
   const needsPlayer=draft&&((opening&&draft.category!=='Bank')||draft.kind==='Wine split'||draft.kind==='Subscription'||draft.kind==='Additional charge'||draft.kind==='Payment');
   async function save(){
-    if(busy)return;
+    if(busy||closingQuick.current)return;
     if(!editing&&opening&&!bank&&data?.openingMembers[draft.players[0]]){
       fail('This player already has an opening balance. Delete the existing entry before replacing it.');return;
     }
