@@ -17,9 +17,9 @@ type Data=Awaited<ReturnType<typeof accountsData>>;
 type QuickEntry={operation:QuickOperation;names:Record<string,string>;onClose:()=>void;onSaved:()=>void;origin:()=>DOMRect|undefined;onPresented:()=>void;onReturning:()=>void};
 export default function Ledger({section,action,initial,quick}:{section:string;action?:string;initial?:Data;quick?:QuickEntry}){
   const source=useContext(QuickFinanceContext);
-  const [data,set]=useState(initial),[period,month]=useState(''),[query,search]=useState(''),[page,setPage]=useState(0);
+  const [data,set]=useState(initial),[period,month]=useState(initial?.period??''),[query,search]=useState(''),[page,setPage]=useState(0);
   const [loading,setLoading]=useState(false),[loadError,setLoadError]=useState('');
-  const request=useRef(0),last=useRef(JSON.stringify(['','',0]));
+  const request=useRef(0),last=useRef(JSON.stringify([initial?.period??'','',0]));
   const [dateText,setDateText]=useState('');
   const [draft,change]=useState<Draft>(),[detail,inspect]=useState<Entry>(),[confirm,ask]=useState(false);
   const [busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState('');

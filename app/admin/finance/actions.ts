@@ -39,14 +39,14 @@ async function readAccountsData(section:string,period:string,query:string,page:n
     const ledger=db.collection('clubLedger').orderBy('created','desc');
     if(summary&&(await tx.get(ledger.count())).data().count!==Object.keys(summary.index).length)summary=undefined;
     if(!summary){legacy=(await tx.get(ledger)).docs.map(entry);summary=summarizeLedger(legacy)}
-    const view=ledgerView(summary,section,period,query,page,names,overview?6:24);
+    const view=ledgerView(summary,section,period,query,page,names,overview?3:24);
     // Opening balances are reached through the original transaction history, so do not fetch the off-page entry.
     const ids=view.ids;
     const byId=new Map((legacy??(ids.length?(await tx.getAll(...ids.map(id=>db.collection('clubLedger').doc(id)))).filter(doc=>doc.exists).map(entry):[])).map(row=>[row.id,row]));
     if(view.ids.some(id=>!byId.has(id)))throw Error('Ledger summary needs reconciliation');
     if(legacy&&(!saved.get('overflow')||boundedSummary(summary)))writeSummary(tx,ref,summary);
     const {ids:_,bankOpening,...rest}=view;
-    return {...rest,section,period,query,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null,...(overview?{overview:financeOverview(summary,clubDay(Date.now()))}:{})};
+    return {...rest,section,period,query,rows:view.ids.map(id=>byId.get(id)!),names,bankOpening:bankOpening?byId.get(bankOpening)??null:null,...(overview?{overview:financeOverview(summary,clubDay(Date.now()),period)}:{})};
   });
 }
 // Quick-entry forms need only registered names, not a ledger page or rollup.
@@ -54,8 +54,9 @@ export async function financeQuickActionNames(){await requireAdmin();return ledg
 export async function accountsData(section='subs',period='',query='',page=0){
   return readAccountsData(section,period,query,page);
 }
-export async function financeDashboardData(){
-  const data=await readAccountsData('bank','','',0,true);
+export async function financeDashboardData(period=''){
+  if(typeof period!=='string'||(period&&!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(period)))throw Error('Invalid finance month');
+  const data=await readAccountsData('bank',period,'',0,true);
   if(!data.overview)throw Error('Finance overview needs reconciliation');
   return {...data.overview,rows:data.rows};
 }

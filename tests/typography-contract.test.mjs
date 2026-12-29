@@ -17,12 +17,14 @@ test('shared typography tokens establish semibold controls and open proportional
     const source=readFileSync(path,'utf8');assert.doesNotMatch(source,/font-variant-numeric:[^;}]*tabular-nums|"tnum"\s+1/,path+' restores the slashed-zero tabular variation');
   }
 });
-test('Anton is confined to real headings, including watch board card titles',()=>{
+test('Anton is confined to headings and the approved Finance balance and actions',()=>{
   for(const path of cssFiles('app')){
     const source=readFileSync(path,'utf8');
     const matches=[...source.matchAll(/([^{}]+)\{([^{}]*var\(--font-title\)[^{}]*)\}/g)];
     for(const [,selector] of matches){
-      assert.ok(/\bh[123]\b|\.watch-title>span/.test(selector),path+' uses Anton outside a heading: '+selector.trim());
+      const financeDisplay=path===join('app','admin','finance','overview.css')&&
+        ['& .finance-balance-value','& .finance-text-link,& .finance-overview-actions a'].includes(selector.trim());
+      assert.ok(financeDisplay||/\bh[123]\b|\.watch-title>span/.test(selector),path+' uses Anton outside a heading: '+selector.trim());
     }
   }
 });

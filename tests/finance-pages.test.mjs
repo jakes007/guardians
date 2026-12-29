@@ -44,7 +44,7 @@ test('ledger migration reconciles all rows, uses selected page reads, and atomic
  globalThis.financeAdmin=false;await assert.rejects(accountsData('subs'),/denied/);
 });
 
-test('finance overview uses the same warm summary and bounds bank document reads to six, without player scan or writes',async()=>{
+test('finance overview uses the same warm summary and bounds bank document reads to three, without player scan or writes',async()=>{
  globalThis.financeAdmin=true;
  for(let i=0;i<9;i++){
    const draft={id:id(2000+i),kind:'Payment',category:'Other',note:'Synthetic bank entry '+i,day:'2026-12-03',amount:'10',players:[],paidByClub:false};
@@ -52,11 +52,17 @@ test('finance overview uses the same warm summary and bounds bank document reads
  }
  reads.length=0;writes.length=0;
  const overview=await financeDashboardData();
- assert.equal(overview.rows.length,6);assert.equal(overview.balance,9000);assert.equal(overview.income,9000);
+ assert.equal(overview.rows.length,3);assert.equal(overview.balance,9000);assert.equal(overview.income,9000);
  assert.equal(overview.outstanding,5900);assert.deepEqual(overview.members,{paid:0,outstanding:1,assessed:1});
- assert.equal(reads.filter(s=>s.startsWith('clubLedger/')).length,6);
+ assert.equal(reads.filter(s=>s.startsWith('clubLedger/')).length,3);
  assert.equal(reads.filter(s=>s===ledgerSummaryPath).length,1);assert.equal(reads.filter(s=>s==='count:clubLedger').length,1);
  assert(!reads.includes('scan:clubLedger'));assert(!reads.includes('scan:players'));assert.equal(writes.length,0);
+ reads.length=0;
+ const previous=await financeDashboardData('2026-11');
+ assert.equal(previous.rows.length,0);assert.equal(previous.balance,0);
+ assert.equal(previous.outstanding,0);assert.equal(previous.cashFlow.at(-1).month,'2026-11');
+ assert.deepEqual(reads,[ledgerSummaryPath,'count:clubLedger']);
+ await assert.rejects(financeDashboardData('2026-13'),/Invalid/);
  globalThis.financeAdmin=false;reads.length=0;await assert.rejects(financeDashboardData(),/denied/);assert.equal(reads.length,0);
 });
 test('dashboard preference and explicit authenticated override remain while switch controls are removed',()=>{

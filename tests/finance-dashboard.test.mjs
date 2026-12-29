@@ -62,3 +62,15 @@ test('wine graph counts assessed accounts exactly and ignores voids; bank share 
  const e=financeOverview(summarizeLedger([rows[0]]),'2026-12-28');
  assert.equal(e.income+e.expenses,0);assert.equal(e.balance,100000);assert.deepEqual(e.wine,{amountDue:0,paid:0,outstanding:0,assessed:0});
 });
+test('month selection carries balances forward but excludes later payments, charges and cash flow',()=>{
+ const summary=summarizeLedger(rows);
+ const july=financeOverview(summary,'2026-12-28','2026-07');
+ assert.deepEqual([july.income,july.expenses,july.balance],bankTotals(rows,'2026-07').slice(1));
+ assert.equal(july.outstanding,30000);
+ assert.equal(july.wine.assessed,0);
+ assert.equal(july.cashFlow.at(-1).month,'2026-07');
+ const sept=financeOverview(summary,'2026-12-28','2026-09');
+ assert.deepEqual([sept.income,sept.expenses,sept.balance],[0,0,120000]);
+ assert.equal(sept.outstanding,10000);
+ assert.equal(financeOverview(summary,'2026-12-28','2025-12').bankRecorded,false);
+});

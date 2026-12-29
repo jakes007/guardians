@@ -5,9 +5,10 @@ import {accountsData} from '../actions';
 import Ledger from '../ledger';
 import '../finance.css';
 
-export default async function Page({params,searchParams}:{params:Promise<{section:string}>;searchParams:Promise<{action?:string}>}){
-  const admin=await requireAdmin(),{section}=await params,{action}=await searchParams;
+export default async function Page({params,searchParams}:{params:Promise<{section:string}>;searchParams:Promise<{action?:string;month?:string}>}){
+  const admin=await requireAdmin(),{section}=await params,{action,month}=await searchParams;
   if(!['subs','wine','bank'].includes(section))notFound();
-  const data=await accountsData(section);
-  return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} finance><Ledger key={section} section={section} action={action} initial={data}/></Dashboard>;
+  const period=typeof month==='string'&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)?month:'';
+  const data=await accountsData(section,period);
+  return <Dashboard profileMode={admin.dashboardMode} name={admin.name||'Admin'} finance><Ledger key={section+period} section={section} action={action} initial={data}/></Dashboard>;
 }
