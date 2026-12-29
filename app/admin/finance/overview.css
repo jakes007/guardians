@@ -156,3 +156,11 @@
 .command .finance-overview-actions a:focus-visible,.command .finance-member-links button:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 @media(max-width:950px){.command .finance-overview-top{grid-template-columns:minmax(0,1fr)}.command .finance-overview-top .finance-balance{min-height:160px}}
 @media(max-width:650px){.command .finance-overview-top .finance-metric{padding:10px 12px;grid-template-columns:22px minmax(0,1fr) auto 14px}.command .finance-overview-top .finance-metric strong{font-size:clamp(16px,4.3vw,22px)}.command .finance-overview-top .finance-balance{min-height:142px}}
+
+/* The guardian breaks the top edge; only the body is clipped at the foot of the card. */
+.command .finance-overview .glass.finance-balance{overflow:visible}
+.command .finance-overview .finance-balance::before{border-radius:inherit}
+.command .finance-knight-art{position:absolute;z-index:0;top:-72px;right:0;bottom:0;width:min(44%,232px);overflow:hidden;border-radius:0 0 15px 0;pointer-events:none}
+.command .finance-knight-art .finance-knight{position:absolute;top:0;right:0;width:100%;height:auto;max-width:none;object-fit:contain;object-position:top right;opacity:.58;filter:saturate(.92) brightness(.93);mask-image:linear-gradient(to right,transparent 0%,#000 32%)}
+@media(max-width:950px){.command .finance-knight-art{top:-48px;width:min(43%,200px)}}
+@media(max-width:650px){.command .finance-knight-art{top:-43px;width:min(46%,170px)}.command .finance-knight-art .finance-knight{opacity:.48}}

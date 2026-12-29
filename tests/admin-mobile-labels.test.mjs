@@ -99,3 +99,12 @@ test('Finance is the existing bank destination at all sizes and figures lead the
  assert.ok(ledger.indexOf('className="book-actions"')<ledger.indexOf('className="book-filter"'));
  assert.ok(ledger.includes('bank?[3,0,1,2][i]:i'));
 });
+
+test('overview knight extends above the balance card without changing the card contents or action',()=>{
+ const overview=readFileSync('app/admin/finance/overview.tsx','utf8'),css=readFileSync('app/admin/finance/overview.css','utf8');
+ assert.match(overview,/<div className="finance-knight-art" aria-hidden="true"><img src="\/guardians\/guardian-folded.webp" alt="" className="finance-knight"\/>/);
+ assert.match(css,/\.glass\.finance-balance\{overflow:visible\}/);
+ assert.match(css,/\.finance-knight-art\{[^}]*top:-72px[^}]*bottom:0[^}]*overflow:hidden[^}]*pointer-events:none/);
+ assert.match(css,/\.finance-balance-content\{position:relative;z-index:1/);
+ assert.ok(overview.includes('aria-label="View finance"'));
+});
