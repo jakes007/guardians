@@ -997,13 +997,13 @@ button[aria-busy=true]{cursor:progress}
 main:has(.exit-fallback)>:not(.exit-fallback){display:none}
 main .exit-fallback button{background:var(--orange-action-fill,var(--orange));color:#090a10;padding:14px 22px;font-weight:750;border-radius:12px}
 
-/* Shared public fixture and records backdrop */
-main:is(.club-records,.board-lobby.schedule){
+/* Public records backdrop */
+main.club-records{
   background:#090a10;
   isolation:isolate;
   position:relative;
 }
-main:is(.club-records,.board-lobby.schedule)::before{
+main.club-records::before{
   content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:url('/auth/auth-smoke-overlay.webp') center/cover no-repeat;
   filter:saturate(2.1);
@@ -1090,7 +1090,7 @@ dialog.visit-data-modal{--dialog-content-height:720px}
 @media(hover:hover){
   :is(button,a):is(.orange,.orange-action,.primary-action,.install-prompt-primary,
     .exit-confirm button:first-of-type,main .exit-fallback button,
-    .board-lobby button.join,.date-row a,.spectator .join-station,.fixture-options a.go-live,
+    .board-lobby button.join,.spectator .join-station,.fixture-options a.go-live,
     .club-scorer .key.enter,.club-scorer .choices .primary,.nine button.primary,
     .member .actions a:first-child,.guardian-admin :is(.fixture,.bracket) button:is([data-next=true],[data-picked=true])):not(:disabled,[aria-disabled=true]):hover{
     --orange-action-fill:var(--orange-hover);
@@ -1100,7 +1100,7 @@ dialog.visit-data-modal{--dialog-content-height:720px}
 }
 :is(button,a):is(.orange,.orange-action,.primary-action,.install-prompt-primary,
   .exit-confirm button:first-of-type,main .exit-fallback button,
-  .board-lobby button.join,.date-row a,.spectator .join-station,.fixture-options a.go-live,
+  .board-lobby button.join,.spectator .join-station,.fixture-options a.go-live,
   .club-scorer .key.enter,.club-scorer .choices .primary,.nine button.primary,
   .member .actions a:first-child,.guardian-admin :is(.fixture,.bracket) button:is([data-next=true],[data-picked=true])):not(:disabled,[aria-disabled=true]):active{
   --orange-action-fill:var(--orange-pressed);

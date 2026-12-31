@@ -64,9 +64,7 @@
 .guardian-admin.fx.board-page .matrix tbody tr,.guardian-admin.fx.board-page .matrix .fixture button{height:clamp(68px,8.4vh,104px)}
 }
 
-.board-lobby.schedule{align-items:safe center;grid-template-columns:minmax(0,1fr)}
 .board-lobby.contact{background:linear-gradient(145deg,#1a1130,#090a10 65%,#0e1629);grid-template-columns:minmax(0,1fr)}
-.schedule>section{width:min(100%,920px);margin:0 auto;background:#0b0b15d6}
 .contact .event-card div{margin-right:auto;gap:5px}
 .contact .event-card{transition:background .25s,border-color .25s}
 .contact .event-card:hover{background:#162443}
@@ -74,25 +72,9 @@
 .air-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
 .air-tabs button{min-height:42px;font-size:14px;overflow-wrap:anywhere}
 .air-tabs button[aria-pressed=true]{background:#203c83;border-color:#5985ff}
-.date-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;border-top:1px solid var(--line);padding:22px 0}
-.date-row time{display:grid;text-align:center;background:#182959;padding:14px;border-radius:12px;gap:4px;font-size:13px}
-.date-row b{font:750 32px var(--font-number)}
-.date-row h2{margin:4px 0;font-size:clamp(19px,3vw,28px);overflow-wrap:anywhere}
-.date-row small{color:#a6c6ff;font-weight:700}
-.date-row strong,.date-row span{color:#b6c1d9;font-size:14px}
-.date-row a{background:var(--orange-action-fill,var(--orange));color:#090a10;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;font-weight:var(--weight-control);transition:transform .22s,background .22s}
-.date-row a svg{color:inherit}
-.date-row a:active{transform:scale(.96)}
-@media(max-width:1024px), (max-width:1366px) and (pointer:coarse){
- .date-row{grid-template-columns:auto minmax(0,1fr);gap:14px}
- .date-row a{grid-column:1/-1;width:100%;justify-content:center}
- .date-row strong{grid-column:2}
-}
 @media(max-width:570px){
  .contact .event-card{padding:14px}
 }
-
-main.board-lobby.schedule::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;backdrop-filter:blur(6px)}
 
 @media(max-width:440px){
  .contact>section{padding:14px}
@@ -102,12 +84,6 @@ main.board-lobby.schedule::after{content:"";position:fixed;inset:0;z-index:-1;po
  .contact .event-card svg:last-child{grid-column:3;grid-row:1}
  .contact .event-card span{grid-column:1/-1;font-size:clamp(14px,4vw,16px)}
 }
-
-.schedule .event-view{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.schedule .event-view button{min-width:0;min-height:48px;border-radius:12px;color:#bbc4d9;font-size:clamp(14px,2vw,18px);padding:8px;text-align:center;overflow-wrap:anywhere}
-.schedule .event-view button[aria-pressed=true]{color:var(--white);border-color:#5985ff;background:#203c83;box-shadow:inset 0 1px 2px #ffffff18}
-.schedule .event-view button:hover{color:var(--white)}
-.schedule .event-view button:focus-visible{outline:2px solid #83adff;outline-offset:2px}
 
 /* Board-only match opening feedback; keep the selected cell's dimensions. */
 .guardian-admin.fx.board-page .resume-game{position:relative;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:min(100%,200px)}

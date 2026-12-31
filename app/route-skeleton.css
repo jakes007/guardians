@@ -47,7 +47,6 @@
 @media(min-width:600px) and (max-width:1024px), (min-width:600px) and (max-width:1366px) and (pointer:coarse){.route-records-loading .route-logo{height:44px;display:flex;align-items:center;flex:none}.route-records-loading .route-logo img{width:140px;height:auto}}
 .route-finance-summary>.route-block-grid:not(.route-directory){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:650px){.route-finance-summary>.route-block-grid:not(.route-directory){grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:1024px), (max-width:1366px) and (pointer:coarse){.route-client-data .date-row>.route-bone:last-child{grid-column:1/-1;width:100%!important}}
 /* All route-loading elements are placeholders, not real logos, headings or live controls. */
 .route-logo-bone{display:block;flex:none;width:108px;max-width:35%}
 .route-rail>.route-bone:first-child{margin-bottom:14px}

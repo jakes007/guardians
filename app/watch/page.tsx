@@ -30,7 +30,7 @@ export default function Watch(){
   const [events,setEvents]=useState<Feed>();
   const [chosen,choose]=useState('');
   const [selected,select]=useState<Board & {eventId?:string}>();
-  const [endedLink,setEndedLink]=useState(false);
+  const [endedLink,setEndedLink]=useState('');
   const [direction,setDirection]=useState(0);
   const [offline,setOffline]=useState(false);
   const viewerTicket=useRef<string|null>(null);
@@ -39,7 +39,9 @@ export default function Watch(){
     const controller=new AbortController();
     let pending=false,nextRead=0;
     const gate=new LiveReadGate();
-    let requested=new URLSearchParams(window.location.search).get('game');
+    const params=new URLSearchParams(window.location.search);
+    let requested=params.get('game');
+    let requestedEvent=params.get('event');
     async function refresh(force=false){
       if(document.hidden||pending||!force&&Date.now()<nextRead)return;
       pending=true;
@@ -53,13 +55,19 @@ export default function Watch(){
         nextRead=Date.now()+(next.some(e=>e.boards.some(b=>b.detail))?0:next.some(e=>!e.scheduleOnly)?3500:next.length?28000:11000);
         setEvents(next);
         setOffline(false);
+        if(requestedEvent&&!requested){
+          const target=next.find(e=>e.id===requestedEvent);
+          if(target)choose(target.roundId);
+          else setEndedLink('That event is no longer live.');
+          requestedEvent=null;
+        }
         if(requested){
           const target=next.find(e=>e.boards.some(b=>b.detail?.id===requested));
           if(target){
             choose(target.roundId);
             const match=target.boards.find(b=>b.detail?.id===requested);
             if(match)select({...match,eventId:target.id});
-          }else setEndedLink(true);
+          }else setEndedLink('That match is no longer live.');
           requested=null;
         }else setSelectedIfPlaying(next);
       }catch{if(!controller.signal.aborted){gate.failure();setOffline(true)}}
@@ -120,7 +128,7 @@ export default function Watch(){
     {offline?<p role="status">Reconnecting…</p>:!events?<div className="watch-loading" role="status" aria-busy="true" aria-label="Loading boards">
       <Bone width="36%" height={26}/><div className="watch-grid">{[1,2,3].map(n=><div key={n}><strong>Board {n}</strong><Bone height={42}/><Bone height={42}/></div>)}</div><h2>Up next</h2><PlaceholderRows count={3}/></div>:
       null}
-    {endedLink&&<p role="status">That match is no longer live. Choose another board below.</p>}
+    {endedLink&&<p role="status">{endedLink} Choose another board below.</p>}
     {(events||offline)&&<div>
       {sorted.length>1&&<div className="air-tabs">{sorted.map(e=><button key={e.roundId} aria-pressed={e===event} onClick={()=>choose(e.roundId)}>{e.name}</button>)}</div>}
       <h2>{event?.name||'No games live right now'}</h2>

@@ -229,7 +229,7 @@ test('public visibility is independent of draft, active and completed competitio
   const m=mock([]);globalThis.teamFixtureDb=m.db;
   const document='events/'+id;
   for(const status of ['Draft','Live','Round complete']){
-    const row={name:'Sample',start:'2099-12-24T19:00',status,active:status==='Live'?0:-1,revision:5,published:status==='Draft',plan:{name:'Sample',boards:[1],guests:{a:'Sample A',b:'Sample B'},rounds:[makeRound(['a','b'])]},scoringHistory:{visits:[60,45]},secret:{salt:'private'}};
+    const row={name:'Sample',start:'2099-12-24T19:00',boards:[1,3],status,active:status==='Live'?0:-1,revision:5,published:status==='Draft',plan:{name:'Sample',boards:[1],guests:{a:'Sample A',b:'Sample B'},rounds:[makeRound(['a','b'])]},scoringHistory:{visits:[60,45]},secret:{salt:'private'}};
     m.rows.set(document,structuredClone(row));
     m.reads.length=m.writes.length=0;
     assert.equal(await setPublicSchedule(id,false),true);
@@ -242,6 +242,10 @@ test('public visibility is independent of draft, active and completed competitio
     assert.equal(await setPublicSchedule(id,false),true);assert.deepEqual(m.writes,[]);
     assert.equal(await setPublicSchedule(id,true),true);assert.deepEqual(m.writes,[document]);
     assert.deepEqual(m.rows.get(document),{...row,published:true,publicHidden:false,updatedBy:'mock-admin'});
+    const [event]=await (await eventsGet(new Request('http://local/api/events'+(status==='Round complete'?'?archive=1':'')))).json();
+    assert.equal(event.boardCount,2);
+    assert.equal(event.active,status==='Live');
+    for(const field of ['boards','plan','secret','scoringHistory'])assert.equal(field in event,false);
     if(status==='Draft'){const schedule=await publicRound(id);assert.equal(schedule.scheduleOnly,true);assert.equal(schedule.participantType,'Singles');assert.deepEqual(Object.values(schedule.rounds[0].names),['Sample A','Sample B'])}
   }
   const rosters=[roster(1),roster(2)],team=mock(rosters);globalThis.teamFixtureDb=team.db;
