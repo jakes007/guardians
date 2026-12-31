@@ -16,6 +16,15 @@ export function sentCollection(uid:string){
   return services().db.collection('notificationSenders').doc(digest(uid)).collection('sent');
 }
 
+export async function readSentHistory(uid:string,latestOnly=false){
+  const rows=await sentCollection(uid).orderBy('createdAt','desc').limit(latestOnly===true?1:25).get();
+  return rows.docs.map(row=>({
+    key:row.id,title:String(row.get('title')),message:String(row.get('message')),
+    names:row.get('names') as string[],createdAt:Number(row.get('createdAt')),
+    push:!!row.get('push'),accepted:row.get('accepted') as number|null
+  }));
+}
+
 export async function deliver(admin:string,notice:Notice){
   const {db}=services(),sent=sentCollection(admin).doc(notice.key);
   const {push}=notice,title=notice.title.trim(),message=notice.message.trim();

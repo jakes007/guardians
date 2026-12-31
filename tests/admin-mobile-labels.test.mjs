@@ -124,7 +124,7 @@ test('opening balance is retained in ledger history, not the routine action stri
 test('finance-profile dock has Finance, Notifications, quick actions, month and Settings only; preview stays unchanged',()=>{
  const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),overview=readFileSync('app/admin/finance/overview.tsx','utf8'),picker=readFileSync('app/admin/finance/period-picker.tsx','utf8'),css=readFileSync('app/admin/finance/overview.css','utf8');
  assert.ok(dashboard.includes("left={financeProfile?<>{nav('Finance')}{nav('Notifications')}</>"));
- assert.ok(dashboard.includes('right={financeProfile?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome} hrefBase={financeSection?\'/admin/finance/\'+financeSection:undefined}/>'));
+ assert.ok(dashboard.includes('right={financeProfile||financeSection?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome} hrefBase={financeSection?\'/admin/finance/\'+financeSection:undefined}/>'));
  assert.ok(dashboard.includes("more={financeProfile?nav('Settings'):"));
  assert.ok(dashboard.includes("panel==='More'&&!financeProfile"));
  assert.ok(dashboard.includes('{!financeProfile&&<button className="finder"'));
@@ -137,15 +137,17 @@ test('finance-profile dock has Finance, Notifications, quick actions, month and 
  assert.ok(picker.includes("hrefBase?hrefBase+'?month=':'/admin?dashboard=finance&month='"));
  assert.doesNotMatch(picker,/readDashboard|accountsData|financeDashboardData|firestore/);
 });
-test('finance admin uses desktop-sized dock with no sidebar, other admin keeps rail',()=>{
+test('finance and notifications keep the compact desktop dock without a sidebar',()=>{
  const dashboard=readFileSync('app/admin/dashboard.tsx','utf8'),dock=readFileSync('app/admin/quick-dock.tsx','utf8'),css=readFileSync('app/admin/quick-dock.css','utf8'),overviewCss=readFileSync('app/admin/finance/overview.css','utf8');
- assert.ok(dashboard.includes('{!financeProfile&&<aside'));
- assert.ok(dashboard.includes('desktopDock={financeProfile}'));
+ assert.ok(dashboard.includes('const floatingOnly=financeProfile||!!financeSection||notifications;'));
+ assert.ok(dashboard.includes('{!floatingOnly&&<aside'));
+ assert.ok(dashboard.includes('desktopDock={floatingOnly}'));
+ assert.doesNotMatch(dashboard, /<header className="subs-header">[^\n]*FinancePeriodPicker/);
  assert.ok(dock.includes('data-desktop={desktopDock||undefined}'));
  assert.ok(dock.includes('!desktopDock&&media.matches'));
  assert.ok(css.includes('.dock.quick-dock:not([data-desktop]){display:none}'));
- assert.ok(css.includes('width:min(76vw,860px)'));
- assert.ok(css.includes('width:72px;height:72px'));
+ assert.ok(css.includes('width:min(80vw,640px)'));
+ assert.ok(css.includes('width:54px;height:54px'));
  assert.ok(overviewCss.includes('padding:0 0 148px'));
  assert.ok(overviewCss.includes('header:is(.line,.finance-profile-header){justify-content:flex-start;gap:8px}'));
 });

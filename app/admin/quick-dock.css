@@ -138,26 +138,34 @@
 }
 .guardian-admin.command .quick-entry dialog :is(.quick-entry-payment,.quick-entry-expense){justify-content:center;text-align:center}
 
-/* Same closed rim and animation, with a roomier desktop-only finance profile. */
+/* Desktop dock keeps the same five targets and a centred lift. */
 @media(min-width:1051px){
   .guardian-admin.command .dock.quick-dock:not([data-desktop]){display:none}
   .guardian-admin.command .dock.quick-dock[data-desktop]{
     position:fixed;left:50%;bottom:clamp(12px,2vh,24px);translate:-50% 0;z-index:3;
-    width:min(76vw,860px);min-height:100px;height:100px;max-width:calc(100vw - 48px);
-    margin:0;padding:8px 16px;gap:8px;
+    width:min(80vw,640px);min-height:76px;height:76px;max-width:calc(100vw - 48px);
+    margin:0;padding:5px 12px;gap:4px;
+    &>.quick-dock-shape{fill:#101329;stroke:#818bba88;filter:drop-shadow(0 9px 18px #040511b0)}
+    &>:is(button,.nav-page-link):not(.quick-dock-plus){position:relative;color:#dfe4f5;font-weight:600}
+    &>:is(button,.nav-page-link):not(.quick-dock-plus).selected{color:#68baff}
+    &>:is(button,.nav-page-link):not(.quick-dock-plus)::after{bottom:0;width:34px;height:3px;background:#359bff;box-shadow:0 0 10px #2f6bff99}
+    &>:is(button,.nav-page-link):not(.quick-dock-plus)>svg:first-child{transition:translate .22s ease}
+    @media(hover:hover) and (prefers-reduced-motion:no-preference){
+      &>:is(button,.nav-page-link):not(.quick-dock-plus):hover>svg:first-child{translate:0 -2px}
+    }
     &>:is(button,.nav-page-link):not(.quick-dock-plus){
       display:flex;flex-direction:column;align-items:center;justify-content:center;
-      height:78px;min-height:78px;font-size:clamp(15px,1.18vw,18px);gap:8px;
-      &>svg:first-child{width:30px;height:30px}
+      height:64px;min-height:64px;font-size:14px;gap:5px;
+      &>svg:first-child{width:23px;height:23px}
       &>svg:last-child:not(:only-child){display:none}
     }
-    &[data-finance]>.nav-page-link[aria-label=Notifications]{font-size:clamp(15px,1.18vw,18px)}
-    &>.quick-dock-plus{width:72px;height:72px;min-height:72px}
-    &>.quick-dock-plus>svg:first-child{width:34px;height:34px}
+    &[data-finance]>.nav-page-link[aria-label=Notifications]{font-size:14px}
+    &>.quick-dock-plus{width:54px;height:54px;min-height:54px}
+    &>.quick-dock-plus>svg:first-child{width:27px;height:27px}
   }
-  .guardian-admin.command .quick-dock-dialog[data-desktop][open]{--quick-lift:36px}
-  .guardian-admin.command .quick-dock-dialog[data-desktop] .quick-dock-close{width:72px;height:72px;min-height:72px}
-  .guardian-admin.command .quick-dock-dialog[data-desktop] .quick-dock-close>svg:first-child{width:34px;height:34px}
+  .guardian-admin.command .quick-dock-dialog[data-desktop][open]{--quick-lift:28px}
+  .guardian-admin.command .quick-dock-dialog[data-desktop] .quick-dock-close{width:54px;height:54px;min-height:54px}
+  .guardian-admin.command .quick-dock-dialog[data-desktop] .quick-dock-close>svg:first-child{width:27px;height:27px}
   .guardian-admin.command .quick-dock-dialog[data-desktop]>.quick-dock-fan{--fan-radius:clamp(145px,13vw,170px);--fan-icon:68px;width:500px}
   .guardian-admin.command .quick-dock-dialog[data-desktop] .quick-category{font-size:16px;width:120px}
   .guardian-admin.command .quick-dock-dialog[data-desktop] .quick-category>span svg{width:30px;height:30px}

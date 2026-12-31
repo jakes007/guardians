@@ -32,6 +32,7 @@ const navigation = Object.keys(pages) as Page[];
 export default function Dashboard({name,children,eventName,fixtures=false,finance=false,teams=false,notifications=false,overviewMode,profileMode,financePeriod,financeCurrent,financeSection}:{notifications?:boolean;finance?:boolean;fixtures?:boolean;teams?:boolean;name:string;eventName?:string;children?:React.ReactNode;overviewMode?:AdminDashboardMode;profileMode:AdminDashboardMode;financePeriod?:string;financeCurrent?:string;financeSection?:string}) {
   const quickSource=useRef<QuickLedgerAccess|null>(null);
   const financeProfile=profileMode==='finance';
+  const floatingOnly=financeProfile||!!financeSection||notifications;
   // Presentation hint only: the destination loading shell never makes an auth or data request.
   useLayoutEffect(()=>{document.documentElement.dataset.adminShell=financeProfile?'finance':'club';if(overviewMode)document.documentElement.dataset.adminOverview=overviewMode;try{sessionStorage.setItem('guardians.adminShell',financeProfile?'finance':'club')}catch{}},[financeProfile,overviewMode]);
   const visibleNavigation=financeProfile?navigation.filter(page=>!['Fixtures','Live boards','Rankings'].includes(page)):navigation;
@@ -96,7 +97,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
   const isOverview=!!overviewMode||!children;
   const currentMonth=financeCurrent??clubDay(Date.now()).slice(0,7);
   const dockPeriod=financePeriod??currentMonth;
-  const financeDock=financeProfile||overviewMode==='finance';
+  const financeDock=financeProfile||overviewMode==='finance'||!!financeSection||notifications;
   const nav=(page:Page)=>{
     const Icon=pages[page];
     if(page==='Finance'||page==='Rankings')return <Link key={page} href={page==='Finance'?'/admin?dashboard=finance':'/rankings'} aria-current={financeHome&&page==='Finance'?'page':undefined} className={(financeHome||finance)&&page==='Finance'?'nav-page-link selected':'nav-page-link'} aria-label={page} onClick={()=>setPanel('')}><Icon/><span>{page}</span><ChevronRight/></Link>;
@@ -146,7 +147,7 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     </section>);
   const newEvent=<Link className="orange new-link" href="/admin" onClick={()=>setPanel('')}><Plus/>Create fixtures</Link>;
   const signOut=<SignOutForm/>;
-  return <QuickFinanceContext.Provider value={quickSource}><div className={'guardian-admin command'+(financeProfile?' finance-profile':'')+(fold&&!financeProfile?' folded':'')} onPointerLeave={clearLight} onPointerCancel={clearLight} onPointerMove={e=>{
+  return <QuickFinanceContext.Provider value={quickSource}><div className={'guardian-admin command'+(floatingOnly?' finance-profile':'')+(fold&&!floatingOnly?' folded':'')} onPointerLeave={clearLight} onPointerCancel={clearLight} onPointerMove={e=>{
     if(e.pointerType==='touch')return clearLight();
     const target=(e.target as Element).closest<HTMLElement>('button,a,.glass,.player-surface,summary');
     if(target!==lit.current)clearLight();
@@ -156,16 +157,17 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
     target.style.setProperty('--x',e.clientX-rect.left+'px');
     target.style.setProperty('--y',e.clientY-rect.top+'px');
   }}>
-    {!financeProfile&&fold&&tip&&<div className="nav-tip" style={{top:tip.top,left:tip.left}}>{tip.label}</div>}
-    {!financeProfile&&<aside onMouseOver={e=>hint(e.target)} onMouseLeave={()=>setTip(undefined)} onFocus={e=>hint(e.target)} onBlur={()=>setTip(undefined)} onScroll={()=>setTip(undefined)}>
+    {!floatingOnly&&fold&&tip&&<div className="nav-tip" style={{top:tip.top,left:tip.left}}>{tip.label}</div>}
+    {!floatingOnly&&<aside onMouseOver={e=>hint(e.target)} onMouseLeave={()=>setTip(undefined)} onFocus={e=>hint(e.target)} onBlur={()=>setTip(undefined)} onScroll={()=>setTip(undefined)}>
       <div className="line">{financeHome?<Link href="/home" aria-label="Home" className="finance-rail-home"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/></Link>:<img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>}
       <button aria-label={fold?'Expand sidebar':'Collapse sidebar'} onClick={()=>{setTip(undefined);setFold(!fold);try{sessionStorage.setItem('clubRail',fold?'open':'closed')}catch{}}}>{fold?<ChevronRight/>:<ChevronLeft/>}</button></div>
       <nav>{visibleNavigation.map(nav)}{financeHome&&<button aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search</span></button>}</nav>
       {signOut}
     </aside>}
-    <main className={financeHome?'finance-main':financeSection?'finance-ledger-main':undefined}>
-      {!financeHome&&financeSection&&<header className="subs-header"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><h1>{financeSection==="subs"?"Member subs":financeSection==="wine"?"Wine bill":"Bank transactions"}</h1>{!financeProfile&&<FinancePeriodPicker period={dockPeriod} current={currentMonth} hrefBase={"/admin/finance/"+financeSection}/>}<Link className="home-link" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></header>}
-        {!financeHome&&!financeSection&&<header className="line">
+    <main className={financeHome?'finance-main':financeSection?'finance-ledger-main':notifications?'notifications-main':undefined}>
+      {notifications&&<header className="dispatch-header"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><h1>Notifications</h1><Link className="home-link" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></header>}
+        {!financeHome&&financeSection&&<header className="subs-header"><img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/><h1>{financeSection==="subs"?"Member subs":financeSection==="wine"?"Wine bill":"Bank transactions"}</h1><Link className="home-link" href="/home" aria-label="Home"><House/></Link><SignOutForm iconOnly/></header>}
+        {!financeHome&&!financeSection&&!notifications&&<header className="line">
         <div>Club &nbsp; | &nbsp; <strong>{inFixtures?<>{financeProfile?'Fixtures':<Link href="/admin/fixtures">Fixtures</Link>}{eventName&&' | '+eventName}</>:finance?'Finance':teams?'Teams':notifications?'Notifications':children?'Players':'Overview'}</strong></div>
         <img src="/brand/guardians-dart-club.webp" alt="Guardians Dart Club"/>
         {!financeProfile&&<button className="finder" aria-label="Search club" onClick={()=>setPanel('Search')}><Search/><span>Search club data…</span><kbd>Ctrl K</kbd></button>}
@@ -178,10 +180,10 @@ export default function Dashboard({name,children,eventName,fixtures=false,financ
         <Control/>
       </>}
     </main>
-    <QuickDock desktopDock={financeProfile} financeDock={financeDock} financeOverview={overviewMode==='finance'} left={financeProfile?<>{nav('Finance')}{nav('Notifications')}</>:<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>} right={financeProfile?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome} hrefBase={financeSection?'/admin/finance/'+financeSection:undefined}/>:nav(financeDock?'Notifications':'Live boards')} more={financeProfile?nav('Settings'):<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button>}/>
+    <QuickDock desktopDock={floatingOnly} financeDock={financeDock} financeOverview={overviewMode==='finance'} left={financeProfile?<>{nav('Finance')}{nav('Notifications')}</>:<>{nav('Overview')}{nav(financeDock?'Finance':'Fixtures')}</>} right={financeProfile||financeSection?<FinancePeriodPicker period={dockPeriod} current={currentMonth} dock isOverview={financeHome} hrefBase={financeSection?'/admin/finance/'+financeSection:undefined}/>:nav(financeDock?'Notifications':'Live boards')} more={financeProfile?nav('Settings'):<button className={panel==='More'?'dock-more selected':'dock-more'} aria-haspopup="dialog" aria-expanded={panel==='More'} aria-controls="admin-panel-dialog" onClick={()=>setPanel('More')}><Menu aria-hidden="true"/><span>More</span></button>}/>
     <dialog id="admin-panel-dialog" aria-label={panel} className={panel==='More'?'dock-menu':panel==='Calendar'?'club-calendar data-loading-modal calendar-data-modal':panel==='Search'||panel==='Live boards'?'panel-dialog data-loading-modal':'panel-dialog'} ref={modal} onCancel={()=>setPanel('')} onClick={e=>{if(e.target===modal.current)setPanel('')}}>
       <div><div className="line"><h2>{panel}</h2><button aria-label="Close" onClick={()=>setPanel('')}><X/></button></div>
-      {panel==='More'&&!financeProfile&&<div className="more-links">{(financeDock?visibleNavigation.filter(page=>!['Overview','Finance','Notifications'].includes(page)):visibleNavigation.slice(3)).map(page=>nav(page))}
+      {panel==='More'&&!financeProfile&&<div className="more-links">{(financeSection?visibleNavigation.filter(page=>!['Overview','Finance'].includes(page)):financeDock?visibleNavigation.filter(page=>!['Overview','Finance','Notifications'].includes(page)):visibleNavigation.slice(3)).map(page=>nav(page))}
         {financeHome&&<><button onClick={()=>setPanel('Search')}><Search/>Search<ChevronRight/></button>{signOut}</>}
       </div>}
       {panel==='Search'&&<><input aria-label="Search" placeholder={financeProfile?'Search pages':'Search pages and events'} autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>

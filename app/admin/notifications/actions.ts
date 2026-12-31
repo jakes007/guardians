@@ -3,7 +3,7 @@
 import {requireAdmin,services} from '@/lib/guardians';
 import {allowAttempt,sameOrigin} from '@/lib/admin-security';
 import {validNotice,type Notice} from '@/lib/notice-policy';
-import {deliver,sentCollection} from './delivery';
+import {deliver,readSentHistory,sentCollection} from './delivery';
 
 export async function publish(notice:Notice){
   if(!await sameOrigin()||!validNotice(notice))throw Error('Invalid notification');
@@ -14,12 +14,7 @@ export async function publish(notice:Notice){
 
 export async function sentHistory(){
   const admin=await requireAdmin();
-  const rows=await sentCollection(admin.uid).orderBy('createdAt','desc').limit(25).get();
-  return rows.docs.map(row=>({
-    key:row.id,title:String(row.get('title')),message:String(row.get('message')),
-    names:row.get('names') as string[],createdAt:Number(row.get('createdAt')),
-    push:!!row.get('push'),accepted:row.get('accepted') as number|null
-  }));
+  return readSentHistory(admin.uid);
 }
 
 export async function receipts(key:string){

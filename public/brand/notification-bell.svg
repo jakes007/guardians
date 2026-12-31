@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -20 420 258" fill="none">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2=".92" y2=".36">
+      <stop stop-color="#9ccfff"/><stop offset=".18" stop-color="#2f6bff"/><stop offset=".47" stop-color="#1f3884"/><stop offset=".81" stop-color="#0c123c"/><stop offset="1" stop-color="#8043d3"/>
+    </linearGradient>
+    <linearGradient id="copper"><stop stop-color="#d54e09"/><stop offset=".32" stop-color="#ffce8a"/><stop offset=".54" stop-color="#ff7a1a"/><stop offset="1" stop-color="#9a320e"/></linearGradient>
+  </defs>
+  <g transform="rotate(14 210 119)">
+    <g stroke="#699cff" stroke-width="5" stroke-linecap="round">
+      <path d="M120 127Q108 77 152 47M300 127Q312 77 268 47"/>
+      <path opacity=".62" d="M96 130Q83 67 137 29M324 130Q337 67 283 29"/>
+      <path opacity=".25" d="M74 135Q56 60 119 15M346 135Q364 60 301 15"/>
+    </g>
+    <circle cx="210" cy="42" r="15" stroke="url(#copper)" stroke-width="9"/>
+    <path d="M130 174C116 164 139 153 143 128L147 98C155 21 265 21 273 98L277 128C281 153 304 164 290 174Z" fill="url(#steel)" stroke="#88abff" stroke-width="2"/>
+    <path d="M166 118Q167 68 205 57Q183 78 180 116Z" fill="#d8edff" opacity=".62"/>
+    <ellipse cx="210" cy="174" rx="83" ry="17" fill="#11112c" stroke="url(#copper)" stroke-width="7"/>
+    <circle cx="210" cy="183" r="21" fill="url(#copper)"/>
+  </g>
+</svg>

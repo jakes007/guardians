@@ -116,7 +116,7 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
   const ready=data?.period===period&&data.query===query&&(data.flow??'all')===flow;
   const totals=bank?data?.bankTotals:null;
   const members=data?.members??[];
-  const list=ready?data?.rows??[]:[];
+  const list=ready&&!loading?data?.rows??[]:[];
   const additional=draft?.kind==='Additional charge';
   const split=draft&&allocation(additional?draft:{...draft,note:'preview'});
   const wineOptions=draft?.kind==='Wine split'?wineRoundingOptions(draft.amount,draft.players.length):null;
@@ -156,7 +156,6 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
     </div>
     {notice&&<p role="status">{notice}</p>}
     {loadError&&<p role="alert">{loadError} <button onClick={()=>void refresh()}>Retry</button></p>}
-    {loading&&<p role="status">Loading records…</p>}
     <div className="books subs-books">
       {!bank&&<MemberBalances members={members} ready={data?.period===period} onStatement={showStatement} wine={wine}/>}
       <article className="glass subs-recent" aria-busy={loading}>
@@ -164,7 +163,7 @@ export default function Ledger({section,action,initial,quick}:{section:string;ac
         {(bank||activityExpanded)&&<div className="subs-activity-filter"><label><Search aria-hidden="true"/><input aria-label="Search records" placeholder={bank?"Search transactions":"Search records"} value={query} maxLength={240} onChange={e=>{setPage(0);search(e.target.value)}}/>{query&&<button type="button" aria-label="Clear record search" onClick={()=>{setPage(0);search('')}}><X/></button>}</label><button type="button" aria-label="Refresh records" disabled={busy||loading} onClick={()=>void refresh()}><RotateCw className={loading?'spin':''}/></button></div>}
         {bank&&<div className="bank-flow-tabs" role="group" aria-label="Transaction direction">{(['all','in','out'] as const).map((value,i)=><button key={value} type="button" aria-pressed={flow===value} onClick={()=>{if(flow!==value){setPage(0);setFlow(value)}}}>{['All','Money in','Money out'][i]}</button>)}</div>}
         {(loading||!ready)&&!loadError&&<p className="finance-record-pending" role="status">Loading records.</p>}
-        {!list.length&&!loading&&ready&&<p>No entries found</p>}
+        {!list.length&&!loading&&!loadError&&ready&&<p>No entries found</p>}
         {(!bank&&!activityExpanded?list.slice(0,wine?2:1):list).map(r=><TransactionRow key={r.id} row={r} bank={bank} wine={wine} onInspect={inspect}/>)}
         {(bank||activityExpanded)&&ready&&data.total>0&&<div className="ledger-pages" aria-label="Transaction pages"><button disabled={loading||data.page===0} onClick={()=>setPage(data.page-1)} aria-label="Previous transaction page"><ChevronLeft/></button><span>{data.page*data.size+1}–{Math.min(data.total,(data.page+1)*data.size)} of {data.total}</span><button disabled={loading||(data.page+1)*data.size>=data.total} onClick={()=>setPage(data.page+1)} aria-label="Next transaction page"><ChevronRight/></button></div>}
       </article>

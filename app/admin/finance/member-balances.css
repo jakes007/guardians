@@ -9,8 +9,6 @@
 .guardian-admin.command main.finance-ledger-main .subs-header h1{margin:0;flex:1;min-width:0;font:400 clamp(20px,4cqi,44px)/1.15 var(--font-title);text-transform:uppercase;border-left:1px solid #ccd0ed82;padding-left:clamp(8px,2cqi,22px)}
 .guardian-admin.command .subs-header .home-link{margin-left:auto;width:44px;height:44px;min-width:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--edge);color:var(--orange)}
 .guardian-admin.command .subs-header .header-logout{margin:0;flex:none}
-.guardian-admin.command .subs-header .finance-period{display:flex;gap:7px;border:0;white-space:nowrap;background:none;padding:5px;border-radius:8px;font-size:clamp(12px,1.8cqi,18px)}
-.guardian-admin.command .subs-header .finance-period svg{width:1em;height:1em}
 .guardian-admin.command .ledger.subs-ledger{--sub-panel:#101327dc;--sub-border:#9aa5df55;--sub-gain:#69f5af;container-type:inline-size;isolation:isolate;gap:clamp(12px,1.6cqi,20px);padding:0 0 24px}
 .guardian-admin .ledger.subs-ledger nav.finance-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid #b1b7df78;padding:0;min-width:0}
 .guardian-admin .ledger.subs-ledger nav.finance-destinations a{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(5px,1.55cqi,18px);min-height:clamp(52px,6.6cqi,68px);min-width:0;padding:7px 5px 12px;background:none;color:#f4f5fb;border:0;border-radius:0;font-size:clamp(13px,2.4cqi,26px);font-weight:650;white-space:normal;line-height:1.2}
@@ -101,7 +99,6 @@
 }
 @media(max-width:600px){
  .guardian-admin.command main.finance-ledger-main .subs-header{flex-wrap:wrap;gap:7px}
- .guardian-admin.command main.finance-ledger-main .subs-header .finance-period{order:4;flex:none;margin-left:auto;min-height:40px}
  .guardian-admin.command main.finance-ledger-main .subs-header h1{font-size:clamp(19px,5.2vw,32px)}
 }
 @media(prefers-reduced-motion:reduce){.guardian-admin .ledger.subs-ledger .member-progress-track>span{transition:none}}
@@ -142,8 +139,12 @@
 @media(max-width:1050px),(max-width:1366px) and (hover:none) and (pointer:coarse){
  .guardian-admin.command .ledger.subs-ledger{overflow-x:clip;overflow-y:visible}
  .guardian-admin .ledger.subs-ledger .member-balances-panel{background:linear-gradient(105deg,#101327d9 15%,#10132780 100%)}
- .guardian-admin .ledger.subs-ledger .subs-knight-art{width:min(90%,560px);max-width:none;inset:0 0 auto auto;opacity:.30;translate:23% 0;mask-image:linear-gradient(black 0%,black 83%,transparent 100%)}
- .guardian-admin .ledger.subs-ledger .subs-knight-art img{filter:saturate(.72) brightness(.8)}
+ .guardian-admin .ledger.subs-ledger .subs-knight-art{width:min(51%,520px);max-width:none;inset:0 0 auto auto;translate:8% 0;mask-image:linear-gradient(black 18%,#000b 35%,#0003 61%,transparent 92%)}
+ .guardian-admin .ledger.subs-ledger .subs-knight-art img{filter:saturate(1.08)}
+ /* Keep the face clear and let the armour fade behind the controls. */
+ .guardian-admin .ledger.subs-ledger[data-section=wine] .subs-knight-art{width:min(60%,600px);translate:14% 0}
+}
+@container(max-width:640px){
  .guardian-admin .ledger.subs-ledger .member-balances-table{display:block}
  .guardian-admin .ledger.subs-ledger .member-balances-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .guardian-admin .ledger.subs-ledger .member-balances-table tbody{display:grid;gap:7px}
@@ -159,7 +160,8 @@
  .guardian-admin .ledger.subs-ledger .member-balances-table .member-credit-prefix{display:none}
 }
 @media(max-width:600px){
- .guardian-admin .ledger.subs-ledger .subs-knight-art{width:92%;right:0;opacity:.33}
+ .guardian-admin .ledger.subs-ledger[data-section] .subs-knight-art{width:58%;mask-image:linear-gradient(black 18%,#0003 37%,transparent 72%)}
+ .guardian-admin .ledger.subs-ledger[data-section=wine] .subs-knight-art{width:68%}
 }
 @media(max-width:375px){
  .guardian-admin .ledger.subs-ledger .member-balances-table tbody :is(th,td){padding-inline:2px}
@@ -180,7 +182,7 @@
 .guardian-admin .ledger.subs-ledger .ledger-pages{justify-content:flex-end;border-top:1px solid #a2a9d65e}
 .guardian-admin .ledger.subs-ledger .ledger-pages>span{order:-1;margin-right:auto}
 .guardian-admin .ledger.subs-ledger .ledger-pages button{background:none;border:0;box-shadow:none}
-@media(max-width:1050px),(max-width:1366px) and (hover:none) and (pointer:coarse){
+@container(max-width:640px){
  .guardian-admin .ledger.subs-ledger[data-section=wine] .member-balances-table tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
  .guardian-admin .ledger.subs-ledger[data-section=bank] .subs-recent{background:linear-gradient(105deg,#101327d9 15%,#10132780 100%)}
 }
@@ -198,3 +200,17 @@
 @container(max-width:600px){
  .guardian-admin .ledger.subs-ledger[data-section=bank] .subs-recent{grid-template-columns:minmax(0,1fr);gap:8px}
 }
+
+@container(max-width:555px){
+ .guardian-admin.command main.finance-ledger-main .subs-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:3px 7px}
+ .guardian-admin.command main.finance-ledger-main .subs-header h1{font-size:clamp(18px,5.25cqi,27px)}
+}
+@container(min-width:641px){
+ .guardian-admin .ledger.subs-ledger .member-balances-table :is(th,td){padding-inline:clamp(3px,.7cqi,9px)}
+ .guardian-admin .ledger.subs-ledger .member-balances-table tbody th button{font-size:inherit}
+ .guardian-admin .ledger.subs-ledger .subs-recent .book-row .book-row-heading{grid-column:2/3}
+ .guardian-admin .ledger.subs-ledger .subs-recent .book-row>:is(b,svg:last-child){grid-row:1/3;align-self:center}
+ .guardian-admin .ledger.subs-ledger .subs-recent .book-row .book-row-details{font-size:clamp(14px,1.85cqi,20px)}
+}
+.guardian-admin .ledger.subs-ledger[data-section=bank] .subs-hero-metrics [data-tone=expense] strong,
+.guardian-admin .ledger.subs-ledger[data-section=bank] .subs-recent .book-row[data-flow=out]>:is(b,svg:first-child){color:#ff9142}
